@@ -993,7 +993,9 @@ From earlier sessions (owner's wishes or postponed):
 - Styling: shared layout in `base.css` reading variables; per-theme rules in the theme's file;
   hidden decoration slots (`.hero__decor`, `.tp__decor`, `.nav__decor`, …) for themes.
 - Git: commit at sensible milestones; push after committing (owner's wish since 2026-12-05);
-  never force-push or rewrite history without asking.
+  never force-push or rewrite history without asking. This repo's `user.email` (local git config)
+  is GitHub's private address `127124460+xburrito64@users.noreply.github.com`: the owner's account
+  blocks pushes of commits carrying their real email.
 
 ---
 
