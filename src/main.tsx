@@ -4,7 +4,7 @@ import { invoke } from "@tauri-apps/api/core";
 import App from "./App";
 import "./index.css";
 import "./theme/themes";
-import { initTheme, preloadFonts } from "./theme/theme";
+import { forceTheme, initTheme, preloadFonts } from "./theme/theme";
 import { installInterfaceSounds, installSoundFocus, warmSounds } from "./theme/sound";
 import { installMusic } from "./theme/music";
 import { initScale } from "./ui/scale";
@@ -19,6 +19,9 @@ installSoundFocus();
 warmSounds();
 installMusic();
 installMeter();
+
+// Dev builds only: lets scripts/shot.mjs show each theme for a screenshot without saving it.
+if (import.meta.env.DEV) Object.assign(window, { __da: { forceTheme } });
 
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <React.StrictMode>

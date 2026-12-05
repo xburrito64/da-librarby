@@ -156,6 +156,8 @@ scripts/
   setup-mpv.ps1           downloads libmpv-2.dll (pinned shinchiro build 20261005) into src-tauri/lib
   stress.ps1              runs the stress test in the installed app (§14)
   perf-report.mjs         turns stress results into a report
+  dev-copy.ps1 (+ .json)  runs a separate dev copy with debugging on (§15.4); dev-copy-stop.ps1 stops it
+  shot.mjs                screenshots of the dev copy in every theme (§15.4)
 index.html, vite.config.ts, tsconfig*.json, package.json
 src-tauri/
   tauri.conf.json         window, identifier com.dalibrarby.app, NSIS currentUser installer, bundles lib/*.dll
@@ -847,9 +849,15 @@ Rust (rustup), Node.js, Visual Studio C++ build tools, `libmpv-2.dll` in `src-ta
 (`scripts/setup-mpv.ps1`, pinned to shinchiro release 20261005, ~120 MB, not in git), `npm install`.
 
 **Tools on this PC** (checked 2026-12-05; add a line whenever Claude installs something): git, GitHub
-CLI `gh` (releases), Node/npm, Rust/cargo, `py` launcher (`C:\WINDOWS\py.exe`; the WindowsApps
-`python.exe` is a Store stub), `sqlite3` (from the Android SDK's platform-tools), ripgrep `rg`,
-winget, ffmpeg/ffprobe (winget, Gyan build). Not installed: 7-Zip (Windows' `tar` reads .7z instead).
+CLI `gh` (releases), Node 24/npm, Rust stable with `clippy` and `rustfmt`, Visual Studio Build Tools
+2022, VS Code, `py` launcher (`C:\WINDOWS\py.exe`; the WindowsApps `python.exe` is a Store stub;
+Pythons 3.9/3.10/3.13), `sqlite3` (from the Android SDK's platform-tools), ripgrep `rg`, winget,
+ffmpeg/ffprobe (winget, Gyan build). Not installed: 7-Zip (Windows' `tar` reads .7z instead).
+Nothing else needed installing in the 2026-12-05 tools review: the checkers below run through `npx`
+or a scratch folder, and the screenshot tool uses Node's built-in WebSocket.
+
+**The owner's other project** (Grimoire, in `C:\Dev\Grimoire`) often has its own dev server running
+on port 1420 and its own `tauri dev`. Leave its processes alone.
 
 ### 15.2 Build and install (after every change to the app)
 
@@ -874,20 +882,48 @@ this is fine even while the owner watches something.
   `cargo test live_anime_matching -- --ignored --nocapture` (matches the real anime folders against
   live AniList). **Run these after any parsing/matching change.**
 - `npx tsc --noEmit` type-checks the frontend (clean on 2026-12-05; strict, no unused locals/params).
-- There are no frontend unit tests; UI is checked by running the app.
+- There are no frontend unit tests; UI is checked by looking at it (§15.4 screenshots).
 
-### 15.4 Dev runs
+**Code checkers** (occasional health checks, nothing installed in the project):
+- `cargo clippy --all-targets` in `src-tauri` — 10 cosmetic warnings on 2026-12-05 (redundant
+  closures, doc list indentation, one complex type); otherwise clean.
+- `npx knip` — unused files/exports/packages. 2026-12-05: no unused packages; ~25 exports nobody
+  imports (some just used inside their own file) and `docs/themes/snowdin/scenes.js`. It also lists
+  `scripts/*.mjs` as unused: false alarm, they're run by hand.
+- **ESLint with the React hooks rules**, run from a scratch folder (not part of the project yet,
+  §17): `npm i eslint typescript-eslint eslint-plugin-react-hooks typescript` in a scratch dir with
+  a flat config extending `tseslint.configs.recommended` + `react-hooks` recommended, then
+  `<scratch>/node_modules/.bin/eslint -c <scratch>/eslint.config.mjs src`. 2026-12-05: 30 findings,
+  mostly deliberate patterns; 6 "missing dependency" warnings worth a look (§17).
+- `npm audit` — dependency security warnings (0 after updating Vite to 8.4.1 on 2026-12-05).
 
-`npm run tauri dev` (port 1420) uses the sandboxed private DB when started by Claude. `.debug/`
-(gitignored, local only) holds helpers: `dev2.ps1` runs a **separate dev copy** (identifier
-`com.dalibrarby.dev` via `.debug/dev-config.json`, remote debugging on port 9333 for screenshots via
-CDP) beside the installed app; `watchsnap.py` saves/restores watch data around tests. Keep dev
-copies muted. Never capture the screen with CopyFromScreen while the dev window may be behind
-others (it once captured the owner's screen); use CDP screenshots. Window sizes for tests can be set
-with user32 `MoveWindow`. The owner's screens: 2560×1440 (primary) and 1920×1080. To test a fresh
-install, move the dev copy's Roaming/Local `com.dalibrarby.dev` folders aside; `"version"` in
-`.debug/dev-config.json` fakes an older app (for the update note). For tests with real artwork the
-dev copy can get a copy of the real DB and images in the sandbox's LocalCache.
+### 15.4 Dev runs and looking at the app
+
+**The dev copy:** `powershell -ExecutionPolicy Bypass -File scripts/dev-copy.ps1` (run it in the
+background; output in `.debug/dev-copy.log`) starts a **separate copy** of the app (identifier
+`com.dalibrarby.dev` from `scripts/dev-copy.json`, its own data) beside the installed one, with live
+reload, its dev server on **port 1430** (1420 is often Grimoire's), and the web view's debugging port
+**9333** open. First start compiles for a few minutes; it's ready when `http://127.0.0.1:9333/json`
+lists a page. Started by Claude, its data is in the sandbox's LocalCache: a test library (a copy of
+real data with ~4,300 pictures as of 2026-12). Stop it with
+`powershell -ExecutionPolicy Bypass -File scripts/dev-copy-stop.ps1`. **Never stop processes by
+matching command-line text** (it also kills the shell doing the search and can hit other projects);
+the stop script follows the process tree instead.
+
+**Screenshots:** with the dev copy running, `node scripts/shot.mjs --themes all --name home --size 1440x900`
+saves `.debug/shots/home-<theme>.png` for every theme (themes shown with the dev-only hook
+`window.__da.forceTheme`, never saved). `--do "<js>"` runs something in the page first (e.g.
+`document.querySelector('.row .card')?.click()` opens a show page), `--wait` gives it time.
+Use this to check every interface change in all six themes (and Settings → Appearance previews).
+Claude reads the PNGs directly.
+
+Other notes: `npm run tauri dev` alone uses port 1420 and the identifier of the real app (sandboxed
+DB when started by Claude). `.debug/watchsnap.py` saves/restores watch data around tests (local
+only). Keep dev copies muted. Never capture the screen with CopyFromScreen while the dev window may
+be behind others (it once captured the owner's screen); use the CDP screenshots above. The owner's
+screens: 2560×1440 (primary) and 1920×1080. To test a fresh install, move the dev copy's
+Roaming/Local `com.dalibrarby.dev` folders aside; adding `"version": "0.1.0"` to
+`scripts/dev-copy.json` fakes an older app (for the update note).
 
 ### 15.5 Releasing a version
 
@@ -932,8 +968,14 @@ dev copy can get a copy of the real DB and images in the sandbox's LocalCache.
 
 ## 17. Cleanup candidates
 
-Found in the 2026-12-05 review. Nothing here is broken for the owner; these are tidy-ups to weigh.
-Remove an item when it's done (and log it in §20).
+Found in the 2026-12-05 review and tools check. Nothing here is broken badly for the owner; these
+are tidy-ups to weigh. Remove an item when it's done (and log it in §20).
+
+**Small bugs**
+0. A show page can show two different "time left" figures for the same season: the line under the
+   buttons (`whereYouAre` in `TitlePage.tsx`, from durations of episodes already played) and the
+   season card (`SeasonEpisodes`, from the files' real lengths). Seen on Attack on Titan S4: "about
+   11 h 58 min" vs "about 13 h 36 min left". Both should use the same lengths.
 
 **Small and safe**
 1. `CLAUDE.md` listed five themes for checks; Hollow's Eve was missing. *(fixed in this review)*
@@ -960,10 +1002,23 @@ Remove an item when it's done (and log it in §20).
     section would make future work easier; pure moves, no behaviour change.
 11. Small helper duplication: image file name → full path is written three times (`db::image_path`,
     `rating::image`, inline in `watch::play_item`); `anime_match::ranges` just calls `ranges_of`.
-12. Useful dev helpers (`dev2.ps1`, `dev-config.json`, `watchsnap.py`) live only in the gitignored
-    `.debug/`; moving the reusable ones into `scripts/` would keep them safe and documented.
+12. `watchsnap.py` (save/restore watch data around tests) still lives only in the gitignored
+    `.debug/` (the dev copy scripts moved to `scripts/` on 2026-12-05); the old `.debug/dev.ps1`,
+    `dev2.ps1` and `dev-config.json` are superseded.
 13. No frontend tests at all; key pure helpers (`upNext`, `canResume`, rating scale conversions,
     Grimoire export shape) could get a few.
+
+**From the code checkers (§15.3)**
+14. Add ESLint with the React hooks rules to the project (dev dependency + config + `npm run lint`),
+    tuned to this codebase (the React-compiler-style rules `set-state-in-effect`, `refs`, `purity`
+    flag mostly deliberate patterns). Then look at the 6 "missing dependency" warnings: Spotlight
+    picking/descriptions (`Browse.tsx` ~491/518), `MatchPicker.tsx` 43, `MovieParts.tsx` 87,
+    `Typed.tsx` 89, `Browse.tsx` 130; and `PlayerView.tsx` 266 uses `applyTrackPrefs` before it's
+    declared (works, but fragile).
+15. Unused exports knip found: e.g. `EyeIcon`, `seasonalSwitch()`, `currentThemeOption()`,
+    `isFrozen()`, `bytes()`/`codec` in `details.tsx`, several constants only used in their own file.
+    Remove the dead ones, un-export the rest. Also unused `_spots`/`_spin`/`_x` parameters in Hollow files.
+16. Clippy's 10 cosmetic warnings (`cargo clippy --fix` handles 5).
 
 ---
 
@@ -1004,6 +1059,11 @@ From earlier sessions (owner's wishes or postponed):
 Newest first. One line per change (or batch), dated. Version releases are described in detail in
 `docs/release-notes/`.
 
+- **2026-12-05** — Tools review: dev copy scripts moved into `scripts/` (`dev-copy.ps1` on port 1430,
+  `dev-copy-stop.ps1`), new `scripts/shot.mjs` for screenshots in every theme (dev-only
+  `window.__da.forceTheme` hook in `main.tsx`); Vite updated 8.3 → 8.4.1 (security warnings, dev
+  tool only); code-checker results recorded (§15.3) and new cleanup items 0, 14–16. App reinstalled;
+  no visible change.
 - **2026-12-05** — Spec sheet written from a full review of the code (this file); `CLAUDE.md`
   updated (read the spec every session, update it with every change, commit *and* push, all six
   themes, tools). No app behaviour changed.
