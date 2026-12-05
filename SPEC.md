@@ -1,0 +1,1018 @@
+# Da Librarby — Spec sheet
+
+The single source of truth for **what the app does, how it is built, and why**. Written for future
+Claude sessions first, and readable for the owner too.
+
+**How to use this document**
+
+- Read **§1 Overview**, **§17 Cleanup candidates** and the **Change log** (§20) at the start of every
+  session, then the sections that touch the work at hand.
+- Every change to the app updates this file **in the same commit**: rewrite the section that
+  describes the changed behaviour so it stays true (this is a description of *now*, not a diary),
+  add one dated line to the Change log, and add/remove items in §17 (cleanup) and §18 (ideas).
+- The code comments are the detail; this file is the map. When the two disagree, the code wins and
+  this file gets fixed.
+- Numbers quoted here (timings, limits, versions) come from named constants in the code; the file
+  and constant are given so they can be checked.
+
+Last full review: **2026-12-05** (app version 0.5.6 + unreleased work, see §20).
+
+---
+
+## Contents
+
+1. [Overview](#1-overview)
+2. [Architecture](#2-architecture)
+3. [Repository map](#3-repository-map)
+4. [Where data lives](#4-where-data-lives)
+5. [The database](#5-the-database)
+6. [Library scanning](#6-library-scanning)
+7. [Online info (metadata)](#7-online-info-metadata)
+8. [Watching and history](#8-watching-and-history)
+9. [The player](#9-the-player)
+10. [The library screens](#10-the-library-screens)
+11. [Ratings](#11-ratings)
+12. [Themes](#12-themes)
+13. [Smaller features](#13-smaller-features)
+14. [Performance](#14-performance)
+15. [Building, testing, installing, releasing](#15-building-testing-installing-releasing)
+16. [Decisions and why](#16-decisions-and-why)
+17. [Cleanup candidates](#17-cleanup-candidates)
+18. [Ideas and plans](#18-ideas-and-plans)
+19. [Conventions](#19-conventions)
+20. [Change log](#20-change-log)
+
+---
+
+## 1. Overview
+
+**Da Librarby** is a personal, Netflix-style library and player for anime, shows and movies kept on
+the owner's own drives. Windows only. Free software (GPL-3.0-or-later), public on GitHub at
+`xburrito64/da-librarby`. The owner's sister also uses it (installed from a GitHub release).
+
+What it does, in one breath: point it at folders or whole drives → it works out shows, seasons,
+episodes, movies and extras from the folder and file names → fetches covers, descriptions and
+episode pictures from **AniList** (anime) and **TMDB** (shows, movies, anime episode details),
+saved locally so it works offline → shows everything in themed screens → plays it in a built-in
+**mpv** player that remembers progress, tracks, volume and more.
+
+**Priorities set by the owner** (in this order of care):
+
+1. **Themes and looks.** Six switchable themes, some with lots of art and life of their own. New
+   interface pieces must work in all of them (§12).
+2. **Feeling fast.** Goal: 144 fps with under 0.1 % missed frames (§14).
+3. **Doing the right thing by itself.** Folder names are read cleverly, matches are found
+   automatically, drives come and go without fuss; the owner fixes things by hand only rarely.
+
+**The owner** is not a programmer: Claude does all technical work, explains in plain language, and
+solves problems before asking (see `CLAUDE.md`).
+
+**Tech stack:** Tauri 2 (Rust backend) + React 19 / TypeScript (Vite) frontend, SQLite via
+`rusqlite` (bundled), mpv via `libmpv-2.dll` loaded at runtime through our own thin binding.
+
+---
+
+## 2. Architecture
+
+```
+┌──────────────────────── one window ("main") ─────────────────────────┐
+│  WebView2 page (React)  — transparent background, all controls/UI   │
+│  ───────────────────────────────────────────────────────────────    │
+│  mpv video — drawn straight into the same native window, underneath  │
+└───────────────────────────────────────────────────────────────────────┘
+        │  invoke("command", …)                ▲  events ("library:changed", "mpv:property", …)
+        ▼                                      │
+┌──────────────────────────── Rust (src-tauri) ────────────────────────┐
+│ library/   folders → scan → SQLite; watch history; ratings; drives   │
+│ metadata/  AniList + TMDB + One Pace → SQLite + images folder        │
+│ player.rs + mpv.rs   the visible mpv                                 │
+│ thumbnails.rs + fileinfo.rs   a second, hidden mpv (seek pictures,   │
+│                               episode frames, file details)          │
+│ mini_player.rs, update.rs, grimoire.rs, theme_files.rs, perf.rs      │
+└───────────────────────────────────────────────────────────────────────┘
+```
+
+**Key idea:** mpv gets the native window handle (`wid`) and draws the video into the app window; the
+web page sits on top with a transparent background (`index.css`, `tauri.conf.json`
+`"transparent": true`). So the "player" is just the page showing controls over the video, and the
+library can show over the video too (the corner player cuts a hole in the page, §9).
+
+**Background threads (Rust):**
+
+| Thread | Started by | Does |
+|---|---|---|
+| `library-scan` | `library::request_scan` | Scans queued libraries one by one, then kicks metadata |
+| `metadata` | `metadata::request` | Works through AniList/TMDB jobs |
+| `drive-watcher` | `library::watcher::start` | Every 20 s checks drive letters |
+| `mpv-events` | `player::player_init` | Forwards mpv events to the page |
+| thumbnails worker | `thumbnails::Thumbs` | Hidden mpv: seek pictures, episode frames, file probes |
+
+**Events sent to the page** (Rust → frontend):
+
+| Event | Payload | When |
+|---|---|---|
+| `library:scan` | `{running, library}` | Scan starts/ends per library |
+| `library:changed` | `{}` | Anything in the library/metadata/watch data changed |
+| `library:finished` | `{titleId, titleName, season, showDone}` | Last unwatched episode of a season just got watched |
+| `metadata:status` | `{running, done, total, current, source, error}` | Progress of online lookups |
+| `mpv:property` | `{name, value}` | Observed mpv property changed (`time-pos` throttled to ~4/s) |
+| `mpv:event` | `{event, …}` | start-file, file-loaded, seek, playback-restart, end-file, shutdown |
+| `thumbs:info`, `thumbs:ready` | | Seek pictures ready |
+| `frame:ready` | `{path, file}` | An episode picture taken from the video is ready |
+| `fileinfo:ready` | `{path, info}` | A file's details were read |
+
+**Startup sequence** (`lib.rs` `run`, `main.tsx`):
+
+1. Single-instance plugin (a second launch just focuses the window), window-state plugin (remembers
+   size/position/maximized, *not* fullscreen/visibility/decorations), autostart, opener, dialog.
+2. Open the database (runs migrations), create `Metadata` (runs one-time "refresh if outdated"
+   steps, §7.9), allow image/theme-files/thumbs/frames folders for the asset protocol.
+3. Queue a scan of all libraries; start the drive watcher.
+4. Window starts **hidden**; the page calls `app_ready` after its first painted frame (so no black
+   flash). Safety net: shown after 4 s anyway. Started by Windows at sign-in (`--autostart`) → shown
+   minimized.
+5. Frontend: `initTheme` (from localStorage first, then DB), preload fonts, interface scale, sounds,
+   music, frame meter; render `App`; start mpv right away so playback is instant later.
+
+**Closing:** the close request is held while mpv quits (`player::begin_close`), the mpv event thread
+then closes the window; safety net exit after 3 s. The mini player is undone first so the normal
+window size is what gets remembered.
+
+---
+
+## 3. Repository map
+
+```
+CLAUDE.md                 rules for Claude (read every session)
+SPEC.md                   this file
+README.md                 user-facing description, install, folder naming, privacy, credits
+LICENSE                   GPL-3.0
+app-icon.svg              source of the app icon (npx tauri icon app-icon.svg → src-tauri/icons)
+docs/release-notes/       one file per published version (vX.Y.Z.md), used as GitHub release text
+docs/themes/              design mockups made before building Snowdin and Hollow's Eve
+scripts/
+  install.ps1             build release + install for current user (via WMI, see §15)
+  install-app.ps1         the install step itself (closes app, silent install, shortcuts)
+  setup-mpv.ps1           downloads libmpv-2.dll (pinned shinchiro build 20261005) into src-tauri/lib
+  stress.ps1              runs the stress test in the installed app (§14)
+  perf-report.mjs         turns stress results into a report
+index.html, vite.config.ts, tsconfig*.json, package.json
+src-tauri/
+  tauri.conf.json         window, identifier com.dalibrarby.app, NSIS currentUser installer, bundles lib/*.dll
+  capabilities/default.json  which window/plugin permissions the page has
+  Cargo.toml              Rust deps; release profile: LTO, opt 3, panic=abort, strip
+  src/lib.rs              app setup, plugins, command list, close handling
+  src/library/            mod.rs (state, scan queue, commands), db.rs (schema, scan apply, reads),
+                          scan.rs (walk folders), parse.rs (name reading), watch.rs (history),
+                          rating.rs, watcher.rs (drives, focus rescans)
+  src/metadata/           mod.rs (job runner, commands), store.rs (DB reads/writes), anilist.rs,
+                          anime_match.rs, tmdb.rs, tmdb_match.rs, onepace.rs, images.rs
+  src/player.rs, mpv.rs   visible player; libmpv binding
+  src/thumbnails.rs       hidden mpv worker: seek pictures, episode frames, file probes
+  src/fileinfo.rs         what's in a video file (codec, HDR, tracks…), cached as JSON
+  src/mini_player.rs      window → small always-on-top video and back
+  src/update.rs           GitHub latest-release check
+  src/grimoire.rs         drive labels + clipboard for "Copy for Grimoire"
+  src/theme_files.rs      per-theme "your own files" folder
+  src/perf.rs             stress-test plumbing, CPU/GPU/memory readings
+src/
+  main.tsx, App.tsx, index.css   entry; App holds player/library/intro switching
+  library/                api.ts (all invoke wrappers + shared types/helpers), LibraryView.tsx (shell:
+                          nav, search, settings, messages), Browse.tsx (home, grids, search, cards),
+                          TitlePage.tsx (show/movie page), MovieParts.tsx, EpisodeInfo.tsx,
+                          details.tsx, Settings.tsx, WatchStats.tsx, MatchPicker.tsx,
+                          BannerPicker.tsx, shuffle.ts, grimoire.ts
+  player/                 PlayerView.tsx (+ .css), mpv.ts, corner.ts, thumbs.ts
+  rating/                 Rating.tsx, art.ts, scale.ts, settings.ts
+  theme/                  README.md (how themes work), base.css (shared layout), velvet/paper/neon/
+                          mochi.css, snowdin/, hollow/, theme.ts, themes.ts, options.ts, copy.ts,
+                          sound.ts, synth.ts, music.ts, ownFiles.ts, autoscroll.ts
+  ui/                     icons.tsx, ContextMenu.tsx, Typed.tsx, UpdateNote.tsx, keyboardNav.ts,
+                          scale.ts, settings.ts, transition.ts
+  perf/                   meter.ts (Ctrl+Shift+P), recorder.ts, stress.ts
+.debug/                   (gitignored) local scratch: dev-copy scripts, DB probes, perf results
+```
+
+Size (2026-12-05): ~47k lines; biggest files are `base.css` (4.5k), `hollow/hollow.css` (4.2k),
+`snowdin/snowdin.css` (2.9k), `db.rs`, `store.rs`, `PlayerView.tsx`, `anime_match.rs` (1–1.3k each).
+
+---
+
+## 4. Where data lives
+
+| What | Where | Notes |
+|---|---|---|
+| Library database | `%APPDATA%\com.dalibrarby.app\library.db` | SQLite, WAL. Everything: libraries, titles, watch history, ratings, settings, TMDB key |
+| Theme "own files" | `%APPDATA%\com.dalibrarby.app\theme-files\<theme id>\` | Owner's own font/sounds/music, never in the repo |
+| Artwork | `%LOCALAPPDATA%\com.dalibrarby.app\images\` | Downloaded once, resized JPEGs (§7.8) |
+| Seek-bar pictures | `%LOCALAPPDATA%\com.dalibrarby.app\thumbs\<video key>\<n>.jpg` | Last 40 videos kept |
+| Episode frames | `%LOCALAPPDATA%\com.dalibrarby.app\episode-frames\<video key>.jpg` | For episodes with no picture online |
+| File details | `%LOCALAPPDATA%\com.dalibrarby.app\file-info\<video key>.json` | `fileinfo::VERSION` = 2 |
+| Stress results | `perf` in app data, or `--stress-out` (scripts use `.debug\perf`) | |
+| Screenshots | `Pictures\Da Librarby\` | From the player's S key |
+| Window size/place | Tauri window-state plugin file in app data | |
+| Theme fast-start cache | WebView `localStorage` (`ui.theme`, `ui.seasonal`, `ui.seasonalSkip`) | DB copy is the real one |
+| Installed app | `%LOCALAPPDATA%\Da Librarby\da-librarby.exe` (+ `lib\libmpv-2.dll`) | Start Menu + desktop shortcuts |
+
+**Claude's sandbox:** processes Claude starts have their AppData writes redirected to
+`%LOCALAPPDATA%\Packages\Claude_pzs8sxrjxfjjc\LocalCache\{Roaming,Local}`. So `tauri dev` from Claude
+uses a private test database. To touch the real data, start a process through WMI
+(`Invoke-CimMethod Win32_Process -MethodName Create`) and pass results through a non-AppData folder
+(e.g. `.debug`). `scripts/install.ps1` and `stress.ps1` already do this. Python for such scripts:
+`C:\WINDOWS\py.exe` (the WindowsApps `python.exe` is a Store stub).
+
+**Never wipe the `watch` table when cleaning up tests.** The owner's real watch history starts
+2026-10-11 (a backup of the earlier test data is at
+`%APPDATA%\com.dalibrarby.app\library-before-watch-reset.db`).
+
+---
+
+## 5. The database
+
+`src-tauri/src/library/db.rs`. `SCHEMA_VERSION = 17`, kept in `PRAGMA user_version`. Migrations run
+in order in `db::open` (`if version < N { … }`); **add a new step at the end and bump
+`SCHEMA_VERSION`; never edit an old step.** Foreign keys on, `ON DELETE CASCADE` from libraries →
+titles → seasons/files → meta/watch rows.
+
+**Core rule:** nothing is deleted when files disappear. Rows get `present = 0`, so metadata, watch
+history and ratings survive an unplugged drive or a moved folder, and come back with the same id.
+
+### Tables
+
+| Table | Key | Purpose |
+|---|---|---|
+| `libraries` | id | A folder or drive added in Settings. `path` (unique, normalized like `F:\Anime`), `kind` (`anime`/`shows`/`movies`), `online`, `last_scan` |
+| `titles` | id; unique (library_id, key) | A show or a movie. `key` = path relative to the library, `/`-separated (stable identity). `parent_id` = show it lives in (spin-offs, movies kept in a show folder). `kind` (per title: category folders override the library's), `is_movie`, `name`, `year`, `folder`, `present`, `added_at` |
+| `seasons` | id; unique (title_id, key) | A tab on a show page. `key`: `s<N>` (season N, `s0` = Specials) or `g:<folder name>` (arc/group). `number` (null for groups without a season), `label`, `sort` |
+| `files` | id; unique path | A video. `role` `episode`/`movie`/`extra`, `season_id`, `episode`/`episode_end` (REAL: 14.5 allowed), `name`, `year`, `sort`, `size`, `mtime`, `present`, `added_at`, `extra_group` (heading), `extra_movie` |
+| `settings` | key | Key/value. See list below |
+| `provider_cache` | (provider, id) | Raw AniList entries as JSON (`anilist`), One Pace guide (`onepace`/`guide`) |
+| `title_meta` | title_id | Matched info: `provider` (`anilist`/`tmdb`), `provider_id` (NULL = looked, nothing found), `locked` (hand-made), name, description, year, genres (JSON), score, status, studio, color, cover, thumb, banner, `tmdb_id` (TMDB show used for an anime's episodes), `extra` (movie details JSON, `MovieExtra`), `extras_at`, `fallback` (anime matched on TMDB while AniList was down), `banner_tmdb`, `banners_at` |
+| `season_meta` | season_id | `provider_ids` (JSON list: AniList entries a season spans, or `[tmdb season number]`), `locked`, name, description, year, score, cover, thumb |
+| `file_meta` | file_id | `provider_id`, `provider_episode` (episode number within that AniList entry), `locked`, name, description, year, `air_date`, cover, thumb, `details_at` (when TMDB details were last looked up) |
+| `watch` | file_id | Current state: `position`, `duration`, `watched`, `updated_at` |
+| `continue_hidden` | title_id | Removed from Continue watching at `hidden_at` |
+| `watch_log` | (file_id, hour) | Seconds actually watched per file per hour (watch-time page) |
+| `viewings` | (file_id, session) | Each opening of a file: started/ended, seconds, position, finished, `approx` (estimated from before v14) |
+| `my_list` | title_id | My List, with `added_at` |
+| `promoted_specials` | path | Extras found to be specials (§7.7), with the `name` they were found by |
+| `ratings` | (kind, item_id) | kind `title`/`season`/`file`, `score` 10..100 |
+| `rating_dismissed` | (kind, item_id) | "How was it?" waved away |
+| `banner_choice` | title_id | `anilist`/`tmdb` picked by hand |
+
+Image columns hold **file names** inside the images folder; the reads turn them into full paths.
+
+### Settings keys
+
+Only keys starting with `ui.` can be read/written from the page (`metadata::ui_key`), so the page can
+never read the TMDB key. Values written by the page are JSON.
+
+| Key | Owner | Meaning |
+|---|---|---|
+| `tmdb_api_key` | backend | Owner's TMDB key (API key or read-access token) |
+| `descriptions_cleaned`, `tmdb_match_version`, `anilist_match_version`, `match_retry_version`, `onepace_version` | backend | One-time refresh markers (§7.9) |
+| `ui.theme` | theme.ts | Chosen theme id |
+| `ui.seasonal` / `ui.seasonalSkip` | theme.ts | October switch on/off; year a theme was picked by hand in October |
+| `ui.theme.<id>` | options.ts | That theme's option values |
+| `ui.scale`, `ui.scaleAuto` | ui/scale.ts | Interface size % and "grow with the window" |
+| `ui.sort` | Browse.tsx | Cover grid sort |
+| `ui.volume` | PlayerView | Player volume |
+| `ui.subs` | PlayerView | Subtitle size/position/lift |
+| `ui.tracks.<titleId>` | PlayerView | Per show: audio/subtitle choice (by language+name) and speed |
+| `ui.cornerPlayer`, `ui.cornerWidth` | player/corner.ts | Corner player on/off, its width |
+| `ui.mini` | mini_player.rs | Mini player position and width |
+| `ui.rating` | rating/settings.ts | Rating style and where ratings show |
+| `ui.updates`, `ui.updateSkipped` | UpdateNote | Auto update check on/off; version dismissed |
+
+---
+
+## 6. Library scanning
+
+Code: `library/scan.rs` (walks folders), `library/parse.rs` (pure name reading, heavily tested),
+`library/db.rs` `apply_scan`, `library/mod.rs` (queue), `library/watcher.rs`.
+
+### 6.1 Libraries and when scans run
+
+- Added in Settings → Library folders: a folder or whole drive plus a kind (guessed from the name:
+  "anime" → Anime, "movie/mobie/film" → Movies, else Shows). Paths are normalized (`f:/Anime/` →
+  `F:\Anime`, `H:Cartoons` → `H:\Cartoons`). Overlapping libraries are refused.
+- Scans run: at startup (all), after adding a library, on "Look for new files", when the window
+  comes to the front (at most once a minute, `RESCAN_ON_FOCUS_AFTER`), and when a drive letter
+  appears/disappears (checked every 20 s with `GetLogicalDrives`, no disk access, `CHECK_DRIVES_EVERY`).
+- **No folder watchers on purpose** (§16). Scanning reads folders without holding the DB lock, then
+  applies the result in one transaction touching only what changed (`ScanStats`). A library whose
+  folder can't be read is marked offline; nothing is removed.
+- After the queue empties, metadata lookup is requested.
+
+### 6.2 How folders become titles
+
+Hidden/system entries and names starting with `.` or `$` are skipped; lists are in natural order
+("E2" before "E10"). Video extensions: mkv, mp4, m4v, avi, webm, mov, ts, m2ts, wmv, flv, mpg, mpeg, ogv.
+
+1. **Category folders** directly in the library root (`Anime`, `Cartoons/Shows/TV/Series/Serien`,
+   `Movies/Mobies/Films/Filme`…) are scanned as their own kind. So whole drives work as one library.
+2. **Shows library (anime/shows):** each folder is a show (`scan_show`); a loose video is a movie.
+   Show name from the folder: release tags, year, `S01`/`Season 1-13`, `Complete`, episode ranges
+   like `(001-220 + Movies)` removed (`parse::show_title`).
+3. **Inside a show folder**, each subfolder is classified (`parse::classify_folder`, only the part
+   before a `+` counts, a leading number like `01.` only orders):
+   - **Extras** (extras, featurettes, bonus, NC/NCOP, OST, trailers, openings…): listed under
+     headings (§6.4). `<Show> S01 Extras` belongs to season 1.
+   - **Season N** (`S01`, `Season 2`, `Specials`/`OVA`/`SP` → 0, `Series`/`Episodes` → 1).
+   - **Movies** (`Movies`, `<Show> Movies`): every video in it is a movie.
+   - **Other** → decided by contents (`classify_other_folder`): mostly OVAs/specials → Specials;
+     numbered folder of numbered episodes → a story **arc** (season group, e.g. One Pace arcs,
+     Hunter x Hunter's `01. Hunter Exam Arc` keeps season number 1 when all its files say S01);
+     has season folders or mostly `SxxEyy` files → a **nested show** (spin-off, `parent_id` set);
+     otherwise videos → a **movie in its own folder** (named after the folder unless it's a generic
+     "Movie" folder; its subfolders are that movie's extras).
+4. **Loose videos in a show folder:** with an episode/season number → episode; otherwise a movie.
+   A "movie" smaller than 200 MB (`MOVIE_MIN_BYTES`) or named like an opening/ending is an extra.
+5. **Movies kept in a show folder become titles of their own** (`split_movies`), with the show as
+   parent, so each gets a movie page and is listed on the Movies tab. A movie in its own folder
+   takes that folder's extras along. A folder that is just one movie stays one title.
+6. **Movies library:** `Movie (Year)/Movie (Year).mkv`; the biggest video is the movie, the rest
+   extras; a folder without videos is a collection folder (each subfolder a movie).
+7. `finish()` orders files (episodes by season sort + number, then movies, then extras by heading),
+   drops empty seasons, and marks a title `is_movie` when it is exactly one movie and no episodes.
+
+### 6.3 Reading file names (`parse::parse_episode`)
+
+Release tags are stripped first (`strip_tags`: `[Group]`, `(Group)` in front, `(1080p BluRay x265)`,
+`.1080p.BluRay.x264-GROUP` tails, underscores as spaces). Then, first match wins:
+
+1. `SxxEyy` (also `S01E01-E03`, `E14.5`, segment letters `S01E01abc`) → season, episode(s), title
+   after (or before) the code.
+2. Specials by their own number: `OVA 3`, `OAD 2`, `SP 1`, `Special 4` → special.
+3. `E05`, `Ep 5`, `Episode 5` (and `Episode 9-15`).
+4. Absolute number between dashes: `Naruto - 001 - Title` (absolute = true). An absolute number
+   before an "Episode N" wins (`Naruto Shippuden - 290 - Power - Episode 1` is 290).
+5. A trailing number.
+6. Otherwise the whole name is the title.
+
+Episode titles: dotted names get spaces back, `A+B` → `A + B`, look-alike characters used to dodge
+Windows' forbidden characters are turned back (`∶`→`:`, `？`→`?`), language/dub tags after the code
+are dropped (`GERMAN.Dubbed.DL` — needs two such words or one "sure" one, so "The German" survives).
+
+Movie names: `Movie 01` numbers removed (`Fairy Tail - Movie 01 - X` → `Fairy Tail - X`), `<Show>
+Movie <Name>` → `<Show> - <Name>`. Years in `(2009)` or trailing; `(500) Days of Summer` keeps its
+number.
+
+**Parsing changes must be tested against the real folder names** (§15.3).
+
+### 6.4 Extras
+
+Extras get a heading (`ExtraGroup`) from the folders they sit in: an `Extras` folder inside a season
+→ that season's label; subfolders of a general Extras folder → their own heading (`Season 01`,
+`TV Shorts`), generic names (Featurettes, Bonus…) add no heading; a movie's extras show only on the
+movie side. An extras subfolder of 3+ videos named as episodes is a **side series** and becomes its
+own tab (`Gurren Lagann - Parallel Works`). OVA folders among extras go to Specials. Extra names drop
+the show's name, the folder's name and a leading season (`extra_name`).
+
+### 6.5 What "new" means
+
+A file is **new** for 14 days after it appeared (`NEW_FOR_SECONDS`) and until started, unless it
+came with the library's first scan (within 1 hour of the library's first file, `FIRST_SCAN_SECONDS`),
+so adding a drive doesn't make everything "new". A title can be new itself (`is_new`) or have
+`new_count` new files. A file whose identity changes (other title/season/episode/role) loses its
+non-locked `file_meta` so it is looked up again.
+
+---
+
+## 7. Online info (metadata)
+
+Code: `metadata/mod.rs` (runner + commands), `store.rs` (all DB reads/writes), `anilist.rs`,
+`anime_match.rs`, `tmdb.rs`, `tmdb_match.rs`, `onepace.rs`, `images.rs`.
+
+### 7.1 The job runner
+
+`metadata::request` starts one background thread that loops: collect jobs → do them → look again
+until nothing is left. Hand-made fixes ("forced" titles) jump the queue. Each (title, job) runs at
+most once per round. Jobs:
+
+- **AniList**: anime titles with anything not looked up (`anime_titles_needing_work`): no
+  `title_meta`, a season without `season_meta`, an episode/movie without `file_meta`, or `fallback = 1`.
+- **Tmdb** (only with a key): shows/movies needing anything; movies whose `extra` is older than
+  `MovieExtra::VERSION` (2); anime movies (cast/facts from TMDB); anime episodes with
+  `details_at IS NULL`; titles with extras added since `extras_at` (§7.7).
+- **Banner** (only with a key): titles whose full-size TMDB backdrop hasn't been fetched (`banners_at IS NULL`).
+
+Progress goes out as `metadata:status` (shown in the nav bar as "Getting info from …"). If a
+service is unreachable or the TMDB key is refused, the round stops with an error message and
+resumes on the next scan or start.
+
+### 7.2 AniList (anime)
+
+GraphQL, no account, paced 2.1 s apart (`MIN_INTERVAL`, AniList allows 30/min), retries on network
+errors/5xx, waits on 429, treats 403/"disabled" as down. Raw entries cached in `provider_cache`:
+fresh for 30 days if finished, 2 days if airing. Descriptions lose AniList's HTML and editor notes
+("(Source: …)", "Note: …"). Display title: English, else romaji.
+
+**Matching a show folder** (`anime_match::match_show`), because AniList lists each season (even each
+half-season "cour") as its own entry while folders group them:
+
+1. **Find the root** (`find_root`): search the folder name (plus "name year", plus "parent name"
+   for movies inside a show); best similarity ≥ 0.8 with small bonuses for right format/year;
+   then **walk back through prequels** that fit the name at least as well, to the first TV entry
+   (so "Kaiji" finds Kaiji 1, but "Naruto Shippuden" doesn't walk back to "Naruto").
+2. **Build the chain** (`build_chain`): follow sequels (TV preferred, stepping through movies/OVAs)
+   until it covers as many episodes as are on disk.
+3. **Number every episode across the run** (`global_numbers`; seasons whose numbers continue the
+   count are kept; an episode 0 shifts the season by one) and see which entry each falls into
+   (`locate`). Mushoku Tensei S1 (23 eps) → Part 1 (11) + Part 2 (12).
+4. **Seasons matched by hand** use their own entries; files without a number get the picked
+   one-episode entries by name, else in order.
+5. **Specials tab:** files without a whole number (or numbered past the last episode) get the
+   show's one-episode specials/OVAs by name (score ≥ 0.85) or one-for-one when exactly one is left.
+6. **Spin-off tabs** without a number (Parallel Works) match a related multi-episode entry by name.
+7. **Movies in the folder:** among related entries first (similarity ≥ 0.85), then by search.
+
+Similarity (`anime_match::similarity`): normalized (lowercase, punctuation → space, accents folded,
+`×` → `x`); equal = 1.0; one starting the other = 0.9 (0.85 when the rest is just a sequel number);
+otherwise Sørensen–Dice × 0.95.
+
+AniList gives the show, seasons and movies (names, descriptions, covers, banner, genres, score,
+studio, colour). **Episode names, descriptions and pictures for anime come from TMDB** (AniList
+doesn't have them), see 7.3.
+
+### 7.3 TMDB (shows, movies, anime episodes)
+
+Needs the owner's key (`tmdb_api_key`; short API key or long read-access token), paced 120 ms,
+language en-US. Images: posters `w780`, backdrops `original`, stills `w300`, cast `w185`.
+
+- **TV shows** (`tmdb_match::tv_show` + `match_tv`): show by name (folder year helps), all seasons
+  with episodes. Episodes mapped by `map_episodes` in this order of trust: (1) by title (also among
+  TMDB's specials, and part by part for combined titles like "Help Wanted & Reef Blower"), (2) in
+  order when a season has exactly one TMDB episode per file, (3) by number in the same season,
+  (4) by counting across the whole run. When numbers don't fit, (3) is skipped and (4) only used if
+  it agrees with the title matches — **no info beats wrong info**.
+- **Movies** (`match_movie`): by name + year; details include cast (12 shown, `CAST_SHOWN`),
+  directors, writers, composers, producers, companies, countries, release date, original title and
+  language, certification (US first), budget/revenue, collection and its parts.
+- **Anime episodes:** the TMDB show for an anime is found by AniList's names + folder name
+  (`anime_show`), then `map_episodes`; descriptions/stills saved into `file_meta`.
+- **Anime movies:** AniList first; TMDB adds cast/facts/backdrop. If AniList has no match (Attack on
+  Titan: THE LAST ATTACK) or TMDB was picked by hand, everything comes from TMDB (`MovieSource`).
+- **Banners:** the best-liked backdrop *without text*, full size (`tmdb.backdrop`). For TMDB titles
+  it is the banner; for anime it is kept beside AniList's as `banner_tmdb` (§7.6).
+
+### 7.4 When AniList is down
+
+If AniList answers "unavailable", anime in that round are matched on TMDB like shows
+(`tmdb_fallback`) and marked `fallback = 1`; the page says "Info from TMDB for now". Each later
+round pings AniList once; when it's back, the fallback match is forgotten (hand-made choices stay)
+and the anime is matched on AniList again.
+
+### 7.5 One Pace
+
+The fan re-edit of One Piece (`onepace::is_one_pace`): titles/descriptions from the One Pace team's
+episode guide (downloaded from `github.com/ladyisatis/one-pace-metadata`, cached, re-downloaded after
+24 h, old copy used when offline). Files are matched by the **manga chapters** in their names
+(`One Pace[8-11] - Orange Town - E01.mkv`, brackets are chapters!) or a CRC like `[839FC67B]`.
+Pictures/air dates from the One Piece episode each One Pace episode is cut from (on TMDB), using the
+first source episode belonging to its arc.
+
+### 7.6 Banners (wide pictures)
+
+For anime with both an AniList and a TMDB banner: AniList's is used unless it's a thin strip (width
+< 1280 or ratio > 3:1, most are 1900×400), then TMDB's (`db::pick_banner`, `is_strip`). The owner can
+pick in a show page's "Background picture" (`banner_choice`).
+
+### 7.7 Extras that are really specials
+
+When TMDB lists an extra among a show's specials (Gravity Falls shorts, Gurren Lagann's "Kirameki
+Yoko Box"), it moves to the Specials tab (`tmdb_match::specials_among` → `store::make_specials`) and
+its path goes into `promoted_specials`, so later scans keep it there (`scan::promote_specials`).
+Matching is strict: an exact title (also "heading - name") first, else the clearly best one; an extra
+fitting several equally stays an extra.
+
+### 7.8 Images
+
+`images.rs`: downloaded once, resized (Lanczos) and saved as JPEG quality 86, written to `.part`
+then renamed. Names: `<key>-cover.jpg` (600 px) + `<key>-thumb.jpg` (300 px), `<key>-banner.jpg`
+(2560 px), stills `<key>.jpg` (400 px). Keys like `anilist-<id>`, `tmdb-tv-<id>`,
+`tmdb-tv-<id>-s<n>e<m>`, `tmdb-person-<id>`, `tmdb-movie-<id>-full`. An image already on disk is
+never downloaded again. Episodes with no picture anywhere get one taken from the video itself (§9.6).
+
+### 7.9 Hand-made fixes and re-matching
+
+- **Fix match** (show/movie page) opens `MatchPicker`: search AniList, TMDB TV, TMDB movies, or for
+  anime movies AniList then TMDB. Choices: a pick, "no match", or "automatic". Saved as `locked = 1`
+  rows that automatic matching never replaces. A season's AniList entries can be set by hand
+  (several, in order). (A per-file movie picker exists in code but has no button, see §17.)
+- **Version markers:** when matching logic improves, a constant is bumped so existing automatic
+  matches are redone once at the next start (hand-made choices kept, images reused):
+  `ANILIST_MATCH_VERSION` (now 12), `TMDB_MATCH_VERSION` (14, also redoes promoted specials),
+  `RETRY_VERSION` (1, retries "nothing found"), `ONE_PACE_VERSION` (2). Each constant's comment
+  lists what every version changed. **Bump the right one whenever matching changes.**
+
+---
+
+## 8. Watching and history
+
+Code: `library/watch.rs`, `src/library/api.ts` (`upNext`, `canResume`), `PlayerView.tsx`.
+
+- **Resume:** a file stopped at ≥ 30 s (`MIN_RESUME_SECONDS`) and before 90 % (`WATCHED_AT`) resumes
+  there. Reaching 90 % marks it watched (the rest is usually credits).
+- **Saving:** the player saves every 5 s while playing, on pause, and when leaving the file. Each
+  opening of a file is a **session** (`viewings` row). "Play from the beginning" resets position first.
+- **Watch time:** each save adds the seconds actually played since the last save to `watch_log`
+  (per hour). Jumps (moving more than 4× the time passed + 10 s, `MAX_SPEED`) and going back don't count.
+- **Viewings:** count once ≥ 5 minutes were watched (`VIEWING_SECONDS`) or 80 % of a short file.
+  History from before viewings existed was estimated once from `watch_log` (`approx`).
+- **Marking by hand** (watched/unwatched, a season, a whole title) sets position to 0 either way.
+- **Next episode:** next in the show's order, staying among regular episodes (or among specials
+  when watching those); none after movies/extras. Shuffle plays a show's episodes (specials left out
+  unless that's all there is) in random order.
+- **Continue watching** (home row, max 20): per title its latest activity: stopped part-way →
+  "resume"; finished → next unwatched episode ("Up next"); opened only briefly → that one again.
+  "Remove from Continue watching" hides the title until something of it is watched again.
+- **The big Play button** on a show page (`upNext`): the episode stopped part-way, else the next
+  unwatched after the last finished, else the first.
+- **Season finished:** when the last unwatched episode of a season becomes watched,
+  `library:finished` fires and the library shows the theme's line (`copy.seasonDone`/`showDone`) a
+  moment after it's back on screen, with the "save" sound.
+
+---
+
+## 9. The player
+
+Code: `src/player/PlayerView.tsx` (+ `.css`), `mpv.ts`, `corner.ts`, `thumbs.ts`;
+`src-tauri/src/player.rs`, `mpv.rs`, `mini_player.rs`, `thumbnails.rs`, `fileinfo.rs`.
+
+### 9.1 mpv setup
+
+One mpv for the app's life, started at launch. Options (`player::start_mpv`): `wid` = window,
+`config=no` (ignore any mpv.conf), `vo=gpu-next`, `hwdec=auto-safe`, `keep-open`, `idle`,
+`force-window`, no OSD/input/cursor handling (our UI does it all), `sub-auto=fuzzy`,
+`volume-max=100`, `screenshot-jpeg-quality=92`. `libmpv-2.dll` is searched in the resource dir's
+`lib`, next to the exe, and (dev) `src-tauri/lib`. The binding (`mpv.rs`) covers only the handful of
+client-API calls needed.
+
+The page talks to mpv only through `player_command` / `player_set_property` / `player_get_property`
+and observed properties (`App.tsx` `OBSERVED`: pause, time-pos, duration, track-list, chapter-list,
+chapter, volume, mute, speed, eof-reached).
+
+### 9.2 Controls and features
+
+- Controls hide after 2.8 s of no movement; when the mouse leaves for another screen only the
+  picture shows. Click = pause, double-click = fullscreen. Mouse wheel = volume.
+- Seek bar with **picture previews** (9.5) and chapter marks; time or time remaining; clock.
+- **Tracks:** audio and subtitles; the choice is remembered **per show** by language + name and
+  re-applied on the next file (`ui.tracks.<titleId>`). **Speed** 0.5–2×, also per show.
+- **Volume** remembered globally (`ui.volume`).
+- **Subtitles:** size and position (same for everything, `ui.subs`); they move up while the controls
+  show (by 9 %).
+- **Skip intro / Skip credits** buttons while in a chapter named like an opening/ending.
+- **Next episode card** in the last 40 s (`UP_NEXT_SECONDS`), then autoplay after a 10 s countdown
+  once the file ends (`AUTOPLAY_SECONDS`). Shuffle mode plays the next shuffled one.
+- **Sleep timer:** end of this episode, or 15/30/45/60/90 min; the sound fades over 8 s then pauses.
+- **Screenshots** (S) to `Pictures\Da Librarby`.
+- **Frame step** (`,` / `.`), pausing.
+- **Resumed at** note for a few seconds after resuming.
+- Interface sounds and theme music are silent during videos.
+- **Play intro:** themes may play an animation first (Snowdin's battle start, Hollow's Eve's candle);
+  the video starts underneath once the screen is covered (`App.tsx` `start`).
+
+Shortcuts (also listed in Settings → Shortcuts): Space/K pause, ←/→ 5 s (Shift 30 s), J/L 10 s,
+`,`/`.` frame, ↑/↓ volume, M mute, N next, S screenshot, F fullscreen, P mini player, Esc leaves
+fullscreen/mini player then goes back to the library, mouse back button = back.
+
+### 9.3 Corner player
+
+Going back to the library while something plays keeps it playing in a box in the bottom right
+(on unless turned off in Settings → General, `ui.cornerPlayer`). mpv draws the picture into the box
+(video margins) and the library's wrapper gets a `clip-path` with a hole there (`corner.ts`
+`cornerHole`). Width default 420 px, min 260, resized by dragging its top-left corner
+(`ui.cornerWidth`), box takes the video's shape. It has its own small controls (back to big, stop,
+pause, ±10 s, seek, next, volume). While a video plays big, the library is kept but hidden with
+`content-visibility: hidden` (not unmounted: re-making it was slow, §14).
+
+### 9.4 Mini player
+
+P (or its button): the **window itself** becomes a small borderless always-on-top video in a screen
+corner (default 480 px wide, 24 px margin), because mpv draws into the app window. Its last position
+and width are remembered (`ui.mini`), on the screen it was on if still connected. Drag to move,
+edges to resize, double-click or Esc back to big. The normal window (size, place, maximized,
+fullscreen) is restored afterwards.
+
+### 9.5 Seek-bar pictures (hidden mpv)
+
+`thumbnails.rs`: a second, hidden mpv grabs ~200 frames per video (never closer than 4 s, 320 px
+wide), coarse to fine (every 32nd first, then 16th…), the spot being pointed at first. Saved per
+video (folder name changes when the file is replaced); only the last 40 videos are kept. The hidden
+mpv closes the file when idle so it doesn't keep a drive busy.
+
+### 9.6 Episode frames and file details (same hidden mpv)
+
+- **Episode frames:** for an episode with no picture online, a frame is taken at 30 % of its length
+  (then 55 %, 15 % if nearly black, < 6000 bytes), when its row scrolls into view.
+- **File details** (`fileinfo.rs`): length, resolution, codec, profile, bit depth, HDR (pq/hlg),
+  Dolby Vision profile, colour matrix/primaries/transfer/range, chroma, fps, bitrate, container,
+  audio/subtitle tracks (language, codec, channels/layout, profile, bitrate, default/forced/SDH),
+  chapters. Read once, saved as JSON. Used by movie pages, episode cards, season "time left", and
+  the Grimoire copy.
+
+---
+
+## 10. The library screens
+
+Code: `src/library/*`, `src/ui/*`. Layout and class names are shared; **how it looks is entirely the
+theme's** (§12).
+
+### 10.1 Shell (`LibraryView.tsx`)
+
+- **Navigation:** app name (click → Home, or the theme's toy, `brandClick`), tabs Home / Anime /
+  Shows / Movies (only kinds that exist) / Watch time (`copy.statsTab`), search box (typing anywhere
+  starts a search; Esc clears), status line (scanning / getting info), Look for new files, Settings.
+- **Message box** at the bottom (`say`): season-finished lines, theme lines (`da:say` event), typed out.
+- **Toast** for errors. **Update note** in a corner (§13). **"How was it?"** rating notes on Home.
+- Esc or the mouse back button closes a show page; arrow keys move between covers/buttons/episodes
+  and Enter opens/plays (`ui/keyboardNav.ts`).
+- Opening a show page uses a **view transition**: the clicked cover glides into the page's cover
+  and back (`ui/transition.ts`); the page's data and cover image are loaded first so it appears complete.
+- Settings is rendered once, invisibly, a few seconds after startup and after theme changes (warm-up)
+  so opening it is smooth.
+
+### 10.2 Home and grids (`Browse.tsx`)
+
+- **Spotlight:** up to 6 random titles with a banner (picked once per visit), rotating every 9 s
+  (paused on hover or when hidden), description typed, Play / More info.
+- **Rows:** offline note, TMDB-key note (shows/movies without a key), Continue watching (wide cards),
+  My List, Your favourites (rated ≥ 8/10, if turned on), then one row per kind with "See all";
+  a theme closing line at the end (`homeEnd`, `lateNight` before 5 am, `december`).
+- Home stays mounted (hidden) while other pages show, so coming back is instant.
+- **Kind pages:** cover grid with count, **Surprise me** (plays something unfinished), sort
+  (A–Z ignoring "The/A", recently added, recently watched, newest, your rating; saved), status
+  filters (All / Not started / In progress / Finished / New episodes, with counts), My List filter,
+  genre filter. Filters are per kind and kept while the app is open.
+- **Cards:** cover (or placeholder name), "New"/"N new" badge, progress bar (shows: episodes
+  watched; movies: part-way), rating, offline greying; `data-state` (`added`/`new`/`partway`/
+  `finished`) and `data-progress` for themes. Right-click: Play, Shuffle, Show details, Rate, Mark
+  all watched/unwatched, My List, Open folder, Copy for Grimoire.
+- **Search:** debounced 120 ms; titles by folder name or matched name (every word must appear, up to
+  6 words, names starting with the query first), episodes/movies by title (max 60). Themes can add
+  secret words (`searchSecrets`) and a "nothing found" line.
+- **Empty states** when there are no libraries or nothing was found.
+
+### 10.3 Show and movie pages (`TitlePage.tsx`, `MovieParts.tsx`, `EpisodeInfo.tsx`)
+
+- Header: banner backdrop, cover, eyebrow (kind · year · studio · "From <parent>" link), title,
+  matched name if different, tagline, facts (your rating, online score, genres), movie details line,
+  directors, description (click to expand; themes may frame it), actions: Play/Resume `S1E3`,
+  Shuffle, My List, Check (theme's movie lines, Snowdin), Fix match, Open folder; "where you are"
+  line, minutes left; a note on where the info came from + folder + Background picture link.
+- **Season tabs** (+ "Movies & Specials" tab for a show's movies, which are cards of their own
+  titles). Opens on the season being watched. Tabs show a tick when all watched and the season's
+  rating. Anime seasons show what they're matched to with a Change link.
+- **Season card:** name, LV/EP/count bits for themes that use them (Snowdin), episodes/watched/time
+  left (lengths from file details or playback), Play/Resume, Mark season watched/unwatched, rating.
+- **Episodes:** number, still (online picture or frame from the video), watched tick or progress,
+  rating on the picture (optional), name, code, length, state, "Up next", "New", description,
+  watched toggle, **i** button → episode card (picture, description, your watching, file details).
+- **Extras** (collapsible), grouped under their headings; with both seasons and movies, the Movies
+  tab shows movie extras and the seasons the rest.
+- **Movie pages** (`tp--movie`): artwork fills the window, then **About** (the film, your copy of it
+  down to colour space/audio/subs, your watching incl. each viewing), **Cast**, **More like this**
+  (collection, same parent, studio, genres, `similarTitles`).
+
+### 10.4 Settings (`Settings.tsx`)
+
+Sections: **Appearance** (interface size 70–160 % + grow with window; theme cards with live
+previews; Hollow's Eve in October switch; the current theme's options; its own-files folder),
+**Ratings** (§11), **General** (Start with Windows, Keep playing in the corner, note on automatic
+finding), **Library folders** (list/add/remove, Look for new files, Copy everything for Grimoire),
+**Online info** (TMDB key with a step-by-step guide, shown only by its last 4 characters),
+**Shortcuts**, **About** (version, check for updates, auto-check switch, credits).
+
+### 10.5 Watch time page (`WatchStats.tsx`)
+
+Periods: month / year / all. Tiles: time watched, episodes finished (tally), movies finished, day
+streak (candles). Facts: longest day, late-night episodes (finished before 5 am), favourite weekday
+and hour, biggest binge (episodes of one show in one sitting, gaps < 75 min). Charts: by
+day/month, by hour (+ clock). Most watched (top 6). Your favourites (ratings, average). **Charms**
+(achievements with progress). Theme words via `copy.statsFacts`, `statsLine`, `statsEmpty`.
+
+### 10.6 Small UI parts (`src/ui`)
+
+`icons.tsx` (line icons; themes may replace with pixel icons), `ContextMenu.tsx` (right-click menus,
+per-item sound), `Typed.tsx` (typing text in themes that want it; click finishes), `scale.ts`
+(whole-app zoom via the webview zoom; grows past 1440 px wide unless turned off), `settings.ts`
+(`ui.*` get/set), `transition.ts` (view transitions), `keyboardNav.ts`, `UpdateNote.tsx`.
+
+---
+
+## 11. Ratings
+
+Code: `library/rating.rs`, `src/rating/*`.
+
+- One score per item, **10..100** (= 1.0..10.0 in tenths); kinds `title`, `season`, `file`. Styles
+  only change how it's shown and picked, never the stored score: **stars** (1–5, halves), **score**
+  (1–10 with decimals), **thumbs**, **tier list** (S–F), **theme stickers** (five of the theme's own),
+  **feelings** (one sticker: not for me / liked it / loved it). Settings `ui.rating`: style, on
+  covers (row / hover / corner / off), on season tabs (corner / under / off), on episode pictures,
+  "Your favourites" row (≥ 80).
+- Rate from a page (facts), right-click, an episode's card, or the "Rate" window.
+- **"How was it?" notes** on Home: things finished by watching (whole title, or a season of a
+  multi-season show not yet finished) in the last 30 days, not rated, not dismissed.
+
+---
+
+## 12. Themes
+
+Code: `src/theme/` — read `src/theme/README.md` for the full how-to (adding a theme, CSS variables,
+extras API). This section is the summary plus what's not written there.
+
+### 12.1 The six themes
+
+| id | Name | Character | Light/dark |
+|---|---|---|---|
+| `velvet` (default) | Velvet | Cinematic dark, glass, gold accents | dark |
+| `paper` | Paper | Film magazine: warm paper, serif headlines, red spot colour | light |
+| `neon` | Neon | Synthwave arcade, sidebar navigation (the owner's favourite when the first four were made) | dark |
+| `mochi` | Mochi | Pastel, rounded, floating pill navigation | light |
+| `snowdin` | Snowdin | Cozy snowy pixel town after Undertale (fan theme), all pixel text, top navigation | dark |
+| `hollow` | Hollow's Eve | Pumpkin patch on Halloween night, smooth vector art, cute with creepy surprises | dark |
+
+- Applied by `data-theme` on `<html>`; `base.css` is the shared layout reading CSS variables; each
+  theme sets variables in `[data-theme="x"]` (also drives its preview card) and real-screen rules
+  under `:root[data-theme="x"]`. Window title bar follows light/dark.
+- **October switch:** Hollow's Eve takes over in October if `ui.seasonal` is on; the chosen theme
+  returns in November or as soon as a theme is picked by hand (`ui.seasonalSkip` = that year).
+- **Extras** (`ThemeExtras` in `themes.ts`): `options` (own settings; ids `sounds`, `volume`,
+  `typing`, `music`, `intro` are understood by the app), `apply`, `copy` (texts, see `copy.ts`),
+  `typing`, `sounds` (synth tones or recordings), `icons` (pixel icons), `ownFiles` (owner's own
+  font/sounds/music folder), `brandClick`, `PlayIntro`, `Decor` (drawn behind the library).
+- **Rule:** every new interface piece uses theme variables (no fixed colours/fonts) and is checked
+  in **all six themes, including the small previews in Settings → Appearance**.
+
+### 12.2 Snowdin (`src/theme/snowdin/`)
+
+Built in 6 stages after a mockup (`docs/themes/snowdin/mockup.html`). Everything is pixel art drawn
+from code (1 art px = 3 screen px), **own-made only: nothing from Undertale in the public repo**
+(art, sounds, wording). Options: battle start (Encounter play intro), heart colour (soul colours +
+any colour), colour only the pointer, music level, sound volume. Pieces: falling snow (`Decor`),
+town and forest scenes on canvases with live trees (`scenes.ts`, `woods.ts`: shake snow off,
+falling clumps, eyes), the swinging town sign with a sleeping dog (`sign.tsx`), eaves with a
+string of lights you can play (`lights.tsx`), snow piles on every cover (`covercaps.ts`,
+`snowcap.ts`), heart pointer, pixel icons, typed text with `*` marks, square-wave blips
+(`sounds.ts`), Check on movie pages, LV/HP stats on season cards, search secrets. Own-files folder:
+the owner can drop their own font/sounds/`music*.ogg` (they did add 4 Undertale tracks to their own
+folder; never commit such files).
+
+### 12.3 Hollow's Eve (`src/theme/hollow/`)
+
+Built after a mockup (`docs/themes/halloween/mockup.html`); name chosen by the owner; "in between"
+cute and creepy; titles and stone tablets in IM Fell English by default, other fonts (Creepster,
+Germania One, Cinzel Decorative, …) selectable (`fonts.ts`). Smooth vector art drawn
+in code (`art.ts`; art variables are `--he-img-*` — a `--he-pumpkin` image once clobbered the
+`--he-pumpkin` colour). Pieces: pumpkin patch scene with haunted house and valley under the
+spotlight, graveyard with tomb on show pages (`scene.ts`, `scenes.ts`, `house.ts`, `tomb.ts`,
+`tombstones.ts`, `trees.ts`, `grass.ts`, `pumpkins.ts`), the slice of earth under the patch with
+buried things (`under.ts`), top bar with Jack the lantern, branch, bats and spider (`logo.ts`,
+`branch.ts`, `topbar.ts`, `spider.ts`), black cat (`cat.ts`), falling leaves with rare moments
+(`leaves.ts`, `moments.ts`), embers, stone tablets for descriptions (`tablets.ts`), stone frames and
+little friends on covers (`frames.ts`, `friends.ts`), custom pointers that turn into what they point
+at (`pointer.ts`, `autoscroll.ts` for middle-click scrolling), candle play intro (`Candle.tsx`),
+public-domain recordings (`sounds/`, sources in `sounds/CREDITS.md`). Options: spooky surprises,
+music, title font, tablet font, pointer, pointer over buttons, pointer turns into things, volume.
+Performance machinery: `clock.ts` (steps all little movements together ~36×/s), `freeze.ts`
+(scenery holds still behind dialogs), frames/friends pre-rendered as bitmaps. The owner mostly uses
+it in October and wants more polish on small things like the pumpkins.
+
+### 12.4 Sounds and music
+
+`sound.ts`: theme interface sounds `move`, `select`, `back`, `save`, `nope`, `text`; never during a
+video or while the app is in the background; elements can ask for one with `data-sfx`. `music.ts`:
+own-files music loops in the library at the theme's music level, several files take turns with
+fades; pauses during videos and while minimized.
+
+---
+
+## 13. Smaller features
+
+- **Update check** (`update.rs`, `UpdateNote.tsx`): asks GitHub's latest release a little after start
+  and twice a day (switch in About); shows a note with Download (asset ending in `-setup.exe`) and
+  Later (skips that version). Installing stays manual.
+- **Start with Windows** (autostart plugin, `--autostart` → starts minimized).
+- **Single instance**; **window state remembered**; window hidden until first frame.
+- **Copy for Grimoire** (`library/grimoire.ts`, `grimoire.rs`): for the owner's own "Grimoire" app.
+  A cover's menu (a title + its movies/spin-offs) or Settings → Library folders (everything) copies
+  JSON (`app: "Da Librarby", for: "Grimoire", version: 1`) with each file's role, season, episode,
+  name, drive + Windows drive label, size, resolution, codec, bit depth, HDR, audio tracks, each
+  title's original language, plus every title name in the library. Unread files are read once (30 s
+  wait each). Text goes to the clipboard via the backend (the page may lose clipboard rights during
+  a long export).
+- **Open folder / file location** in Explorer from menus and pages.
+
+---
+
+## 14. Performance
+
+Goal (owner, 2026-10-29): **144 fps with under 0.1 % missed frames**. Last measured state
+(2026-10-30): whole stress run ~1.07 % missed. Remaining hot spots are one-off GPU-heavy moments in
+Hollow's Eve (theme switch, Settings opening, corner player, opening a show) — mainly the pumpkin
+patch SVG (~3.7k shapes, 39 blurred) being rasterized; fixing it means splitting the static and
+animated parts of the scene.
+
+**Tools:**
+- `Ctrl+Shift+P`: live frame meter (fps, missed frames, slowest frame).
+- **Stress test:** `powershell -ExecutionPolicy Bypass -File scripts/stress.ps1 -Label <name> -Big 1500`
+  (~15 min, hands off; closes and restarts the installed app; results in `.debug/perf`). Routines in
+  every theme: idle home, scrolling, row paging, grids, show pages, search, Settings, player, corner
+  player; optional second round with the library copied to N titles. Nothing of the owner's is
+  changed (progress not saved, muted, theme restored). Report:
+  `node scripts/perf-report.mjs .debug/perf baseline` (compare with an earlier run by label).
+  **Ask the owner before running it** (it takes over the app for ~15 minutes) unless they said otherwise.
+- `DA_PROFILE=1` builds keep code readable for profiling.
+
+**Lessons (keep regressions out):**
+- Unique inline custom properties on many elements kill style sharing → per-item looks go into
+  generated classes (`.sd-cap-N`, `.he-fr-N`), and a cover's colour sits only on its picture.
+- `visibility:hidden`/`display:none` on big subtrees forces full restyles → use `content-visibility`.
+- Finished animations with fill `both` keep compositor layers → let them go.
+- Measuring (`offsetWidth`, `getBoundingClientRect`) in rAF, on hidden pages, or for every cover
+  forces layout → use sizes the browser reports (ResizeObserver) and measure once.
+- Many small CSS animations on SVG parts repaint everything → step them together (`clock.ts`), and
+  pre-render static vector art to bitmaps.
+- Big pages: keep them mounted but hidden instead of re-making them (Home, library under the player).
+
+---
+
+## 15. Building, testing, installing, releasing
+
+### 15.1 Prerequisites (on this PC)
+
+Rust (rustup), Node.js, Visual Studio C++ build tools, `libmpv-2.dll` in `src-tauri/lib`
+(`scripts/setup-mpv.ps1`, pinned to shinchiro release 20261005, ~120 MB, not in git), `npm install`.
+
+**Tools on this PC** (checked 2026-12-05; add a line whenever Claude installs something): git, GitHub
+CLI `gh` (releases), Node/npm, Rust/cargo, `py` launcher (`C:\WINDOWS\py.exe`; the WindowsApps
+`python.exe` is a Store stub), `sqlite3` (from the Android SDK's platform-tools), ripgrep `rg`,
+winget, ffmpeg/ffprobe (winget, Gyan build). Not installed: 7-Zip (Windows' `tar` reads .7z instead).
+
+### 15.2 Build and install (after every change to the app)
+
+```
+powershell -ExecutionPolicy Bypass -File scripts/install.ps1
+```
+
+Builds the NSIS installer (`npm run tauri build -- --bundles nsis`), then runs `install-app.ps1`
+**through WMI** so the install lands in the real AppData (not Claude's sandbox): closes the running
+app, silent per-user install, refreshes Start Menu/desktop shortcuts and the icon cache, writes
+`src-tauri/target/install.log`. `-Launch` starts it afterwards. The app is often not left running:
+check with `Get-CimInstance Win32_Process` and start it via WMI. Closing/relaunching the app for
+this is fine even while the owner watches something.
+
+### 15.3 Tests
+
+- `cargo test` in `src-tauri` (66 tests, all passing on 2026-12-05): parsing, scanning, DB apply,
+  watch history, ratings, matching (with fake AniList), TMDB mapping, One Pace, update parsing.
+- **Real-folder checks (ignored by default, need the drives):**
+  `cargo test dump_real_libraries -- --ignored --nocapture` (prints what the scanner makes of
+  F:\Anime, F:\Cartoons, H:\Cartoons, F:\Mobies, D:\Anime, D:\Cartoons, D:\Mobies) and
+  `cargo test live_anime_matching -- --ignored --nocapture` (matches the real anime folders against
+  live AniList). **Run these after any parsing/matching change.**
+- `npx tsc --noEmit` type-checks the frontend (clean on 2026-12-05; strict, no unused locals/params).
+- There are no frontend unit tests; UI is checked by running the app.
+
+### 15.4 Dev runs
+
+`npm run tauri dev` (port 1420) uses the sandboxed private DB when started by Claude. `.debug/`
+(gitignored, local only) holds helpers: `dev2.ps1` runs a **separate dev copy** (identifier
+`com.dalibrarby.dev` via `.debug/dev-config.json`, remote debugging on port 9333 for screenshots via
+CDP) beside the installed app; `watchsnap.py` saves/restores watch data around tests. Keep dev
+copies muted. Never capture the screen with CopyFromScreen while the dev window may be behind
+others (it once captured the owner's screen); use CDP screenshots. Window sizes for tests can be set
+with user32 `MoveWindow`. The owner's screens: 2560×1440 (primary) and 1920×1080. To test a fresh
+install, move the dev copy's Roaming/Local `com.dalibrarby.dev` folders aside; `"version"` in
+`.debug/dev-config.json` fakes an older app (for the update note). For tests with real artwork the
+dev copy can get a copy of the real DB and images in the sandbox's LocalCache.
+
+### 15.5 Releasing a version
+
+1. Bump the version in `package.json`, `package-lock.json`, `src-tauri/Cargo.toml`,
+   `src-tauri/tauri.conf.json` (and `Cargo.lock` follows on build).
+2. Write `docs/release-notes/vX.Y.Z.md` (plain language, grouped by feature, ending with the
+   "Installing" section; see earlier notes).
+3. Build with `scripts/install.ps1`.
+4. Commit, push, then `gh release create vX.Y.Z <installer> --notes-file docs/release-notes/vX.Y.Z.md`
+   with the NSIS exe from `src-tauri/target/release/bundle/nsis/` (GitHub renames it to
+   `Da.Librarby_X.Y.Z_x64-setup.exe`; the update check needs an asset ending in `-setup.exe`).
+5. **Ask the owner before publishing a release** (it notifies every installed copy, including the
+   sister's).
+
+---
+
+## 16. Decisions and why
+
+- **Own thin libmpv binding** (`mpv.rs`) instead of `tauri-plugin-libmpv` (dormant since Nov 2025);
+  embedding mpv was the riskiest piece and was built first.
+- **Video under a transparent web page** in one window: smooth, any format mpv plays, no
+  transcoding; the cost is that the mini player has to be the whole window.
+- **No folder watchers:** F: and H: are USB drives; watching holds folders open and Windows then
+  refuses "safely remove". Instead: drive letters every 20 s + rescans on window focus.
+- **Never delete rows** for missing files (`present = 0`): unplugged drives must not lose history.
+- **Category folders detected per title**, so whole drives (`F:\`, `H:\`) work as one library.
+- **AniList for anime, TMDB for shows/movies and anime episodes:** AniList knows anime seasons well
+  but has no per-episode info; TMDB has episode stills/descriptions.
+- **"No info beats wrong info"** in episode mapping.
+- **Hand-made choices are locked** and survive every automatic re-match; re-matching is driven by
+  version constants so improvements reach existing libraries once.
+- **TMDB key only in the local DB**, never readable by the page (`ui.` prefix rule).
+- **Snowdin uses only own-made art/sound/text** (public repo); the owner can add real game files
+  privately through the own-files folder.
+- **README has no screenshots** — the owner doesn't want their library public. Keep personal data
+  (names, emails, library contents beyond what tests already show) out of the repo.
+- **Window hidden until first frame**, theme cached in localStorage: no flash of the wrong theme.
+- **Library kept mounted** under the player and Home kept mounted under other pages (speed).
+- **One Pace guide from one-pace-metadata on GitHub** (onepace.net's API is gone).
+
+---
+
+## 17. Cleanup candidates
+
+Found in the 2026-12-05 review. Nothing here is broken for the owner; these are tidy-ups to weigh.
+Remove an item when it's done (and log it in §20).
+
+**Small and safe**
+1. `CLAUDE.md` listed five themes for checks; Hollow's Eve was missing. *(fixed in this review)*
+2. Settings → About's font credits list only 8 of the 21 fonts (README has the full list).
+3. User-agent strings still say `DaLibrarby/0.1` (`anilist.rs`, `tmdb.rs`, `onepace.rs`); could use
+   the real version.
+4. `perf.rs` header points at `src/perf/scenarios.ts`, which doesn't exist (routines are in `stress.ts`).
+5. `src/theme/README.md` lists `theme.ts` twice.
+6. `docs/themes/snowdin/scenes.js` is an orphaned early copy of `snowdin/scenes.ts` (the mockup
+   doesn't load it).
+7. `.gitignore` lists ~50 old root-level debug file names (`checkaot.*`, `dev.ps1`…) from before
+   `.debug/` existed; `.debug/` alone covers them now.
+8. `lib.rs` still deletes an old `scenes` folder at every start (migration from an earlier version);
+   can go after a while.
+
+**Dead or half-wired code**
+9. `TitlePage.tsx` has a per-file movie match picker (`picking.kind === "file"`) that nothing opens;
+   the backend `metadata_match_file` / `store::set_file_choice` are only reachable through it.
+   Either add a button (e.g. on extras/movie files) or remove all three.
+
+**Structure (bigger, only if worth it)**
+10. Very large files: `base.css` (4.5k lines), `hollow.css` (4.2k), `snowdin.css` (2.9k),
+    `PlayerView.tsx` (1.1k, one component with ~40 state hooks), `db.rs`/`store.rs`. Splitting by
+    section would make future work easier; pure moves, no behaviour change.
+11. Small helper duplication: image file name → full path is written three times (`db::image_path`,
+    `rating::image`, inline in `watch::play_item`); `anime_match::ranges` just calls `ranges_of`.
+12. Useful dev helpers (`dev2.ps1`, `dev-config.json`, `watchsnap.py`) live only in the gitignored
+    `.debug/`; moving the reusable ones into `scripts/` would keep them safe and documented.
+13. No frontend tests at all; key pure helpers (`upNext`, `canResume`, rating scale conversions,
+    Grimoire export shape) could get a few.
+
+---
+
+## 18. Ideas and plans
+
+From earlier sessions (owner's wishes or postponed):
+- **AniList sync** (watch progress to the owner's AniList account) — postponed by the owner.
+- **Phone remote** — postponed by the owner.
+- **More polish on Hollow's Eve's small things**, like the pumpkins.
+- **Performance:** split Hollow's Eve's pumpkin patch into static + animated parts (§14).
+- Snowdin "bring your own files" already exists for font/sounds/music; could extend to more.
+- *(Owner: add anything you'd like the app to do here, or just tell Claude.)*
+
+---
+
+## 19. Conventions
+
+- **Words:** code comments, UI text, commit messages and release notes are plain English describing
+  what happens for the person using the app ("Going back to Home is quicker: …"), not jargon.
+  Commit messages are one descriptive sentence or a short paragraph. UI copy is friendly and short.
+- **Code comments** explain *why* and the human-visible effect; doc comments on every function/type.
+- Rust: errors to the page as `String`; DB access only through `Library::with_db`; all metadata SQL
+  in `metadata/store.rs`, library SQL in `library/db.rs`/`watch.rs`/`rating.rs`.
+- Frontend: all backend calls through `src/library/api.ts` (or the small modules that own their
+  feature: `player/mpv.ts`, `ui/settings.ts`, `theme/*`); React function components; settings via
+  `getSetting`/`setSetting` with `ui.` keys.
+- Styling: shared layout in `base.css` reading variables; per-theme rules in the theme's file;
+  hidden decoration slots (`.hero__decor`, `.tp__decor`, `.nav__decor`, …) for themes.
+- Git: commit at sensible milestones; push after committing (owner's wish since 2026-12-05);
+  never force-push or rewrite history without asking.
+
+---
+
+## 20. Change log
+
+Newest first. One line per change (or batch), dated. Version releases are described in detail in
+`docs/release-notes/`.
+
+- **2026-12-05** — Spec sheet written from a full review of the code (this file); `CLAUDE.md`
+  updated (read the spec every session, update it with every change, commit *and* push, all six
+  themes, tools). No app behaviour changed.
+- **2026-11-13/14** *(unreleased since v0.5.6)* — Copy for Grimoire (cover menu + Settings), with
+  original language and all title names; file sizes shown like Windows Explorer (1 MB = 1024×1024,
+  cut off).
+- **2026-10-29/30** *(unreleased since v0.5.6)* — Performance work: stress test + report + frame
+  meter; Hollow's Eve frames/friends as bitmaps, stepped animations, scenery freezing; Snowdin snow
+  piles as generated rules; Home and library kept mounted; Settings warm-up.
+- **v0.5.6 and earlier** — see `docs/release-notes/v0.1.0.md` … `v0.5.6.md`. Highlights: v0.1.0
+  (2026-10-06) first release; v0.2.0 Snowdin, mini player; v0.3.0 seek previews, My List, watch time,
+  filters, shuffle, sleep timer; v0.4.0 movie pages, update notice; v0.4.1 interface size; v0.4.2
+  release-tag cleanup in names; v0.5.x Hollow's Eve, ratings, corner player, sharper banners,
+  AniList-down fallback, season cards and scrollbars in every theme.
