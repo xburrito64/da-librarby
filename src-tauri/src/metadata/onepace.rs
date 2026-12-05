@@ -15,7 +15,7 @@ use super::anilist::Error;
 use super::tmdb::{Episode, Season};
 
 const DATA_URL: &str = "https://raw.githubusercontent.com/ladyisatis/one-pace-metadata/refs/heads/v2/metadata/data.min.json";
-const USER_AGENT: &str = "DaLibrarby/0.1 (personal media library)";
+use super::USER_AGENT;
 /// Fuzzy chapter matches below this overlap are ignored.
 const MIN_OVERLAP: f64 = 0.5;
 

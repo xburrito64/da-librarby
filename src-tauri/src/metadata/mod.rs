@@ -12,6 +12,9 @@ pub mod store;
 pub mod tmdb;
 pub mod tmdb_match;
 
+/// How the app introduces itself to AniList, TMDB and the One Pace guide.
+pub const USER_AGENT: &str = concat!("DaLibrarby/", env!("CARGO_PKG_VERSION"), " (+https://github.com/xburrito64/da-librarby)");
+
 use std::collections::{HashMap, HashSet};
 use std::sync::Mutex;
 
@@ -54,19 +57,19 @@ pub struct Status {
 
 impl Metadata {
     pub fn new(library: &Library) -> Self {
-        if let Err(e) = library.with_db(|c| store::clean_saved_descriptions(c)) {
+        if let Err(e) = library.with_db(store::clean_saved_descriptions) {
             eprintln!("cleaning saved descriptions failed: {e}");
         }
-        if let Err(e) = library.with_db(|c| store::refresh_anilist_matches_if_outdated(c)) {
+        if let Err(e) = library.with_db(store::refresh_anilist_matches_if_outdated) {
             eprintln!("refreshing AniList matches failed: {e}");
         }
-        if let Err(e) = library.with_db(|c| store::retry_unmatched_if_outdated(c)) {
+        if let Err(e) = library.with_db(store::retry_unmatched_if_outdated) {
             eprintln!("retrying unmatched titles failed: {e}");
         }
-        if let Err(e) = library.with_db(|c| store::refresh_tmdb_matches_if_outdated(c)) {
+        if let Err(e) = library.with_db(store::refresh_tmdb_matches_if_outdated) {
             eprintln!("refreshing TMDB matches failed: {e}");
         }
-        if let Err(e) = library.with_db(|c| store::refresh_one_pace_if_outdated(c)) {
+        if let Err(e) = library.with_db(store::refresh_one_pace_if_outdated) {
             eprintln!("refreshing One Pace failed: {e}");
         }
         Self {
@@ -671,19 +674,6 @@ pub async fn metadata_match_season(
     ids: Vec<i64>,
 ) -> Result<(), String> {
     let title_id = library.with_db(|c| store::set_season_choice(c, season_id, &ids))?;
-    request(&app, Some(title_id));
-    Ok(())
-}
-
-#[tauri::command]
-pub async fn metadata_match_file(
-    app: AppHandle,
-    library: State<'_, Library>,
-    file_id: i64,
-    mode: String,
-    id: Option<i64>,
-) -> Result<(), String> {
-    let title_id = library.with_db(|c| store::set_file_choice(c, file_id, &mode, id))?;
     request(&app, Some(title_id));
     Ok(())
 }

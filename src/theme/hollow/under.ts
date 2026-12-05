@@ -18,7 +18,7 @@ export interface Spot {
 }
 
 /** How far down the slice goes (px), and where its layers begin. */
-export const UNDER_H = 560;
+const UNDER_H = 560;
 const CLAY = 76;
 const STONES = 150;
 const DEEP = 262;
@@ -297,7 +297,7 @@ const crystals = (x: number, y: number) => {
 /** A fossil in a slab of pale stone: a fish, or a spiral shell. */
 const fossil = (x: number, y: number, a: number, kind: "fish" | "shell") => {
   const slab = kind === "fish" ? "M-30-12L22-15L33-3L28 12L-24 14L-34 2Z" : "M-17-13L13-15L19 1L12 14L-14 13L-20-2Z";
-  let mark = "";
+  let mark: string;
   if (kind === "fish") {
     let ribs = "";
     for (let i = -10; i <= 8; i += 4.5) ribs += `M${i} ${-6 + Math.abs(i) * 0.15}Q${i + 2.5} 0 ${i} ${6 - Math.abs(i) * 0.15}`;

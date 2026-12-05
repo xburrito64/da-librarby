@@ -394,23 +394,6 @@ pub fn set_season_choice(conn: &Connection, season_id: i64, ids: &[i64]) -> rusq
     Ok(title_id)
 }
 
-pub fn set_file_choice(conn: &Connection, file_id: i64, mode: &str, id: Option<i64>) -> rusqlite::Result<i64> {
-    let title_id: i64 = conn.query_row("SELECT title_id FROM files WHERE id = ?1", [file_id], |r| r.get(0))?;
-    match mode {
-        "auto" => {
-            conn.execute("DELETE FROM file_meta WHERE file_id = ?1", [file_id])?;
-        }
-        _ => {
-            let id = if mode == "pick" { id.map(|i| i.to_string()) } else { None };
-            conn.execute(
-                "INSERT OR REPLACE INTO file_meta (file_id, provider_id, locked, updated_at) VALUES (?1, ?2, 1, ?3)",
-                params![file_id, id, now()],
-            )?;
-        }
-    }
-    Ok(title_id)
-}
-
 fn clear_unlocked_children(conn: &Connection, title_id: i64) -> rusqlite::Result<()> {
     conn.execute(
         "DELETE FROM season_meta WHERE locked = 0 AND season_id IN (SELECT id FROM seasons WHERE title_id = ?1)",
@@ -618,9 +601,12 @@ pub fn title_kind(conn: &Connection, title_id: i64) -> rusqlite::Result<Option<S
     .optional()
 }
 
+/// The saved name, year and TMDB id of a title, and its folder's name.
+type LookupRow = (Option<String>, Option<i32>, Option<String>, String);
+
 /// What AniList calls an anime, its year, and the TMDB show already used for its episodes.
 pub fn anime_lookup_hints(conn: &Connection, title_id: i64) -> rusqlite::Result<(Vec<String>, Option<i32>, Option<i64>)> {
-    let row: Option<(Option<String>, Option<i32>, Option<String>, String)> = conn
+    let row: Option<LookupRow> = conn
         .query_row(
             "SELECT m.name, m.year, m.tmdb_id, t.name FROM titles t LEFT JOIN title_meta m ON m.title_id = t.id
              WHERE t.id = ?1",

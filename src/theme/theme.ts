@@ -150,11 +150,6 @@ export function forceTheme(id: string | null) {
   refresh();
 }
 
-/** Whether Hollow's Eve takes over in October. */
-export function seasonalSwitch() {
-  return seasonalOn;
-}
-
 export function setSeasonalSwitch(on: boolean) {
   seasonalOn = on;
   // Turning it back on lets it take over again this October.

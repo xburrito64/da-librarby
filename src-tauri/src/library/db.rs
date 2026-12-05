@@ -529,7 +529,7 @@ fn mark_missing_seasons(conn: &Connection, title_id: i64, keep: &[&str]) -> rusq
 // Reading for the interface
 
 /// Turns a stored image file name into a full path the interface can load.
-fn image_path(dir: &Path, name: Option<String>) -> Option<String> {
+pub(crate) fn image_path(dir: &Path, name: Option<String>) -> Option<String> {
     name.map(|n| dir.join(n).to_string_lossy().into_owned())
 }
 

@@ -77,7 +77,7 @@ const PUMPKIN_BODY =
 
 // ---------- The everyday pointers ----------
 
-export const POINTERS: Record<string, Pointer> = {
+const POINTERS: Record<string, Pointer> = {
   ghost: {
     label: "Ghost",
     hot: moved(0, -6.7, 8.2, 8.2, -45).map((v) => Math.round(v)) as [number, number],
@@ -144,7 +144,7 @@ const bones = (list: number[][]) => {
   return `<g fill="${BONE_INK}" stroke="${BONE_INK}" stroke-width="1.7" stroke-linejoin="round">${body}</g><g fill="${BONE}">${body}</g>`;
 };
 
-export const HANDS: Record<string, Pointer> = {
+const HANDS: Record<string, Pointer> = {
   ghost: {
     label: "Ghost points",
     hot: [2, 2],
@@ -211,7 +211,7 @@ const fromSmall = (art: string, defs = "") => svg(`<g transform="translate(1 1) 
 const KEY_AT = { x: 16.4, y: 16.2, deg: -38, s: 1.12 };
 const BONE_AT = { x: 16, y: 16, deg: 40, s: 1.05 };
 
-export const THINGS: Record<string, Pointer> = {
+const THINGS: Record<string, Pointer> = {
   door: {
     label: "The house's door",
     hot: [16, 18],
@@ -489,7 +489,7 @@ const SLEEPING_BAT = (() => {
   );
 })();
 
-export const SCROLLS: Record<string, ScrollSet> = {
+const SCROLLS: Record<string, ScrollSet> = {
   ghost: {
     wait: svg(arrowUp(1.2, LILAC, INK) + `<g transform="translate(16 11.7) scale(.62)">${sheetGhost("", true)}</g>` + arrowDown(30.8, LILAC, INK), GHOST_DEFS),
     up: svg(`<g transform="translate(16 9) scale(.78)">${sheetGhost()}</g>` + streaks(26.6, 31, "#c9b6ee"), GHOST_DEFS),

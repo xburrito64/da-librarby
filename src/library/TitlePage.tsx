@@ -36,7 +36,7 @@ import { Card } from "./Browse";
 import EpisodeInfo from "./EpisodeInfo";
 import { useCopy } from "../theme/copy";
 
-type Picking = { kind: "title" } | { kind: "season"; season: SeasonRow } | { kind: "file"; file: FileRow } | { kind: "banner" };
+type Picking = { kind: "title" } | { kind: "season"; season: SeasonRow } | { kind: "banner" };
 
 interface Props {
   id: number;
@@ -88,13 +88,18 @@ export default function TitlePage({ id, initial, still, onBack, onPlay, onOpen, 
 
   const meta = title?.meta;
   const color = meta?.color ?? undefined;
+  // The lengths of the episodes in the season being watched, for "about … left" under the buttons
+  // (the same lengths the season card uses, so the two agree).
+  const upFile = title ? upNext(title)?.file : undefined;
+  const upLength = useLengths(
+    title && upFile?.role === "episode" ? title.files.filter((f) => f.role === "episode" && f.seasonId === upFile.seasonId) : [],
+  );
 
   if (!title) return <div className={`view view--hero tp ${still ? "tp--still" : ""}`} />;
 
   const anime = title.kind === "anime";
   // (AniList doesn't have every anime movie: those can be picked on TMDB too.)
   const titleSource: MatchSource = anime ? (title.isMovie ? "anime-movie" : "anilist") : title.isMovie ? "tmdb-movie" : "tmdb-tv";
-  const movieSource: MatchSource = anime ? "anilist" : "tmdb-movie";
   // The show's movies are titles of their own, each with its page.
   const movies = title.isMovie
     ? []
@@ -118,7 +123,7 @@ export default function TitlePage({ id, initial, still, onBack, onPlay, onOpen, 
       ? Math.max(1, Math.round((up.file.progress.duration - up.file.progress.position) / 60))
       : null;
   const year = title.year ?? meta?.year;
-  const where = whereYouAre(title, up?.file ?? null);
+  const where = whereYouAre(title, up?.file ?? null, upLength);
   const seasonDone = (id: number) => {
     const eps = title.files.filter((f) => f.role === "episode" && f.seasonId === id);
     return eps.length > 0 && eps.every((f) => f.progress?.watched);
@@ -460,18 +465,6 @@ export default function TitlePage({ id, initial, still, onBack, onPlay, onOpen, 
           onClose={close}
         />
       )}
-      {picking?.kind === "file" && (
-        <MatchPicker
-          heading={`Which movie is "${picking.file.name ?? fileName(picking.file.path)}"?`}
-          source={movieSource}
-          initialQuery={picking.file.name ?? fileName(picking.file.path)}
-          current={picking.file.meta?.providerIds.map(Number)}
-          onSave={([pick]) => metadata.matchFile(picking.file.id, "pick", pick).then(close)}
-          onAutomatic={() => metadata.matchFile(picking.file.id, "auto").then(close)}
-          onNone={() => metadata.matchFile(picking.file.id, "none").then(close)}
-          onClose={close}
-        />
-      )}
     </div>
   );
 }
@@ -533,6 +526,16 @@ function useLengths(files: FileRow[]) {
   return (f: FileRow) => lengths[f.path] || f.progress?.duration || 0;
 }
 
+/** Seconds left to watch of these episodes: the ones not watched yet (less what's been seen of one
+ *  stopped part-way), those whose length isn't known yet counted as long as the others. */
+function timeLeft(episodes: FileRow[], length: (f: FileRow) => number) {
+  const known = episodes.map(length).filter((s) => s > 60);
+  const typical = known.length > 0 ? known.reduce((a, b) => a + b, 0) / known.length : 0;
+  return episodes
+    .filter((f) => !f.progress?.watched || canResume(f.progress))
+    .reduce((sum, f) => sum + Math.max(0, (length(f) || typical) - (canResume(f.progress) ? f.progress!.position : 0)), 0);
+}
+
 /** A season's episodes, with where you are in it at the top: how many episodes, how many watched,
  *  about how long is left, playing on from where you are, and marking it all watched. (Themes
  *  show as much of the top as suits them; `note`: what it was matched to, for anime.) */
@@ -562,13 +565,7 @@ function SeasonEpisodes({
   const copy = useCopy();
   const allWatched = episodes.length > 0 && episodes.every((f) => f.progress?.watched);
   const watched = episodes.filter((f) => f.progress?.watched).length;
-  // What's left: the episodes not watched yet (less what's been seen of one stopped part-way),
-  // those whose length isn't known yet counted as long as the others.
-  const known = episodes.map(length).filter((s) => s > 60);
-  const typical = known.length > 0 ? known.reduce((a, b) => a + b, 0) / known.length : 0;
-  const left = episodes
-    .filter((f) => !f.progress?.watched || canResume(f.progress))
-    .reduce((sum, f) => sum + Math.max(0, (length(f) || typical) - (canResume(f.progress) ? f.progress!.position : 0)), 0);
+  const left = timeLeft(episodes, length);
   // Playing on in this season: where you are, if it's here, else the first one not watched yet.
   const here = next && episodes.includes(next) ? next : (episodes.find((f) => canResume(f.progress)) ?? episodes.find((f) => !f.progress?.watched));
   const facts = [
@@ -747,7 +744,7 @@ function groupExtras(extras: FileRow[]) {
 }
 
 /** "Season 3 · 4 of 12 episodes left · about 1 h 30 min · 40 in total", once a show is started. */
-function whereYouAre(title: TitleDetail, next: FileRow | null) {
+function whereYouAre(title: TitleDetail, next: FileRow | null, length: (f: FileRow) => number) {
   const episodes = title.files.filter((f) => f.role === "episode");
   if (episodes.length === 0 || !episodes.some((f) => f.progress)) return null;
   const left = episodes.filter((f) => !f.progress?.watched);
@@ -756,10 +753,7 @@ function whereYouAre(title: TitleDetail, next: FileRow | null) {
   const season = title.seasons.find((s) => s.id === next.seasonId);
   const inSeason = episodes.filter((f) => f.seasonId === next.seasonId);
   const seasonLeft = inSeason.filter((f) => !f.progress?.watched);
-  // How long an episode usually runs, from the ones played so far.
-  const lengths = episodes.map((f) => f.progress?.duration ?? 0).filter((d) => d > 60);
-  const typical = lengths.length > 0 ? lengths.reduce((a, b) => a + b, 0) / lengths.length : 0;
-  const time = typical > 0 ? seasonLeft.reduce((sum, f) => sum + Math.max(0, (f.progress?.duration || typical) - (f.progress?.position ?? 0)), 0) : 0;
+  const time = timeLeft(inSeason, length);
   return [
     season && title.seasons.length > 1 ? season.label : null,
     `${seasonLeft.length} of ${inSeason.length} episode${inSeason.length === 1 ? "" : "s"} left`,

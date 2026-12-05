@@ -90,10 +90,6 @@ pub fn run() {
             let frames = thumbnails::frames_root(app.handle())?;
             std::fs::create_dir_all(&frames)?;
             app.asset_protocol_scope().allow_directory(&frames, true)?;
-            // Scene pictures made by an earlier version for movie pages aren't used any more.
-            if let Ok(dir) = app.path().app_local_data_dir() {
-                let _ = std::fs::remove_dir_all(dir.join("scenes"));
-            }
             app.manage(library);
             // Pick up anything that changed on disk since last time, in the background.
             library::request_scan(app.handle(), None);
@@ -152,7 +148,6 @@ pub fn run() {
             metadata::metadata_search,
             metadata::metadata_match_title,
             metadata::metadata_match_season,
-            metadata::metadata_match_file,
             metadata::settings_tmdb_key,
             metadata::settings_set_tmdb_key,
             metadata::ui_setting,

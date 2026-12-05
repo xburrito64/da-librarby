@@ -41,7 +41,7 @@ interface Perch {
 }
 
 /** A tree `size` tall standing at x, y, grown from `seed`. Also returns its perches. */
-export function growTree(x: number, y: number, size: number, seed: number, o: Options = {}) {
+function growTree(x: number, y: number, size: number, seed: number, o: Options = {}) {
   const rand = random(seed);
   const { lean = (rand() - 0.5) * 0.25, spread = 1.1, curl = 0.3, curlSize = 0.5, depth = 4, girth = 0.075, color = BARK, shape } = o;
   let d = "";

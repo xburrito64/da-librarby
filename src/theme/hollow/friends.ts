@@ -112,7 +112,7 @@ function ghost(up: boolean) {
 
 /** A spider seen from the front, its body at x, y; `climbing`: front legs reaching up its thread.
  *  Its legs come in two sets (`.he-step-a`, `.he-step-b`) so it can walk. `bundle`: it's moving. */
-export function spider(x: number, y: number, climbing: boolean, scale = 1, bundle = false) {
+function spider(x: number, y: number, climbing: boolean, scale = 1, bundle = false) {
   const L = climbing
     ? [
         [`M${x - 3} ${y - 5}Q${x - 8} ${y - 13} ${x - 1.5} ${y - 19}`, `M${x + 3} ${y - 5}Q${x + 8} ${y - 13} ${x + 1.5} ${y - 19}`],

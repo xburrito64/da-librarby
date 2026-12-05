@@ -86,6 +86,7 @@ export default function Typed({ text: full, as: Tag = "span", className, title, 
       return;
     }
     if (shown % BLIP_EVERY === 0 && text[shown] !== " ") playSound("text");
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- finish() only ends the typing early
   }, [shown, text]);
 
   const typing = shown < text.length;

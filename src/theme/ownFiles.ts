@@ -16,7 +16,7 @@ export interface OwnFiles {
 }
 
 /** The family name an own font is loaded under; themes use it in their font lists. */
-export const OWN_FONT = "Theme Own Font";
+const OWN_FONT = "Theme Own Font";
 
 let current: OwnFiles | null = null;
 let font: FontFace | null = null;

@@ -6,7 +6,7 @@
 //! `da-librarby.exe --stress` runs it and closes the app afterwards. Options:
 //!   --stress-out=<folder>      where the results go (default: "perf" in the app's data folder)
 //!   --stress-themes=a,b        only these themes (default: all of them)
-//!   --stress-only=a,b          only these routines (see src/perf/scenarios.ts)
+//!   --stress-only=a,b          only these routines (see src/perf/stress.ts)
 //!   --stress-big=<n>           a second round with the library made <n> titles big (copies)
 //!   --stress-label=<text>      a name for the results (e.g. what changed)
 //!   --stress-stay              stay open afterwards (in the last theme, with the bigger library)

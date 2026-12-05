@@ -22,10 +22,6 @@ export function cancelFrame(id: number) {
   else cancelAnimationFrame(id);
 }
 
-export function isFrozen() {
-  return frozen;
-}
-
 function setFrozen(on: boolean) {
   if (frozen === on) return;
   frozen = on;

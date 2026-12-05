@@ -59,7 +59,7 @@ const CODECS: Record<string, string> = {
   hdmv_pgs_subtitle: "PGS", ass: "ASS", ssa: "SSA", subrip: "SRT", dvd_subtitle: "VobSub", webvtt: "WebVTT",
   mov_text: "MP4 text", dvb_subtitle: "DVB",
 };
-export const codec = (c: string | null) => (c ? (CODECS[c] ?? c.toUpperCase()) : null);
+const codec = (c: string | null) => (c ? (CODECS[c] ?? c.toUpperCase()) : null);
 
 /** The codec with its profile: "HEVC Main 10", "AAC LC", "DTS-HD MA" (not "DTS DTS-HD MA"). */
 function codecWithProfile(c: string | null, profile: string | null) {
@@ -82,7 +82,7 @@ function dateTime(seconds: number) {
 
 /** Counted the way Windows Explorer does (1 MB = 1024 × 1024 bytes, cut off rather than rounded),
  *  so a file shows the same size here as in Explorer. */
-export function bytes(n: number) {
+function bytes(n: number) {
   const mb = n / 1024 ** 2;
   if (mb >= 1000) return `${(Math.floor((mb / 1024) * 100) / 100).toFixed(2)} GB`;
   return `${Math.floor(mb)} MB`;

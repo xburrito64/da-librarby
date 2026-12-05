@@ -11,7 +11,7 @@ const MOON = "#7a65a3";
 const f = (n: number) => n.toFixed(1);
 
 /** How tall the drawing is (px). */
-export const BRANCH_H = 70;
+const BRANCH_H = 70;
 
 function random(seed: number) {
   let s = seed;
