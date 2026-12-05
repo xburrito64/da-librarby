@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { getSetting, setSetting } from "../ui/settings";
 import { findTheme } from "./themes";
-import { currentTheme, useTheme } from "./theme";
+import { useTheme } from "./theme";
 
 type Values = Record<string, boolean | string>;
 
@@ -35,11 +35,6 @@ export function themeOption(themeId: string, optionId: string): boolean | string
   const value = saved.get(themeId)?.[optionId];
   if (value !== undefined) return value;
   return findTheme(themeId)?.extras?.options?.find((o) => o.id === optionId)?.default;
-}
-
-/** An option of the current theme, outside of React. */
-export function currentThemeOption(optionId: string) {
-  return themeOption(currentTheme(), optionId);
 }
 
 export function setThemeOption(themeId: string, optionId: string, value: boolean | string) {

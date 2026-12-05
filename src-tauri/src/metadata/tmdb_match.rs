@@ -241,6 +241,7 @@ fn pick(results: Vec<SearchResult>, names: &[&str], year: Option<i32>, anime: bo
 ///   2. in order, when a season has exactly one TMDB entry per file but numbered differently,
 ///   3. by number in the same season (a file "E01-E03" gets episodes 1 to 3),
 ///   4. by counting episodes across the whole run (anime numbered from episode 1 to 220).
+///
 /// When a season's numbers don't fit TMDB's season, 3 is skipped, and 4 is only used if it
 /// agrees with the episodes matched by title (no info beats wrong info).
 pub fn map_episodes(ours: &[SeasonInput], theirs: &[Season]) -> Vec<(i64, Vec<Episode>)> {

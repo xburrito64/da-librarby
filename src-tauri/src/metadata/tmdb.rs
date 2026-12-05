@@ -266,7 +266,7 @@ impl Tmdb {
         let agent = ureq::Agent::config_builder()
             .timeout_global(Some(Duration::from_secs(30)))
             .http_status_as_error(false)
-            .user_agent("DaLibrarby/0.1 (+https://github.com/xburrito64/da-librarby)")
+            .user_agent(super::USER_AGENT)
             .build()
             .into();
         Self { agent, key: key.trim().to_string(), last_request: Mutex::new(None) }

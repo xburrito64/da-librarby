@@ -40,6 +40,7 @@ export default function MatchPicker({ heading, source, initialQuery, multiple, c
 
   useEffect(() => {
     search(initialQuery);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- searches once on opening, not on every render
   }, [initialQuery]);
 
   useEffect(() => {

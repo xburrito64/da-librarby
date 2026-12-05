@@ -9,7 +9,7 @@ use std::path::Path;
 use rusqlite::{params, Connection};
 use serde::Serialize;
 
-use super::db::now;
+use super::db::{image_path, now};
 
 pub const SCHEMA_V15: &str = "
 CREATE TABLE IF NOT EXISTS ratings (
@@ -99,7 +99,7 @@ pub fn notes(conn: &Connection, images: &Path) -> rusqlite::Result<Vec<RatingNot
             title_id: r.get(0)?,
             name: r.get(1)?,
             season: None,
-            thumb: image(images, r.get(2)?),
+            thumb: image_path(images, r.get(2)?),
             finished_at: r.get(3)?,
         })
     })?;
@@ -133,14 +133,14 @@ pub fn notes(conn: &Connection, images: &Path) -> rusqlite::Result<Vec<RatingNot
             title_id: r.get(1)?,
             season: Some(r.get(2)?),
             name: r.get(3)?,
-            thumb: image(images, r.get(4)?),
+            thumb: image_path(images, r.get(4)?),
             finished_at: r.get(5)?,
         })
     })?;
     for note in seasons {
         found.push(note?);
     }
-    found.sort_by(|a, b| b.finished_at.cmp(&a.finished_at));
+    found.sort_by_key(|n| std::cmp::Reverse(n.finished_at));
     Ok(found)
 }
 
@@ -148,10 +148,6 @@ pub fn notes(conn: &Connection, images: &Path) -> rusqlite::Result<Vec<RatingNot
 pub fn dismiss(conn: &Connection, kind: &str, id: i64) -> rusqlite::Result<()> {
     conn.execute("INSERT OR IGNORE INTO rating_dismissed (kind, item_id) VALUES (?1, ?2)", params![kind, id])?;
     Ok(())
-}
-
-fn image(dir: &Path, name: Option<String>) -> Option<String> {
-    name.map(|n| dir.join(n).to_string_lossy().into_owned())
 }
 
 #[cfg(test)]

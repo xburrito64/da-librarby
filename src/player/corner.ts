@@ -9,10 +9,10 @@ export const CORNER_SETTING = "ui.cornerPlayer";
 /** How wide the box was made last (CSS pixels). */
 export const CORNER_WIDTH_SETTING = "ui.cornerWidth";
 export const CORNER_DEFAULT_WIDTH = 420;
-export const CORNER_MIN_WIDTH = 260;
+const CORNER_MIN_WIDTH = 260;
 /** Its gap to the window's edges, and its rounded corners. */
-export const CORNER_MARGIN = 24;
-export const CORNER_RADIUS = 12;
+const CORNER_MARGIN = 24;
+const CORNER_RADIUS = 12;
 
 export interface CornerRect {
   x: number;

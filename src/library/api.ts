@@ -349,8 +349,6 @@ export const metadata = {
   matchTitle: (titleId: number, mode: MatchMode, id?: number) =>
     invoke<void>("metadata_match_title", { titleId, mode, id: id ?? null }),
   matchSeason: (seasonId: number, ids: number[]) => invoke<void>("metadata_match_season", { seasonId, ids }),
-  matchFile: (fileId: number, mode: MatchMode, id?: number) =>
-    invoke<void>("metadata_match_file", { fileId, mode, id: id ?? null }),
   tmdbKey: () => invoke<string | null>("settings_tmdb_key"),
   setTmdbKey: (key: string | null) => invoke<void>("settings_set_tmdb_key", { key }),
   onStatus: (callback: (status: MetadataStatus) => void) =>

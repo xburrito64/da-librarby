@@ -5,6 +5,7 @@
 //!   1. find the show's first TV entry (search, then walk back through prequels),
 //!   2. follow the chain of sequels until it covers all episodes on disk,
 //!   3. number every episode across the whole run and see which entry it falls into.
+//!
 //! Mushoku Tensei S1 (23 episodes) thereby becomes Part 1 (11) + Part 2 (12).
 
 use std::collections::{HashMap, HashSet};
@@ -114,7 +115,7 @@ pub fn match_show(input: &ShowInput, src: &mut dyn Source) -> Result<ShowMatch, 
         }
         _ => Vec::new(),
     };
-    let ranges = ranges(&chain);
+    let ranges = ranges_of(&chain);
 
     let mut seasons = Vec::new();
     let mut episodes = Vec::new();
@@ -487,10 +488,6 @@ pub(crate) fn whole(episode: Option<f64>) -> Option<i32> {
 }
 
 /// (entry id, first episode before it, its episode count) for a run of entries.
-fn ranges(chain: &[Media]) -> Vec<(i64, i32, i32)> {
-    ranges_of(chain)
-}
-
 fn ranges_of(entries: &[Media]) -> Vec<(i64, i32, i32)> {
     let mut start = 0i32;
     entries

@@ -12,7 +12,7 @@
 
 /** The family names over the door: one at random each time it's drawn, never the same one twice in
  *  a row (any length; long ones are set smaller). */
-export const TOMB_NAMES = ["DREEMURR", "JOESTAR", "UCHIHA"];
+const TOMB_NAMES = ["DREEMURR", "JOESTAR", "UCHIHA"];
 let lastName = -1;
 
 function pickName() {

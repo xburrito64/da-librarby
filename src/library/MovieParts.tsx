@@ -84,6 +84,7 @@ export function About({
   const [watched, setWatched] = useState<FileWatch | null>(null);
   useEffect(() => {
     if (file) watch.file(file.id).then(setWatched);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- read again only for another file or new progress
   }, [file?.id, file?.progress?.updatedAt]);
 
   const meta = title.meta;
@@ -193,7 +194,7 @@ function nameWords(name: string) {
 }
 
 /** Other titles in the library that are like this one: the same collection, show or studio, shared genres, names. */
-export function similarTitles(title: TitleDetail, all: TitleSummary[], max = 10) {
+function similarTitles(title: TitleDetail, all: TitleSummary[], max = 10) {
   const genres = new Set((title.meta?.genres ?? []).map((g) => g.toLowerCase()));
   const studio = title.meta?.studio?.toLowerCase();
   const collection = title.meta?.extra?.collectionId ?? null;

@@ -68,7 +68,6 @@ export const MiniPlayerIcon = themed("miniPlayer", () => (
 ));
 /** Back from the mini player to the big one. */
 export const LeaveMiniIcon = themed("leaveMini", () => <Icon d="M4 10V4h6M4 4l7 7M14 4h4.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5V14" />);
-export const EyeIcon = themed("eye", () => <Icon d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" />);
 
 /** Circular arrow with "10" inside: jump back (or forward) ten seconds. */
 export const Skip10Icon = themed<{ forward?: boolean }>((p) => (p.forward ? "skip10Forward" : "skip10"), ({ forward }) => (

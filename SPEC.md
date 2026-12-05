@@ -158,7 +158,7 @@ scripts/
   perf-report.mjs         turns stress results into a report
   dev-copy.ps1 (+ .json)  runs a separate dev copy with debugging on (§15.4); dev-copy-stop.ps1 stops it
   shot.mjs                screenshots of the dev copy in every theme (§15.4)
-index.html, vite.config.ts, tsconfig*.json, package.json
+index.html, vite.config.ts, tsconfig*.json, eslint.config.js (`npm run lint`), package.json
 src-tauri/
   tauri.conf.json         window, identifier com.dalibrarby.app, NSIS currentUser installer, bundles lib/*.dll
   capabilities/default.json  which window/plugin permissions the page has
@@ -501,7 +501,7 @@ never downloaded again. Episodes with no picture anywhere get one taken from the
 - **Fix match** (show/movie page) opens `MatchPicker`: search AniList, TMDB TV, TMDB movies, or for
   anime movies AniList then TMDB. Choices: a pick, "no match", or "automatic". Saved as `locked = 1`
   rows that automatic matching never replaces. A season's AniList entries can be set by hand
-  (several, in order). (A per-file movie picker exists in code but has no button, see §17.)
+  (several, in order). (A per-file movie picker that nothing opened was removed on 2026-12-05.)
 - **Version markers:** when matching logic improves, a constant is bumped so existing automatic
   matches are redone once at the next start (hand-made choices kept, images reused):
   `ANILIST_MATCH_VERSION` (now 12), `TMDB_MATCH_VERSION` (14, also redoes promoted specials),
@@ -663,7 +663,8 @@ theme's** (§12).
   matched name if different, tagline, facts (your rating, online score, genres), movie details line,
   directors, description (click to expand; themes may frame it), actions: Play/Resume `S1E3`,
   Shuffle, My List, Check (theme's movie lines, Snowdin), Fix match, Open folder; "where you are"
-  line, minutes left; a note on where the info came from + folder + Background picture link.
+  line (season, episodes left, about how long: the same `timeLeft()` and file lengths as the season
+  card, so the two always agree), minutes left; a note on where the info came from + folder + Background picture link.
 - **Season tabs** (+ "Movies & Specials" tab for a show's movies, which are cards of their own
   titles). Opens on the season being watched. Tabs show a tick when all watched and the season's
   rating. Anime seasons show what they're matched to with a Change link.
@@ -884,17 +885,15 @@ this is fine even while the owner watches something.
 - `npx tsc --noEmit` type-checks the frontend (clean on 2026-12-05; strict, no unused locals/params).
 - There are no frontend unit tests; UI is checked by looking at it (§15.4 screenshots).
 
-**Code checkers** (occasional health checks, nothing installed in the project):
-- `cargo clippy --all-targets` in `src-tauri` — 10 cosmetic warnings on 2026-12-05 (redundant
-  closures, doc list indentation, one complex type); otherwise clean.
-- `npx knip` — unused files/exports/packages. 2026-12-05: no unused packages; ~25 exports nobody
-  imports (some just used inside their own file) and `docs/themes/snowdin/scenes.js`. It also lists
-  `scripts/*.mjs` as unused: false alarm, they're run by hand.
-- **ESLint with the React hooks rules**, run from a scratch folder (not part of the project yet,
-  §17): `npm i eslint typescript-eslint eslint-plugin-react-hooks typescript` in a scratch dir with
-  a flat config extending `tseslint.configs.recommended` + `react-hooks` recommended, then
-  `<scratch>/node_modules/.bin/eslint -c <scratch>/eslint.config.mjs src`. 2026-12-05: 30 findings,
-  mostly deliberate patterns; 6 "missing dependency" warnings worth a look (§17).
+**Code checkers** (all clean since 2026-12-05; keep them that way):
+- `npm run lint` — ESLint (`eslint.config.js`): TypeScript recommended rules, the React hooks rules
+  `rules-of-hooks` and `exhaustive-deps`, unused code (names starting with `_` allowed). The
+  React-compiler-style hooks rules (set-state-in-effect, refs, purity, immutability) are left off:
+  they flag patterns this app uses on purpose. Effects that deliberately leave something out of
+  their dependencies say why in an `eslint-disable-next-line ... -- <reason>` comment.
+- `cargo clippy --all-targets` in `src-tauri`.
+- `npx knip` — unused files/exports/packages. Expected leftovers: `scripts/*.mjs` (run by hand) and
+  ~15 exported types that describe data shapes (kept on purpose).
 - `npm audit` — dependency security warnings (0 after updating Vite to 8.4.1 on 2026-12-05).
 
 ### 15.4 Dev runs and looking at the app
@@ -968,57 +967,17 @@ Roaming/Local `com.dalibrarby.dev` folders aside; adding `"version": "0.1.0"` to
 
 ## 17. Cleanup candidates
 
-Found in the 2026-12-05 review and tools check. Nothing here is broken badly for the owner; these
-are tidy-ups to weigh. Remove an item when it's done (and log it in §20).
-
-**Small bugs**
-0. A show page can show two different "time left" figures for the same season: the line under the
-   buttons (`whereYouAre` in `TitlePage.tsx`, from durations of episodes already played) and the
-   season card (`SeasonEpisodes`, from the files' real lengths). Seen on Attack on Titan S4: "about
-   11 h 58 min" vs "about 13 h 36 min left". Both should use the same lengths.
-
-**Small and safe**
-1. `CLAUDE.md` listed five themes for checks; Hollow's Eve was missing. *(fixed in this review)*
-2. Settings → About's font credits list only 8 of the 21 fonts (README has the full list).
-3. User-agent strings still say `DaLibrarby/0.1` (`anilist.rs`, `tmdb.rs`, `onepace.rs`); could use
-   the real version.
-4. `perf.rs` header points at `src/perf/scenarios.ts`, which doesn't exist (routines are in `stress.ts`).
-5. `src/theme/README.md` lists `theme.ts` twice.
-6. `docs/themes/snowdin/scenes.js` is an orphaned early copy of `snowdin/scenes.ts` (the mockup
-   doesn't load it).
-7. `.gitignore` lists ~50 old root-level debug file names (`checkaot.*`, `dev.ps1`…) from before
-   `.debug/` existed; `.debug/` alone covers them now.
-8. `lib.rs` still deletes an old `scenes` folder at every start (migration from an earlier version);
-   can go after a while.
-
-**Dead or half-wired code**
-9. `TitlePage.tsx` has a per-file movie match picker (`picking.kind === "file"`) that nothing opens;
-   the backend `metadata_match_file` / `store::set_file_choice` are only reachable through it.
-   Either add a button (e.g. on extras/movie files) or remove all three.
+Found in the 2026-12-05 review and tools check. Nothing here is broken for the owner; these are
+tidy-ups to weigh. Remove an item when it's done (and log it in §20). The first round (the "time
+left" mismatch, credits, user agents, stale notes, dead code, helper duplication, ESLint, unused
+exports, clippy) was done on 2026-12-05.
 
 **Structure (bigger, only if worth it)**
-10. Very large files: `base.css` (4.5k lines), `hollow.css` (4.2k), `snowdin.css` (2.9k),
-    `PlayerView.tsx` (1.1k, one component with ~40 state hooks), `db.rs`/`store.rs`. Splitting by
-    section would make future work easier; pure moves, no behaviour change.
-11. Small helper duplication: image file name → full path is written three times (`db::image_path`,
-    `rating::image`, inline in `watch::play_item`); `anime_match::ranges` just calls `ranges_of`.
-12. `watchsnap.py` (save/restore watch data around tests) still lives only in the gitignored
-    `.debug/` (the dev copy scripts moved to `scripts/` on 2026-12-05); the old `.debug/dev.ps1`,
-    `dev2.ps1` and `dev-config.json` are superseded.
-13. No frontend tests at all; key pure helpers (`upNext`, `canResume`, rating scale conversions,
-    Grimoire export shape) could get a few.
-
-**From the code checkers (§15.3)**
-14. Add ESLint with the React hooks rules to the project (dev dependency + config + `npm run lint`),
-    tuned to this codebase (the React-compiler-style rules `set-state-in-effect`, `refs`, `purity`
-    flag mostly deliberate patterns). Then look at the 6 "missing dependency" warnings: Spotlight
-    picking/descriptions (`Browse.tsx` ~491/518), `MatchPicker.tsx` 43, `MovieParts.tsx` 87,
-    `Typed.tsx` 89, `Browse.tsx` 130; and `PlayerView.tsx` 266 uses `applyTrackPrefs` before it's
-    declared (works, but fragile).
-15. Unused exports knip found: e.g. `EyeIcon`, `seasonalSwitch()`, `currentThemeOption()`,
-    `isFrozen()`, `bytes()`/`codec` in `details.tsx`, several constants only used in their own file.
-    Remove the dead ones, un-export the rest. Also unused `_spots`/`_spin`/`_x` parameters in Hollow files.
-16. Clippy's 10 cosmetic warnings (`cargo clippy --fix` handles 5).
+1. Very large files: `base.css` (4.5k lines), `hollow.css` (4.2k), `snowdin.css` (2.9k),
+   `PlayerView.tsx` (1.1k, one component with ~40 state hooks), `db.rs`/`store.rs`. Splitting by
+   section would make future work easier; pure moves, no behaviour change.
+2. No frontend tests at all; key pure helpers (`upNext`, `canResume`, `timeLeft`, rating scale
+   conversions, Grimoire export shape) could get a few (would need a test runner such as Vitest).
 
 ---
 
@@ -1058,6 +1017,16 @@ From earlier sessions (owner's wishes or postponed):
 
 Newest first. One line per change (or batch), dated. Version releases are described in detail in
 `docs/release-notes/`.
+
+- **2026-12-05** — Cleanup round 1: a show page's "about … left" line now uses the same episode
+  lengths as the season card (they disagreed, e.g. 11 h 58 vs 13 h 36); About lists all 21 fonts;
+  requests to AniList/TMDB/One Pace name the real app version (one shared `USER_AGENT`); removed the
+  unreachable per-file movie match picker (`metadata_match_file`), the old `scenes` folder cleanup
+  at start, the orphaned `docs/themes/snowdin/scenes.js` and unused code (`EyeIcon`,
+  `seasonalSwitch`, `currentThemeOption`, `isFrozen`); one image-path helper instead of three;
+  ESLint added (`npm run lint`), and ESLint, clippy and knip are all clean. Stale notes fixed
+  (`perf.rs`, theme README). The `.gitignore` item turned out already clean; `.debug/watchsnap.py`
+  stays a local helper (the dev copy has its own data, so tests no longer touch the real library).
 
 - **2026-12-05** — Tools review: dev copy scripts moved into `scripts/` (`dev-copy.ps1` on port 1430,
   `dev-copy-stop.ps1`), new `scripts/shot.mjs` for screenshots in every theme (dev-only

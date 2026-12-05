@@ -12,7 +12,7 @@ import { tomb } from "./tomb";
 import { CUT_IN, underArt, type Spot } from "./under";
 
 /** The scenes' height (px, as in hollow.css), and where the ground is. */
-export const SCENE_H = 330;
+const SCENE_H = 330;
 /** Room above the scene for the moon's glow to fade out in (it reaches up past the scene's top). */
 const HEAD = 150;
 /** Opens a scene's picture: SCENE_H tall, with the room above it. */

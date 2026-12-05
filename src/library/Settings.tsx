@@ -602,8 +602,9 @@ function About() {
           is on GitHub at xburrito64/da-librarby.
         </p>
         <p>
-          <strong>Playback</strong> is done by mpv (GPL), whose source code is at github.com/mpv-player/mpv. Fonts: Manrope, Fraunces, Inter, Chakra Petch, JetBrains Mono, Fredoka,
-          Nunito and Pixelify Sans.
+          <strong>Playback</strong> is done by mpv (GPL), whose source code is at github.com/mpv-player/mpv. Fonts (SIL Open Font License, via Fontsource): Manrope, Fraunces, Inter, Chakra Petch, JetBrains Mono,
+          Fredoka, Nunito, Pixelify Sans, Creepster, Baloo 2, Germania One, Cinzel Decorative, Metamorphous, IM Fell English, Jolly Lodger,
+          Pirata One, EB Garamond, Spectral, Almendra and Fondamento.
         </p>
       </div>
     </section>

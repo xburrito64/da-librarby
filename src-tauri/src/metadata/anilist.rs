@@ -9,7 +9,7 @@ use serde_json::{json, Value};
 
 const ENDPOINT: &str = "https://graphql.anilist.co";
 const MIN_INTERVAL: Duration = Duration::from_millis(2100);
-const USER_AGENT: &str = "DaLibrarby/0.1 (+https://github.com/xburrito64/da-librarby)";
+use super::USER_AGENT;
 
 const MEDIA_FIELDS: &str = "
 fragment M on Media {

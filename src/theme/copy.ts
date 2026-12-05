@@ -57,7 +57,7 @@ export interface CheckInfo {
   genres: string[];
 }
 
-export const COPY: Copy = {
+const COPY: Copy = {
   searchPlaceholder: "Search",
   searchNone: "Nothing found. Try another word.",
   emptyTitle: "Your library is empty",

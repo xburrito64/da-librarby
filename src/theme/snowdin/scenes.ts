@@ -17,7 +17,7 @@ const C = {
 const BULBS = [C.red, C.yellow, C.green, C.blue, C.orange];
 
 /** How much bigger than an art pixel things are drawn on screen. */
-export const SCALE = 3;
+const SCALE = 3;
 
 interface Painter {
   w: number;
@@ -511,7 +511,7 @@ function sentry(p: Painter, rand: () => number, x: number, base: number, festive
 
 /** Where the snowy ground starts, and the scene's full height (ground, then the fade). */
 const GROUND = 63;
-export const SCENE_HEIGHT = GROUND + LIT_ROWS + (FADE.length - 1) * FADE_ROWS_PER_STEP;
+const SCENE_HEIGHT = GROUND + LIT_ROWS + (FADE.length - 1) * FADE_ROWS_PER_STEP;
 /** The left part stays low and calm, where the spotlight's text sits. */
 const QUIET_LEFT = 230;
 

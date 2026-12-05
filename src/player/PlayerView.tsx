@@ -263,7 +263,7 @@ export default function PlayerView({ item, onNext, onBack, corner, onCorner, onC
         else if (e.event === "playback-restart") setLoading(false);
         else if (e.event === "file-loaded") {
           setError(null);
-          mpv.getProperty<Track[]>("track-list").then(applyTrackPrefs).catch(() => {});
+          mpv.getProperty<Track[]>("track-list").then((list) => applyTrackPrefs(list, prefsRef.current)).catch(() => {});
         } else if (e.event === "end-file" && e.reason === "error") {
           setLoading(false);
           setError(e.error ?? "This file could not be played.");
@@ -300,26 +300,6 @@ export default function PlayerView({ item, onNext, onBack, corner, onCorner, onC
   }, [paused, item.fileId]);
 
   // ----- Tracks -----
-
-  const applyTrackPrefs = (list: Track[]) => {
-    const prefs = prefsRef.current;
-    const find = (type: "audio" | "sub", choice: TrackChoice) => {
-      const ofType = list.filter((t) => t.type === type);
-      return (
-        ofType.find((t) => (t.lang ?? "") === (choice.lang ?? "") && (t.title ?? "") === (choice.title ?? "")) ??
-        (choice.lang ? ofType.find((t) => t.lang === choice.lang) : undefined)
-      );
-    };
-    if (prefs.audio) {
-      const t = find("audio", prefs.audio);
-      if (t && !t.selected) mpv.setProperty("aid", t.id);
-    }
-    if (prefs.sub === "off") mpv.setProperty("sid", "no");
-    else if (prefs.sub) {
-      const t = find("sub", prefs.sub);
-      if (t && !t.selected) mpv.setProperty("sid", t.id);
-    }
-  };
 
   const chooseTrack = (type: "audio" | "sub", track: Track | null) => {
     mpv.setProperty(type === "audio" ? "aid" : "sid", track ? track.id : "no");
@@ -1140,4 +1120,24 @@ function formatTime(seconds: number) {
   const m = Math.floor((s % 3600) / 60);
   const sec = String(s % 60).padStart(2, "0");
   return h ? `${h}:${String(m).padStart(2, "0")}:${sec}` : `${m}:${sec}`;
+}
+
+/** Picks the audio and subtitle tracks chosen last time for this show (by language and name). */
+function applyTrackPrefs(list: Track[], prefs: TrackPrefs) {
+  const find = (type: "audio" | "sub", choice: TrackChoice) => {
+    const ofType = list.filter((t) => t.type === type);
+    return (
+      ofType.find((t) => (t.lang ?? "") === (choice.lang ?? "") && (t.title ?? "") === (choice.title ?? "")) ??
+      (choice.lang ? ofType.find((t) => t.lang === choice.lang) : undefined)
+    );
+  };
+  if (prefs.audio) {
+    const t = find("audio", prefs.audio);
+    if (t && !t.selected) mpv.setProperty("aid", t.id);
+  }
+  if (prefs.sub === "off") mpv.setProperty("sid", "no");
+  else if (prefs.sub) {
+    const t = find("sub", prefs.sub);
+    if (t && !t.selected) mpv.setProperty("sid", t.id);
+  }
 }

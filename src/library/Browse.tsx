@@ -124,10 +124,11 @@ export default function Browse({ tab, titles, offline, query, continueList, load
     getSetting<SortKey>("ui.sort").then((s) => s && SORTS.some((x) => x.id === s) && setSort(s));
   }, []);
 
+  const browsing = query === "";
   useEffect(() => {
     ref.current?.scrollTo(0, 0);
     onScrolled(false);
-  }, [tab, query === "", onScrolled]);
+  }, [tab, browsing, onScrolled]);
 
   useEffect(() => {
     if (active) onScrolled((ref.current?.scrollTop ?? 0) > 8);
@@ -488,6 +489,7 @@ function Spotlight({ titles, onOpen, onPlay, shown }: { titles: TitleSummary[]; 
   const [ids, setIds] = useState(pick);
   useEffect(() => {
     if (ids.length === 0 && titles.some((t) => t.banner)) setIds(pick());
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only fills it once titles with banners arrive
   }, [titles]);
   const featured = ids.map((id) => titles.find((t) => t.id === id)).filter((t): t is TitleSummary => !!t);
   const [index, setIndex] = useState(0);
@@ -515,6 +517,7 @@ function Spotlight({ titles, onOpen, onPlay, shown }: { titles: TitleSummary[]; 
       if (t.id in descriptions) continue;
       library.title(t.id).then((d) => setDescriptions((all) => ({ ...all, [t.id]: d?.meta?.description ?? null })));
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- fetched again only when the featured titles change
   }, [featuredIds]);
 
   if (!current) return <div className="spotlight-spacer" />;

@@ -7,7 +7,7 @@ use std::path::Path;
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::Serialize;
 
-use super::db::now;
+use super::db::{image_path, now};
 
 /// A file counts as watched once this much of it has been played (the rest is usually credits).
 pub(crate) const WATCHED_AT: f64 = 0.9;
@@ -399,7 +399,7 @@ pub fn play_item(conn: &Connection, images: &Path, file_id: i64) -> rusqlite::Re
                     episode: r.get(6)?,
                     episode_end: r.get(7)?,
                     name: r.get(8)?,
-                    image: r.get::<_, Option<String>>(9)?.map(|n| images.join(n).to_string_lossy().into_owned()),
+                    image: image_path(images, r.get(9)?),
                     resume: None,
                     duration: None,
                 })
