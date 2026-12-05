@@ -29,7 +29,8 @@
 - The look comes from switchable themes in `src/theme` (see its README and SPEC §12). New interface
   pieces must use the theme variables rather than fixed colours or fonts, and be checked in every
   theme (Velvet, Paper, Neon, Mochi, Snowdin, Hollow's Eve), including the small previews in
-  Settings → Appearance.
+  Settings → Appearance. Look at them with the dev copy and `scripts/shot.mjs` (SPEC §15.4), never
+  by touching the owner's own app.
 - Keep the performance goal in mind (144 fps, SPEC §14) and its lessons when adding per-cover or
   animated things. Ask before running the 15-minute stress test.
 - Claude's desktop app sandboxes child processes: their writes to AppData are redirected to
