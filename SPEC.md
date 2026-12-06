@@ -164,10 +164,13 @@ src-tauri/
   capabilities/default.json  which window/plugin permissions the page has
   Cargo.toml              Rust deps; release profile: LTO, opt 3, panic=abort, strip
   src/lib.rs              app setup, plugins, command list, close handling
-  src/library/            mod.rs (state, scan queue, commands), db.rs (schema, scan apply, reads),
-                          scan.rs (walk folders), parse.rs (name reading), watch.rs (history),
+  src/library/            mod.rs (state, scan queue, commands), db/ (mod.rs: schema and upgrades;
+                          libraries.rs, apply.rs (applying a scan), read.rs (grids, title pages),
+                          search.rs), scan.rs (walk folders), parse.rs (name reading), watch.rs (history),
                           rating.rs, watcher.rs (drives, focus rescans)
-  src/metadata/           mod.rs (job runner, commands), store.rs (DB reads/writes), anilist.rs,
+  src/metadata/           mod.rs (job runner, commands), store/ (all its DB reads/writes; mod.rs:
+                          what needs looking up, AniList cache, settings; saving.rs, versions.rs
+                          (re-match markers), tmdb_info.rs, one_pace.rs), anilist.rs,
                           anime_match.rs, tmdb.rs, tmdb_match.rs, onepace.rs, images.rs
   src/player.rs, mpv.rs   visible player; libmpv binding
   src/thumbnails.rs       hidden mpv worker: seek pictures, episode frames, file probes
@@ -184,9 +187,12 @@ src/
                           TitlePage.tsx (show/movie page), MovieParts.tsx, EpisodeInfo.tsx,
                           details.tsx, Settings.tsx, WatchStats.tsx, MatchPicker.tsx,
                           BannerPicker.tsx, shuffle.ts, grimoire.ts
-  player/                 PlayerView.tsx (+ .css), mpv.ts, corner.ts, thumbs.ts
+  player/                 PlayerView.tsx (state and layout, + .css), controls.tsx (volume, menus,
+                          next-episode card), tracks.ts (track names, remembered choices), mpv.ts,
+                          corner.ts, thumbs.ts
   rating/                 Rating.tsx, art.ts, scale.ts, settings.ts
-  theme/                  README.md (how themes work), base.css (shared layout), velvet/paper/neon/
+  theme/                  README.md (how themes work), base.css (shared layout: a list of the parts
+                          in base/, by screen), velvet/paper/neon/
                           mochi.css, snowdin/, hollow/, theme.ts, themes.ts, options.ts, copy.ts,
                           sound.ts, synth.ts, music.ts, ownFiles.ts, autoscroll.ts
   ui/                     icons.tsx, ContextMenu.tsx, Typed.tsx, UpdateNote.tsx, keyboardNav.ts,
@@ -195,8 +201,13 @@ src/
 .debug/                   (gitignored) local scratch: dev-copy scripts, DB probes, perf results
 ```
 
-Size (2026-12-05): ~47k lines; biggest files are `base.css` (4.5k), `hollow/hollow.css` (4.2k),
-`snowdin/snowdin.css` (2.9k), `db.rs`, `store.rs`, `PlayerView.tsx`, `anime_match.rs` (1–1.3k each).
+Size (2026-12-06): ~47k lines. Since the split of 2026-12-06 no source file is over ~1,050 lines;
+the biggest are `anime_match.rs` (1k), `PlayerView.tsx` (0.9k), `PlayerView.css`, `scan.rs`,
+`Settings.tsx`, `TitlePage.tsx`, `Browse.tsx` (~0.8k). The three big stylesheets (`base.css`,
+`hollow/hollow.css`, `snowdin/snowdin.css`) are now just ordered lists of `@import`s of their parts
+(`base/`, `hollow/styles/`, `snowdin/styles/`); **the order matters** (later rules win ties), and
+the build inlines them into one stylesheet. Older code comments saying "see hollow.css (\"The top
+bar\")" mean the part that section is in (the list names what each part holds).
 
 ---
 
@@ -231,7 +242,7 @@ uses a private test database. To touch the real data, start a process through WM
 
 ## 5. The database
 
-`src-tauri/src/library/db.rs`. `SCHEMA_VERSION = 17`, kept in `PRAGMA user_version`. Migrations run
+`src-tauri/src/library/db/mod.rs`. `SCHEMA_VERSION = 17`, kept in `PRAGMA user_version`. Migrations run
 in order in `db::open` (`if version < N { … }`); **add a new step at the end and bump
 `SCHEMA_VERSION`; never edit an old step.** Foreign keys on, `ON DELETE CASCADE` from libraries →
 titles → seasons/files → meta/watch rows.
@@ -291,7 +302,7 @@ never read the TMDB key. Values written by the page are JSON.
 ## 6. Library scanning
 
 Code: `library/scan.rs` (walks folders), `library/parse.rs` (pure name reading, heavily tested),
-`library/db.rs` `apply_scan`, `library/mod.rs` (queue), `library/watcher.rs`.
+`library/db/apply.rs` `apply_scan`, `library/mod.rs` (queue), `library/watcher.rs`.
 
 ### 6.1 Libraries and when scans run
 
@@ -383,7 +394,7 @@ non-locked `file_meta` so it is looked up again.
 
 ## 7. Online info (metadata)
 
-Code: `metadata/mod.rs` (runner + commands), `store.rs` (all DB reads/writes), `anilist.rs`,
+Code: `metadata/mod.rs` (runner + commands), `store/` (all DB reads/writes), `anilist.rs`,
 `anime_match.rs`, `tmdb.rs`, `tmdb_match.rs`, `onepace.rs`, `images.rs`.
 
 ### 7.1 The job runner
@@ -539,7 +550,7 @@ Code: `library/watch.rs`, `src/library/api.ts` (`upNext`, `canResume`), `PlayerV
 
 ## 9. The player
 
-Code: `src/player/PlayerView.tsx` (+ `.css`), `mpv.ts`, `corner.ts`, `thumbs.ts`;
+Code: `src/player/PlayerView.tsx` (+ `.css`), `controls.tsx`, `tracks.ts`, `mpv.ts`, `corner.ts`, `thumbs.ts`;
 `src-tauri/src/player.rs`, `mpv.rs`, `mini_player.rs`, `thumbnails.rs`, `fileinfo.rs`.
 
 ### 9.1 mpv setup
@@ -973,9 +984,9 @@ left" mismatch, credits, user agents, stale notes, dead code, helper duplication
 exports, clippy) was done on 2026-12-05.
 
 **Structure (bigger, only if worth it)**
-1. Very large files: `base.css` (4.5k lines), `hollow.css` (4.2k), `snowdin.css` (2.9k),
-   `PlayerView.tsx` (1.1k, one component with ~40 state hooks), `db.rs`/`store.rs`. Splitting by
-   section would make future work easier; pure moves, no behaviour change.
+1. `PlayerView.tsx` is still one component with ~40 state hooks (its menus and helpers moved out on
+   2026-12-06); its timers (sleep, up next, saving) could become hooks of their own. Riskier than
+   the moves so far: only with the player checked by hand afterwards.
 2. No frontend tests at all; key pure helpers (`upNext`, `canResume`, `timeLeft`, rating scale
    conversions, Grimoire export shape) could get a few (would need a test runner such as Vitest).
 
@@ -1000,11 +1011,13 @@ From earlier sessions (owner's wishes or postponed):
   Commit messages are one descriptive sentence or a short paragraph. UI copy is friendly and short.
 - **Code comments** explain *why* and the human-visible effect; doc comments on every function/type.
 - Rust: errors to the page as `String`; DB access only through `Library::with_db`; all metadata SQL
-  in `metadata/store.rs`, library SQL in `library/db.rs`/`watch.rs`/`rating.rs`.
+  in `metadata/store/`, library SQL in `library/db/`, `watch.rs`, `rating.rs`. A file that grows
+  past ~1,000 lines gets split into a folder of parts (as `db/`, `store/`, the stylesheets).
 - Frontend: all backend calls through `src/library/api.ts` (or the small modules that own their
   feature: `player/mpv.ts`, `ui/settings.ts`, `theme/*`); React function components; settings via
   `getSetting`/`setSetting` with `ui.` keys.
-- Styling: shared layout in `base.css` reading variables; per-theme rules in the theme's file;
+- Styling: shared layout in `base/` (listed in order by `base.css`) reading variables; per-theme
+  rules in the theme's file (Snowdin and Hollow's Eve: their `styles/` parts);
   hidden decoration slots (`.hero__decor`, `.tp__decor`, `.nav__decor`, …) for themes.
 - Git: commit at sensible milestones; push after committing (owner's wish since 2026-12-05);
   never force-push or rewrite history without asking. This repo's `user.email` (local git config)
@@ -1017,6 +1030,14 @@ From earlier sessions (owner's wishes or postponed):
 
 Newest first. One line per change (or batch), dated. Version releases are described in detail in
 `docs/release-notes/`.
+
+- **2026-12-06** — Big files split into parts, no behaviour change: `base.css` into 14 parts in
+  `theme/base/`, Hollow's Eve's and Snowdin's stylesheets into 13 each in their `styles/` (the
+  built stylesheet was byte-for-byte the same before and after); the player's menus, volume,
+  next-episode card and track helpers moved to `player/controls.tsx` and `player/tracks.ts`
+  (`PlayerView.tsx` 1,143 → ~890 lines); `library/db.rs` and `metadata/store.rs` became folders of
+  parts. Tests, ESLint, clippy all clean; checked in the dev copy (home, show page, search, rescan,
+  player menus).
 
 - **2026-12-05** — Cleanup round 1: a show page's "about … left" line now uses the same episode
   lengths as the season card (they disagreed, e.g. 11 h 58 vs 13 h 36); About lists all 21 fonts;

@@ -5,14 +5,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { invoke } from "@tauri-apps/api/core";
 import { mpv } from "./mpv";
-import { watch, img, itemCode, itemName, reveal, type PlayItem } from "../library/api";
+import { watch, itemCode, itemName, reveal, type PlayItem } from "../library/api";
 import { getSetting, setSetting } from "../ui/settings";
 import { useCopy } from "../theme/copy";
 import {
   BackIcon,
   CameraIcon,
   ChaptersIcon,
-  CheckIcon,
   CloseIcon,
   ExitFullscreenIcon,
   FullscreenIcon,
@@ -30,6 +29,21 @@ import {
   VolumeLowIcon,
 } from "../ui/icons";
 import { useSeekPictures } from "./thumbs";
+import { applyTrackPrefs, type Chapter, type Track, type TrackChoice, type TrackPrefs } from "./tracks";
+import {
+  ChaptersMenu,
+  DEFAULT_SUB_STYLE,
+  formatTime,
+  MenuButton,
+  SleepMenu,
+  SpeedMenu,
+  TracksMenu,
+  UpNextCard,
+  VolumeControl,
+  type Menu,
+  type Sleep,
+  type SubStyle,
+} from "./controls";
 import { CORNER_DEFAULT_WIDTH, CORNER_SETTING, CORNER_WIDTH_SETTING, cornerRect, type CornerRect } from "./corner";
 import "./PlayerView.css";
 
@@ -38,72 +52,15 @@ const SAVE_EVERY_MS = 5000;
 /** The "next episode" card shows up this close to the end. */
 const UP_NEXT_SECONDS = 40;
 const AUTOPLAY_SECONDS = 10;
-const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
 const ENDING_CHAPTER = /\b(ed|ending|outro|credits|preview|next episode)\b/i;
 /** Chapters worth a "Skip intro" / "Skip credits" button. */
 const OPENING_CHAPTER = /^(op|opening|op song|opening song|opening theme|theme song)\b/i;
 const CREDITS_CHAPTER = /^(ed|ending|ending song|ending theme|end credits|credits|outro)\b/i;
-const SUB_SIZES = [
-  { scale: 0.8, label: "Small" },
-  { scale: 1, label: "Normal" },
-  { scale: 1.2, label: "Large" },
-  { scale: 1.45, label: "Huge" },
-];
-const SUB_POSITIONS = [
-  { pos: 100, label: "Bottom" },
-  { pos: 94, label: "A bit higher" },
-  { pos: 88, label: "Higher" },
-];
 /** How far subtitles move up while the controls are showing (percent of the picture). */
 const SUB_LIFT = 9;
 /** How far the mouse moves on the mini player before it counts as dragging the window. */
 const DRAG_THRESHOLD = 4;
 
-interface SubStyle {
-  scale: number;
-  pos: number;
-  /** Move up while the controls are showing, so the bar doesn't cover them. */
-  lift: boolean;
-}
-
-const DEFAULT_SUB_STYLE: SubStyle = { scale: 1, pos: 100, lift: true };
-
-interface Track {
-  id: number;
-  type: "audio" | "sub" | "video";
-  title?: string;
-  lang?: string;
-  selected?: boolean;
-  default?: boolean;
-  forced?: boolean;
-  external?: boolean;
-  codec?: string;
-  "demux-channel-count"?: number;
-}
-
-interface Chapter {
-  title?: string;
-  time: number;
-}
-
-/** A remembered track choice, matched by language and name on the next file. */
-interface TrackChoice {
-  lang?: string;
-  title?: string;
-}
-
-interface TrackPrefs {
-  audio?: TrackChoice;
-  sub?: TrackChoice | "off";
-  /** Playback speed for this show. */
-  speed?: number;
-}
-
-type Menu = "tracks" | "chapters" | "speed" | "sleep" | null;
-
-/** The sleep timer: at the end of the episode playing, or at a time. */
-type Sleep = { at: "episode" } | { at: number } | null;
-const SLEEP_MINUTES = [15, 30, 45, 60, 90];
 /** The sound fades out over this long before the video pauses. */
 const SLEEP_FADE_MS = 8000;
 
@@ -667,8 +624,6 @@ export default function PlayerView({ item, onNext, onBack, corner, onCorner, onC
     mpv.setProperty("sub-scale", subStyle.scale).catch(() => {});
     mpv.setProperty("sub-pos", subStyle.lift && visible ? subStyle.pos - SUB_LIFT : subStyle.pos).catch(() => {});
   }, [subStyle, visible]);
-  const audio = tracks.filter((t) => t.type === "audio");
-  const subs = tracks.filter((t) => t.type === "sub");
   const code = itemCode(item);
   const played = duration ? (time / duration) * 100 : 0;
 
@@ -826,27 +781,7 @@ export default function PlayerView({ item, onNext, onBack, corner, onCorner, onC
       )}
 
       {showUpNext && next && (
-        <div className="upnext">
-          <div className="upnext__label">{countdown != null ? `Next episode in ${Math.max(countdown, 0)}` : "Next episode"}</div>
-          <button className="upnext__card" onClick={playNext}>
-            <span className="upnext__still">
-              {next.image && <img src={img(next.image)} alt="" />}
-              <span className="upnext__play">
-                <PlayIcon />
-              </span>
-              {countdown != null && (
-                <span className="upnext__timer" style={{ "--p": `${(1 - countdown / AUTOPLAY_SECONDS) * 100}%` } as React.CSSProperties} />
-              )}
-            </span>
-            <span className="upnext__text">
-              <span className="upnext__code">{itemCode(next)}</span>
-              <span className="upnext__name">{itemName(next)}</span>
-            </span>
-          </button>
-          <button className="upnext__dismiss" onClick={() => setUpNextClosed(true)}>
-            {countdown != null ? "Cancel" : "Hide"}
-          </button>
-        </div>
+        <UpNextCard next={next} countdown={countdown} autoplaySeconds={AUTOPLAY_SECONDS} onPlay={playNext} onClose={() => setUpNextClosed(true)} />
       )}
 
       <div className="player__controls">
@@ -947,197 +882,11 @@ export default function PlayerView({ item, onNext, onBack, corner, onCorner, onC
           </div>
         )}
 
-        {menu === "tracks" && (
-          <div className="player__menu player__menu--tracks">
-            <div className="player__menu-col">
-              <div className="player__menu-title">Audio</div>
-              {audio.length === 0 && <div className="player__menu-empty">None</div>}
-              {audio.map((t) => (
-                <MenuItem key={t.id} active={!!t.selected} onClick={() => chooseTrack("audio", t)} label={trackLabel(t)} detail={trackDetail(t)} />
-              ))}
-            </div>
-            <div className="player__menu-col">
-              <div className="player__menu-title">Subtitles</div>
-              <MenuItem active={!subs.some((t) => t.selected)} onClick={() => chooseTrack("sub", null)} label="Off" />
-              {subs.map((t) => (
-                <MenuItem key={t.id} active={!!t.selected} onClick={() => chooseTrack("sub", t)} label={trackLabel(t)} detail={trackDetail(t)} />
-              ))}
-            </div>
-            <div className="player__menu-col player__menu-col--style">
-              <div className="player__menu-title">Subtitle size</div>
-              {SUB_SIZES.map((o) => (
-                <MenuItem key={o.scale} active={subStyle.scale === o.scale} onClick={() => changeSubStyle({ scale: o.scale })} label={o.label} />
-              ))}
-              <div className="player__menu-title player__menu-title--gap">Position</div>
-              {SUB_POSITIONS.map((o) => (
-                <MenuItem key={o.pos} active={subStyle.pos === o.pos} onClick={() => changeSubStyle({ pos: o.pos })} label={o.label} />
-              ))}
-              <MenuItem
-                active={subStyle.lift}
-                onClick={() => changeSubStyle({ lift: !subStyle.lift })}
-                label="Move up while controls show"
-              />
-            </div>
-          </div>
-        )}
-        {menu === "chapters" && (
-          <div className="player__menu">
-            <div className="player__menu-col">
-              <div className="player__menu-title">Chapters</div>
-              {chapters.map((c, i) => (
-                <MenuItem
-                  key={i}
-                  active={i === chapter}
-                  onClick={() => mpv.setProperty("chapter", i)}
-                  label={c.title || `Chapter ${i + 1}`}
-                  detail={formatTime(c.time)}
-                />
-              ))}
-            </div>
-          </div>
-        )}
-        {menu === "sleep" && (
-          <div className="player__menu player__menu--narrow">
-            <div className="player__menu-col">
-              <div className="player__menu-title">Sleep timer</div>
-              <MenuItem active={sleep == null} onClick={() => chooseSleep(null)} label="Off" />
-              <MenuItem active={sleep?.at === "episode"} onClick={() => chooseSleep({ at: "episode" })} label="End of this episode" />
-              {SLEEP_MINUTES.map((m) => (
-                <MenuItem key={m} active={false} onClick={() => chooseSleep({ at: Date.now() + m * 60000 })} label={`In ${m} minutes`} />
-              ))}
-              {sleepMinutes != null && <div className="player__menu-empty">Pausing in {sleepMinutes} min</div>}
-            </div>
-          </div>
-        )}
-        {menu === "speed" && (
-          <div className="player__menu player__menu--narrow">
-            <div className="player__menu-col">
-              <div className="player__menu-title">Speed</div>
-              {SPEEDS.map((s) => (
-                <MenuItem key={s} active={Math.abs(s - speed) < 0.01} onClick={() => chooseSpeed(s)} label={s === 1 ? "Normal" : `${s}×`} />
-              ))}
-            </div>
-          </div>
-        )}
+        {menu === "tracks" && <TracksMenu tracks={tracks} subStyle={subStyle} onTrack={chooseTrack} onSubStyle={changeSubStyle} />}
+        {menu === "chapters" && <ChaptersMenu chapters={chapters} chapter={chapter} />}
+        {menu === "sleep" && <SleepMenu sleep={sleep} minutesLeft={sleepMinutes} onSleep={chooseSleep} />}
+        {menu === "speed" && <SpeedMenu speed={speed} onSpeed={chooseSpeed} />}
       </div>
     </div>
   );
-}
-
-/** Mute button and volume slider. `keys`: its tooltip names the key. */
-function VolumeControl({ volume, muted, keys }: { volume: number; muted: boolean; keys?: boolean }) {
-  return (
-    <div className="player__volume">
-      <button className="player__btn" onClick={() => mpv.command("cycle", "mute")} title={keys ? "Mute (M)" : "Mute"}>
-        {muted || volume === 0 ? <MuteIcon /> : volume < 50 ? <VolumeLowIcon /> : <VolumeIcon />}
-      </button>
-      <input
-        className="player__slider"
-        type="range"
-        min={0}
-        max={100}
-        value={muted ? 0 : volume}
-        style={{ "--v": `${muted ? 0 : volume}%` } as React.CSSProperties}
-        onChange={(e) => {
-          mpv.setProperty("volume", Number(e.target.value));
-          if (muted) mpv.setProperty("mute", false);
-        }}
-        aria-label="Volume"
-      />
-    </div>
-  );
-}
-
-function MenuButton({
-  menu,
-  id,
-  onMenu,
-  title,
-  on,
-  children,
-}: {
-  menu: Menu;
-  id: Menu;
-  onMenu: (m: Menu) => void;
-  title: string;
-  /** Something in it is switched on (e.g. the sleep timer). */
-  on?: boolean;
-  children: React.ReactNode;
-}) {
-  return (
-    <button className={`player__btn ${menu === id ? "is-active" : ""} ${on ? "is-on" : ""}`} onClick={() => onMenu(menu === id ? null : id)} title={title}>
-      {children}
-    </button>
-  );
-}
-
-function MenuItem({ active, onClick, label, detail }: { active: boolean; onClick: () => void; label: string; detail?: string }) {
-  return (
-    <button className={`player__item ${active ? "is-active" : ""}`} onClick={onClick}>
-      <span className="player__item-check">{active && <CheckIcon />}</span>
-      <span className="player__item-label">{label}</span>
-      {detail && <span className="player__item-detail">{detail}</span>}
-    </button>
-  );
-}
-
-const languageNames = (() => {
-  try {
-    return new Intl.DisplayNames(["en"], { type: "language" });
-  } catch {
-    return null;
-  }
-})();
-
-function languageName(code: string | undefined) {
-  if (!code || code === "und") return null;
-  try {
-    const name = languageNames?.of(code);
-    return name && name.toLowerCase() !== code.toLowerCase() ? name : code.toUpperCase();
-  } catch {
-    return code.toUpperCase();
-  }
-}
-
-function trackLabel(t: Track) {
-  const lang = languageName(t.lang);
-  if (t.title && lang && !t.title.toLowerCase().includes(lang.toLowerCase())) return `${lang} · ${t.title}`;
-  return t.title || lang || `Track ${t.id}`;
-}
-
-function trackDetail(t: Track) {
-  const parts: string[] = [];
-  const channels = t["demux-channel-count"];
-  if (t.type === "audio" && channels) parts.push(channels === 6 ? "5.1" : channels === 8 ? "7.1" : channels === 2 ? "Stereo" : `${channels} ch`);
-  if (t.forced) parts.push("Forced");
-  if (t.external) parts.push("File");
-  return parts.join(" · ") || undefined;
-}
-
-function formatTime(seconds: number) {
-  const s = Math.max(0, Math.floor(seconds));
-  const h = Math.floor(s / 3600);
-  const m = Math.floor((s % 3600) / 60);
-  const sec = String(s % 60).padStart(2, "0");
-  return h ? `${h}:${String(m).padStart(2, "0")}:${sec}` : `${m}:${sec}`;
-}
-
-/** Picks the audio and subtitle tracks chosen last time for this show (by language and name). */
-function applyTrackPrefs(list: Track[], prefs: TrackPrefs) {
-  const find = (type: "audio" | "sub", choice: TrackChoice) => {
-    const ofType = list.filter((t) => t.type === type);
-    return (
-      ofType.find((t) => (t.lang ?? "") === (choice.lang ?? "") && (t.title ?? "") === (choice.title ?? "")) ??
-      (choice.lang ? ofType.find((t) => t.lang === choice.lang) : undefined)
-    );
-  };
-  if (prefs.audio) {
-    const t = find("audio", prefs.audio);
-    if (t && !t.selected) mpv.setProperty("aid", t.id);
-  }
-  if (prefs.sub === "off") mpv.setProperty("sid", "no");
-  else if (prefs.sub) {
-    const t = find("sub", prefs.sub);
-    if (t && !t.selected) mpv.setProperty("sid", t.id);
-  }
 }

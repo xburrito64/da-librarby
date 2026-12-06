@@ -1,0 +1,59 @@
+/* Defaults. Also reset on every [data-theme] so a theme preview never borrows values from the
+   theme that's currently active. */
+:root,
+[data-theme] {
+  /* Colours */
+  --bg: #0d0d10;
+  --bg-elev: #17171c; /* panels and dialogs */
+  --surface: rgba(255, 255, 255, 0.07); /* buttons, chips, hovered rows */
+  --surface-hover: rgba(255, 255, 255, 0.13);
+  --line: rgba(255, 255, 255, 0.1);
+  --text: #f2f2f4;
+  --muted: #9a9aa6;
+  --accent: #e9c46a;
+  --on-accent: #111;
+  --btn-primary-bg: var(--accent);
+  --btn-primary-text: var(--on-accent);
+  --danger: #e5534b;
+  --scrim: rgba(0, 0, 0, 0.55);
+
+  /* Type */
+  --font-body: system-ui, "Segoe UI", sans-serif;
+  --font-display: var(--font-body);
+  --font-label: var(--font-body);
+  --display-weight: 800;
+  --display-style: normal;
+  --display-transform: none;
+  --display-tracking: -0.02em;
+  --label-transform: uppercase;
+  --label-tracking: 0.12em;
+
+  /* Shapes */
+  --radius: 10px; /* buttons, inputs, rows */
+  --radius-card: 10px;
+  --radius-panel: 18px;
+  --btn-radius: 999px;
+  --btn-clip: none;
+  --card-clip: none;
+  --card-frame: 0px; /* padding around the cover (a photo frame) */
+  --card-frame-bg: transparent;
+  --app-decor: none; /* background decoration behind everything */
+
+  /* Layout */
+  --gutter: 48px;
+  --nav-h: 72px;
+  --nav-w: 0px; /* a sidebar instead of a top bar when set */
+  --hero-top: 0px; /* space above the spotlight; 0 = it slides under the navigation */
+  --hero-h: 66vh;
+  --hero-margin: 0;
+  --hero-radius: 0;
+  --rows-overlap: -64px;
+  /* Room the show page leaves for the navigation (none when its view already starts below it). */
+  --tp-top: calc(var(--nav-h) - var(--hero-top));
+  --card-w: 168px;
+  --row-card-w: 172px;
+  --wide-card-w: 300px; /* continue-watching cards */
+  --card-gap: 20px;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}

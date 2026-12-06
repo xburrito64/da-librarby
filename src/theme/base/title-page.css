@@ -1,0 +1,338 @@
+/* Show pages and movie pages */
+
+/* ---------- Show page ---------- */
+
+.tp__backdrop {
+  position: absolute;
+  z-index: 0;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 82vh;
+  overflow: hidden;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(to bottom, #000 30%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 30%, transparent 100%);
+}
+
+.tp__backdrop img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.5;
+}
+
+.tp__backdrop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to right, color-mix(in srgb, var(--bg) 80%, transparent), transparent 70%);
+}
+
+.tp__head {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 250px minmax(0, 1fr);
+  align-items: end;
+  gap: 44px;
+  padding: calc(var(--tp-top) + 96px) var(--gutter) 0;
+}
+
+.tp__back {
+  position: absolute;
+  top: calc(var(--tp-top) + 20px);
+  left: var(--gutter);
+}
+
+.tp__cover {
+  position: relative;
+  aspect-ratio: 2 / 3;
+  border-radius: var(--radius-card);
+  clip-path: var(--card-clip);
+  overflow: hidden;
+  background: var(--c, var(--surface));
+  box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.6);
+  animation: rise 0.6s var(--ease) backwards;
+}
+
+.tp__cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.tp__info {
+  min-width: 0;
+  max-width: 800px;
+  animation: rise 0.6s 0.08s var(--ease) backwards;
+}
+
+.tp__eyebrow {
+  color: var(--accent);
+}
+
+.tp__title {
+  margin: 10px 0 0;
+  font-family: var(--font-display);
+  font-weight: var(--display-weight);
+  font-style: var(--display-style);
+  text-transform: var(--display-transform);
+  letter-spacing: var(--display-tracking);
+  font-size: clamp(38px, 4.4vw, 66px);
+  line-height: 1;
+  text-wrap: balance;
+}
+
+.tp__alt {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.tp__facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.tp__desc {
+  margin: 18px 0 0;
+  max-width: 70ch;
+  font-size: 15px;
+  line-height: 1.62;
+  color: color-mix(in srgb, var(--text) 84%, transparent);
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  cursor: pointer;
+  white-space: pre-line;
+}
+
+.tp__desc.is-open {
+  -webkit-line-clamp: unset;
+  cursor: default;
+}
+
+.tp__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 26px;
+}
+
+.tp__resume {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+/* Where you are in the show: "Season 3 · 4 of 12 episodes left · about 1 h 30 min". */
+.tp__where {
+  margin-top: 14px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.tp__where + .tp__resume {
+  margin-top: 8px;
+}
+
+/* A small tick on the tab of a season that's all watched. */
+.seasons__done {
+  display: inline-flex;
+  margin-left: 7px;
+  vertical-align: -2px;
+  opacity: 0.75;
+}
+
+.seasons__done .icon {
+  width: 14px;
+  height: 14px;
+}
+
+.tp__resume .progress {
+  position: relative;
+  inset: auto;
+  width: 140px;
+  background: var(--surface-hover);
+  box-shadow: none;
+}
+
+.tp__note {
+  margin-top: 16px;
+  font-size: 12px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.tp__body {
+  position: relative;
+  z-index: 1;
+  padding: 56px var(--gutter) 88px;
+}
+
+.tp__section + .tp__section {
+  margin-top: 56px;
+}
+
+/* ---------- Movie pages: the artwork fills the window, then "About", the cast, more like this ---------- */
+
+.tp--movie .tp__backdrop {
+  height: 100vh;
+  -webkit-mask-image: linear-gradient(to bottom, #000 60%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 60%, transparent 100%);
+}
+
+.tp--movie .tp__backdrop img {
+  opacity: 0.68;
+}
+
+.tp--movie .tp__backdrop::after {
+  background:
+    linear-gradient(to right, color-mix(in srgb, var(--bg) 88%, transparent) 0%, color-mix(in srgb, var(--bg) 55%, transparent) 38%, transparent 72%),
+    linear-gradient(to top, var(--bg) 0%, transparent 50%);
+}
+
+/* The title and buttons sit low on the first screen; "About" peeks in below. */
+.tp--movie .tp__head {
+  box-sizing: border-box;
+  min-height: calc(100vh - var(--hero-top) - 120px);
+  grid-template-columns: 210px minmax(0, 1fr);
+}
+
+.tp__tagline {
+  margin-top: 10px;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 17px;
+  color: color-mix(in srgb, var(--text) 80%, transparent);
+}
+
+/* "1 h 26 min · Ends at 21:43 · 1080p · Audio: Japanese" */
+.tp__details {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 0;
+  margin-top: 16px;
+  font-size: 13px;
+  font-weight: 600;
+  color: color-mix(in srgb, var(--text) 78%, transparent);
+}
+
+.tp__details span + span::before {
+  content: "·";
+  margin: 0 9px;
+  color: var(--muted);
+}
+
+.tp__credits {
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* "Movies · 2021 · MAPPA · From Jujutsu Kaisen": the show a movie is kept in. */
+.tp__parent,
+.tp__notelink {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.tp__parent:hover,
+.tp__notelink:hover {
+  color: var(--text);
+}
+
+/* About a movie: the film, your copy, your watching. */
+.mabout {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 22px;
+  align-items: start;
+}
+
+.mabout__group {
+  min-width: 0;
+  padding: 20px 22px 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.mabout__heading {
+  margin: 0 0 12px;
+  font-family: var(--font-label);
+  text-transform: var(--label-transform);
+  letter-spacing: var(--label-tracking);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.mabout__rows {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+
+.mabout__row {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: 14px;
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+
+.mabout__row dt {
+  color: var(--muted);
+}
+
+.mabout__row dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.mabout__list,
+.mabout__parts {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.mabout__parts {
+  margin-top: 6px;
+  color: var(--muted);
+}
+
+/* Each time it was watched: when, and how far ("to the end", "stopped at 10:00"). */
+.history {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.history__item {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 8px;
+}
+
+.history__how {
+  color: var(--muted);
+}

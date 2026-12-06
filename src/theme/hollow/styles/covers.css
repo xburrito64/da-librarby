@@ -1,0 +1,323 @@
+/* Rows, covers and the covers' stone frames */
+
+/* ---------- Rows and covers ---------- */
+
+:root[data-theme="hollow"] .row__count,
+:root[data-theme="hollow"] .grid-page__count {
+  color: var(--he-ember);
+}
+
+:root[data-theme="hollow"] .row__more:hover {
+  color: var(--he-pumpkin);
+}
+
+:root[data-theme="hollow"] .row__track {
+  /* Room above the covers for their little friends, and their glow when pointed at. */
+  padding-top: 66px;
+}
+
+:root[data-theme="hollow"] .row__head {
+  position: relative;
+  z-index: 2;
+  margin-bottom: -32px;
+  pointer-events: none;
+}
+
+/* (The covers' row reaches up under the heading, for the friends on top of them: its title and
+   "See all" stay above it, so they can be clicked, the rest of the heading lets clicks through.) */
+:root[data-theme="hollow"] .row__head > * {
+  pointer-events: auto;
+}
+
+/* (The arrows stay halfway down the covers.) */
+:root[data-theme="hollow"] .row__arrow {
+  top: calc(66px + var(--row-card-w) * 0.75 + var(--card-frame));
+}
+
+:root[data-theme="hollow"] .row--wide .row__arrow {
+  top: calc(66px + var(--wide-card-w) * 0.28 + var(--card-frame));
+}
+
+/* Room above each line of covers on the full pages too, so the friends stay clear of the names. */
+:root[data-theme="hollow"] .grid {
+  row-gap: 66px;
+  padding-top: 32px;
+}
+
+:root[data-theme="hollow"] .posters {
+  row-gap: 60px;
+  padding-top: 24px;
+}
+
+:root[data-theme="hollow"] .row__arrow {
+  border-color: rgba(255, 117, 24, 0.3);
+  background: rgba(23, 16, 31, 0.9);
+}
+
+:root[data-theme="hollow"] .card {
+  position: relative;
+  overflow-clip-margin: 72px;
+}
+
+:root[data-theme="hollow"] .card:is(:hover, :focus-visible) .card__art {
+  transform: translateY(-5px);
+}
+
+:root[data-theme="hollow"] .card:is(:hover, :focus-visible) .card__name {
+  color: var(--he-pumpkin);
+}
+
+:root[data-theme="hollow"] .card__play {
+  background: radial-gradient(circle, rgba(255, 117, 24, 0.25), rgba(11, 7, 16, 0.55) 70%);
+}
+
+/* Each cover's little friend (friends.ts: who sits where, their pictures, where they go): resting,
+   and what it does when the cover is pointed at, the two pictures crossing over as it moves. Where
+   each sits, how big, and its pictures are friends.ts's own rules (written out for each friend, not
+   handed down as settings: those had every part of every cover styled on its own, slowly). */
+:root[data-theme="hollow"] :is(.card, .tp__cover)[data-he-friend]::before,
+:root[data-theme="hollow"] :is(.card, .tp__cover)[data-he-friend]::after {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+  background: center / 100% 100% no-repeat;
+  transition:
+    opacity 0.28s ease,
+    transform 0.4s var(--spring);
+}
+
+:root[data-theme="hollow"] :is(.card, .tp__cover)[data-he-friend]::before {
+  animation: he-friend-in 0.5s ease backwards;
+}
+
+:root[data-theme="hollow"] :is(.card, .tp__cover)[data-he-friend]::after {
+  opacity: 0;
+}
+
+/* (They move along with the cover, which rises a little when pointed at.) */
+:root[data-theme="hollow"] .card[data-he-friend]:is(:hover, :focus-visible)::before {
+  opacity: 0;
+}
+
+:root[data-theme="hollow"] .card[data-he-friend]:is(:hover, :focus-visible)::after {
+  opacity: 1;
+  transform: translateY(-5px);
+}
+
+/* The spider climbs up its thread and lets itself down again: the thread is drawn here, getting
+   shorter and longer just as the spider moves. */
+:root[data-theme="hollow"] :is(.card, .tp__cover)[data-he-friend="spider"]::before {
+  left: 57.6px;
+  top: 0;
+  width: 0.8px;
+  height: 58px;
+  background: rgba(243, 234, 216, 0.7);
+  transition:
+    height 0.5s var(--spring),
+    transform 0.5s var(--spring);
+}
+
+:root[data-theme="hollow"] :is(.card, .tp__cover)[data-he-friend="spider"]::after {
+  opacity: 1;
+  transform: none;
+  transition: transform 0.5s var(--spring);
+}
+
+:root[data-theme="hollow"] .card[data-he-friend="spider"]:is(:hover, :focus-visible)::before {
+  opacity: 1;
+  height: 18px;
+  transform: translateY(-5px);
+}
+
+:root[data-theme="hollow"] .card[data-he-friend="spider"]:is(:hover, :focus-visible)::after {
+  transform: translateY(-45px);
+}
+
+/* The ghost holding up the badge: the badge sits right under the edge, in its hands. */
+:root[data-theme="hollow"] .card[data-he-friend="new"] .card__badge {
+  top: 5px;
+}
+
+@keyframes he-friend-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* The spider moving house, walking along the covers' top edges. */
+.he-walker {
+  position: fixed;
+  z-index: 30;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  animation: he-friend-in 0.4s ease backwards;
+}
+
+.he-walker .he-step-a {
+  animation: he-step 0.32s ease-in-out infinite alternate;
+}
+
+.he-walker .he-step-b {
+  animation: he-step 0.32s ease-in-out infinite alternate-reverse;
+}
+
+@keyframes he-step {
+  from {
+    transform: rotate(-7deg) translateY(-0.6px);
+  }
+  to {
+    transform: rotate(7deg) translateY(0.6px);
+  }
+}
+
+/* New / Up next on a cover: a little stone tag. */
+:root[data-theme="hollow"] :is(.card__badge, .ccard__badge) {
+  background: linear-gradient(#5e576f, #47415a);
+  color: #ece6f4;
+  border-radius: 3px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.5),
+    0 2px 5px rgba(0, 0, 0, 0.55);
+  text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.8);
+}
+
+:root[data-theme="hollow"] .ep__new {
+  background: var(--he-slime);
+  color: #0f1a05;
+  box-shadow: 0 0 12px rgba(156, 255, 58, 0.45);
+}
+
+:root[data-theme="hollow"] .watched-badge {
+  background: var(--he-pumpkin);
+  box-shadow: 0 0 10px rgba(255, 117, 24, 0.6);
+}
+
+/* ---------- The covers' stone frames ---------- */
+
+/* Every cover (and Continue watching episode) set in a chipped stone frame, carved by frames.ts like
+   the tablets. The name block draws it, behind the cover, and what sits on it (a web, moss,
+   mushrooms, ...) over it: the stone reaches 11px past the cover, what sits on it 28px past the
+   stone. Their pictures (the stone's shadow drawn in) and sizes come from frames.ts's own rules, one
+   per frame (.he-fr-N). */
+:root[data-theme="hollow"] :is(.card, .ccard) {
+  isolation: isolate;
+}
+
+:root[data-theme="hollow"] :is(.card__text, .ccard__text)::before,
+:root[data-theme="hollow"] :is(.card__text, .ccard__text)::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  background: 0 0 / 100% 100% no-repeat;
+  transition:
+    transform 0.35s var(--ease),
+    filter 0.3s ease;
+}
+
+:root[data-theme="hollow"] :is(.card__text, .ccard__text)::before {
+  z-index: -1;
+  left: -11px;
+  top: -11px;
+}
+
+:root[data-theme="hollow"] :is(.card__text, .ccard__text)::after {
+  z-index: 2;
+  left: -39px;
+  top: -39px;
+}
+
+:root[data-theme="hollow"] :is(.card__art, .ccard__art) {
+  border-radius: 3px;
+}
+
+/* Pointed at: the cover rises in its frame, and the frame catches the candlelight. */
+:root[data-theme="hollow"] .card:is(:hover, :focus-visible) .card__text::before,
+:root[data-theme="hollow"] .card:is(:hover, :focus-visible) .card__text::after {
+  transform: translateY(-5px);
+}
+
+:root[data-theme="hollow"] .ccard:hover .ccard__text::before,
+:root[data-theme="hollow"] .ccard:hover .ccard__text::after {
+  transform: translateY(-4px);
+}
+
+:root[data-theme="hollow"] .card:is(:hover, :focus-visible) .card__text::before,
+:root[data-theme="hollow"] .ccard:hover .ccard__text::before {
+  /* (Its shadow is in its picture.) */
+  filter: drop-shadow(0 0 1.5px var(--he-pumpkin)) drop-shadow(0 0 14px rgba(255, 140, 50, 0.5));
+}
+
+/* The names: carved lettering, below the frame. */
+:root[data-theme="hollow"] .card__text {
+  padding-top: 22px;
+  text-align: center;
+}
+
+:root[data-theme="hollow"] .ccard__text {
+  padding-top: 20px;
+}
+
+:root[data-theme="hollow"] :is(.card__name, .ccard__ep) {
+  font-family: var(--font-display);
+  font-weight: 400;
+  color: #d6cde2;
+  text-shadow:
+    0 -1px 0 rgba(0, 0, 0, 0.85),
+    0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+:root[data-theme="hollow"] .card__name {
+  font-size: 17px;
+}
+
+:root[data-theme="hollow"] .ccard__ep {
+  font-size: 16px;
+}
+
+:root[data-theme="hollow"] .card__sub {
+  color: #8f86a2;
+}
+
+/* Watching progress: a glowing ember along the bottom. */
+:root[data-theme="hollow"] .progress {
+  height: 5px;
+  background: rgba(0, 0, 0, 0.55);
+  overflow: visible;
+}
+
+:root[data-theme="hollow"] .progress > span {
+  position: relative;
+  border-radius: 9px;
+  background: linear-gradient(90deg, var(--he-pumpkin-dark), var(--he-ember));
+}
+
+:root[data-theme="hollow"] .progress > span::after {
+  content: "";
+  position: absolute;
+  right: -4px;
+  top: -3px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--he-candle);
+  box-shadow: 0 0 10px 3px rgba(255, 170, 60, 0.85);
+}
+
+/* Continue watching */
+:root[data-theme="hollow"] .ccard__code {
+  color: var(--he-ember);
+}
+
+:root[data-theme="hollow"] .ccard__show {
+  color: #c9b6ee;
+}
+
+/* A closing line under the rows. */
+:root[data-theme="hollow"] .home__end {
+  color: var(--muted);
+  font-size: 15px;
+  font-style: italic;
+}

@@ -1,0 +1,62 @@
+/* Buttons and chips */
+
+/* ---------- Buttons, chips ---------- */
+
+/* Buttons: misty purple, brightening when pointed at; the main one (Play, Save...) glowing like a
+   lit pumpkin. */
+:root[data-theme="hollow"] .btn {
+  background: rgba(107, 63, 160, 0.26);
+  color: #efe6ff;
+  box-shadow:
+    inset 0 0 0 1.5px rgba(201, 182, 238, 0.42),
+    0 0 18px rgba(107, 63, 160, 0.22);
+  backdrop-filter: blur(6px);
+  font-weight: 700;
+}
+
+:root[data-theme="hollow"] .btn:hover {
+  background: rgba(107, 63, 160, 0.4);
+  box-shadow:
+    inset 0 0 0 1.5px rgba(214, 198, 246, 0.7),
+    0 0 22px rgba(107, 63, 160, 0.4);
+  color: #fff;
+}
+
+:root[data-theme="hollow"] .btn--primary,
+:root[data-theme="hollow"] .btn--primary:hover {
+  background: radial-gradient(120% 140% at 50% 0%, #ffad5c 0%, #ff8a2e 35%, #e25d0c 100%);
+  color: #2a1004;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 190, 110, 0.5),
+    0 0 22px rgba(255, 117, 24, 0.55),
+    0 0 60px rgba(255, 117, 24, 0.22);
+}
+
+:root[data-theme="hollow"] .btn--primary:hover {
+  filter: none;
+  transform: translateY(-2px) rotate(-1deg);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 210, 140, 0.7),
+    0 0 30px rgba(255, 117, 24, 0.75),
+    0 0 70px rgba(255, 117, 24, 0.3);
+}
+
+:root[data-theme="hollow"] .btn--ghost {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px rgba(201, 182, 238, 0.32);
+}
+
+:root[data-theme="hollow"] .chip {
+  background: rgba(107, 63, 160, 0.35);
+  color: #e2d2f2;
+  font-weight: 650;
+}
+
+:root[data-theme="hollow"] .chip--score {
+  background: rgba(255, 117, 24, 0.2);
+  color: var(--he-ember);
+}
+
+:root[data-theme="hollow"] .link {
+  color: var(--he-ember);
+}

@@ -1,0 +1,296 @@
+/* The app frame and the navigation */
+
+/* ---------- App frame ---------- */
+
+.app {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 15px;
+  -webkit-font-smoothing: antialiased;
+}
+
+.app::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--app-decor);
+  pointer-events: none;
+}
+
+/* Zero-strength defaults, so any class below wins. */
+:where(.app) :where(button, input, select) {
+  font: inherit;
+  color: inherit;
+}
+
+:where(.app) :where(button) {
+  cursor: pointer;
+}
+
+.app :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* (A dialog takes the keys when it opens; it isn't something chosen with them.) */
+.app .modal__panel:focus-visible {
+  outline: none;
+}
+
+/* Moving with the arrow keys keeps what's chosen clear of the navigation bar and the edges. */
+:where(.card, .ccard__main, .ep, .extra, .seasons__tab, .filter, .btn, .stats__show, .section-title--toggle) {
+  scroll-margin: calc(var(--nav-h) + 24px) 32px 40px;
+}
+
+.icon {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.view {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  left: var(--nav-w);
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding-top: var(--nav-h);
+  box-sizing: border-box;
+}
+
+.view--hero {
+  padding-top: var(--hero-top);
+}
+
+/* Behind a show's page: not drawn, but kept as it is. (Hidden by visibility instead, every part of
+   it took the change, and a big page took 40 ms to be styled again, opening and closing.) */
+.view.is-covered {
+  content-visibility: hidden;
+}
+
+/* Pages ease in when opened. */
+.page-in {
+  animation: page-in 0.4s var(--ease) backwards;
+}
+
+/* Home, kept while another page shows (Browse): hidden, with all of it still made, and easing in
+   again when it comes back. */
+.page-in.page-away {
+  content-visibility: hidden;
+  animation: none;
+}
+
+.tp {
+  animation: fade 0.3s ease backwards;
+}
+
+/* Opening and closing a show page: the page cross-fades while the cover glides between the
+   card and the page (src/ui/transition.ts); the page's own fade would only get in the way. */
+.tp--still {
+  animation: none;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.3s;
+}
+
+::view-transition-group(tp-cover) {
+  animation-duration: 0.42s;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+::view-transition-old(tp-cover),
+::view-transition-new(tp-cover) {
+  animation-duration: 0.42s;
+  /* The card's cover and the page's are the same picture, at different sizes. */
+  height: 100%;
+  object-fit: cover;
+}
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+/* Scrollbars, everywhere (pages, Settings, dialogs, menus); each theme dresses them its own way.
+   (A theme's scrollbar rules start with [data-theme="..."], not :root[data-theme="..."]: with :root
+   in front, Chromium ignores the ones for one part of the bar, like ::-webkit-scrollbar-thumb:vertical.) */
+::-webkit-scrollbar {
+  width: 14px;
+  height: 14px;
+}
+
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  min-height: 32px;
+  background-color: color-mix(in srgb, var(--text) 22%, transparent);
+  border: 4px solid transparent;
+  background-clip: padding-box;
+  border-radius: 99px;
+}
+
+::-webkit-scrollbar-thumb:hover,
+::-webkit-scrollbar-thumb:active {
+  background-color: color-mix(in srgb, var(--text) 38%, transparent);
+}
+
+/* ---------- Navigation ---------- */
+
+.nav {
+  position: absolute;
+  z-index: 20;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--nav-h);
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  padding: 0 var(--gutter);
+  transition:
+    background-color 0.3s,
+    box-shadow 0.3s,
+    border-color 0.3s;
+}
+
+/* Keeps the navigation readable over bright artwork. */
+.nav::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 -48px;
+  z-index: -1;
+  background: linear-gradient(color-mix(in srgb, var(--bg) 75%, transparent), transparent);
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+
+.app--scrolled .nav::before {
+  opacity: 0;
+}
+
+.nav__brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: var(--font-display);
+  font-weight: var(--display-weight);
+  font-style: var(--display-style);
+  text-transform: var(--display-transform);
+  letter-spacing: var(--display-tracking);
+  font-size: 20px;
+  white-space: nowrap;
+}
+
+.nav__logo {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.nav__tabs {
+  display: flex;
+  gap: 4px;
+}
+
+.nav__tab {
+  position: relative;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: var(--btn-radius);
+  background: none;
+  color: var(--muted);
+  font-size: 14.5px;
+  font-weight: 650;
+  transition:
+    color 0.2s,
+    background-color 0.2s;
+}
+
+.nav__tab:hover,
+.nav__tab.is-active {
+  color: var(--text);
+}
+
+.nav__end {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.nav__status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin-right: 8px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.nav__status-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 300px;
+}
+
+.nav__pulse {
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.25;
+    transform: scale(0.7);
+  }
+}
+
+.icon-btn {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--btn-radius);
+  background: transparent;
+  color: var(--text);
+  transition: background-color 0.2s;
+}
+
+.icon-btn:hover {
+  background: var(--surface-hover);
+}

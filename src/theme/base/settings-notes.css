@@ -1,0 +1,100 @@
+/* Settings: the TMDB key help, the update note, interface size */
+
+/* ---------- Settings: how to get a TMDB key ---------- */
+
+.key-steps {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 18px;
+  padding-left: 22px;
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.key-steps li {
+  padding-left: 4px;
+}
+
+.key-steps li > span {
+  display: block;
+}
+
+.key-steps .btn {
+  margin-top: 8px;
+}
+
+/* ---------- A newer version is out (ui/UpdateNote.tsx) ---------- */
+
+.update-note {
+  position: fixed;
+  /* Under dialogs (50), above the pages. */
+  z-index: 45;
+  right: 24px;
+  bottom: 24px;
+  width: min(340px, calc(100vw - 48px));
+  box-sizing: border-box;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg);
+  box-shadow: 0 24px 50px -20px rgba(0, 0, 0, 0.55);
+  animation: rise 0.4s var(--ease) backwards;
+}
+
+.update-note__close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+}
+
+.update-note__title {
+  margin: 0 28px 6px 0;
+  font-weight: 700;
+  font-size: 15px;
+}
+
+.update-note__text {
+  margin: 0 0 12px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.update-note__actions {
+  display: flex;
+  gap: 8px;
+}
+
+.update-check {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.update-check__result {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* ---------- Settings: interface size ---------- */
+
+.size-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 12px;
+}
+
+.size-row__slider {
+  flex: 1;
+  max-width: 360px;
+  accent-color: var(--accent);
+}
+
+.size-row__value {
+  min-width: 48px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}

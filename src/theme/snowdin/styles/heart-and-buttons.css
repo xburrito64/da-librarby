@@ -1,0 +1,211 @@
+/* The heart (as the mouse pointer and beside what you point at) and the battle buttons */
+
+/* ---------- The heart as the mouse pointer (an option) ---------- */
+
+/* Text fields get a pixel text cursor; the player still hides the pointer when it's idle. */
+:root[data-theme="snowdin"].sd-heart-pointer,
+:root[data-theme="snowdin"].sd-heart-pointer :not(input, textarea) {
+  cursor: var(--sd-pointer), auto !important;
+}
+
+:root[data-theme="snowdin"].sd-heart-pointer :is(textarea, input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="button"], [type="submit"]), .nav__search) {
+  cursor: var(--sd-text-pointer), text !important;
+}
+
+:root[data-theme="snowdin"].sd-heart-pointer :is(.player--hidden, .player--hidden *) {
+  cursor: none !important;
+}
+
+/* ---------- The heart: beside whatever you point at ---------- */
+
+:root[data-theme="snowdin"]
+  :is(.nav__tab, .seasons__tab, .settings__nav, .ctx-menu__item, .row__more, .choice, .card, .ccard, .found, .ep, .extra)::before {
+  content: "";
+  position: absolute;
+  z-index: 3;
+  left: -26px;
+  top: 50%;
+  width: 21px;
+  height: 18px;
+  margin-top: -9px;
+  background: var(--sd-heart) center / contain no-repeat;
+  image-rendering: pixelated;
+  opacity: 0;
+  transform: translateX(-4px);
+  transition:
+    opacity 0.1s ease,
+    transform 0.18s var(--ease);
+  pointer-events: none;
+}
+
+:root[data-theme="snowdin"]
+  :is(.nav__tab, .seasons__tab, .settings__nav, .ctx-menu__item, .row__more, .choice, .card, .ccard, .found, .ep, .extra):is(
+    :hover,
+    :focus-visible,
+    .is-active,
+    .is-on
+  )::before {
+  opacity: 1;
+  transform: none;
+}
+
+/* ---------- Battle buttons ---------- */
+
+:root[data-theme="snowdin"] .btn {
+  position: relative;
+  height: 48px;
+  gap: 10px;
+  padding: 0 20px 0 14px;
+  border: 3px solid var(--sd-orange);
+  background: rgba(6, 6, 12, 0.72);
+  color: var(--sd-orange);
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  transition:
+    color 0.08s steps(1),
+    border-color 0.08s steps(1);
+}
+
+:root[data-theme="snowdin"] .btn--primary {
+  border-color: var(--sd-amber);
+  color: var(--sd-amber);
+}
+
+:root[data-theme="snowdin"] .btn:hover,
+:root[data-theme="snowdin"] .btn:focus-visible {
+  border-color: var(--accent);
+  background: rgba(6, 6, 12, 0.85);
+  color: var(--accent);
+  filter: none;
+}
+
+:root[data-theme="snowdin"] .btn:active {
+  transform: translateY(2px);
+}
+
+/* On hover the heart takes the icon's place, like in the game's menus. */
+:root[data-theme="snowdin"] .btn::before {
+  content: "";
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  width: 21px;
+  height: 18px;
+  margin-top: -9px;
+  background: var(--sd-heart) center / contain no-repeat;
+  image-rendering: pixelated;
+  opacity: 0;
+  pointer-events: none;
+}
+
+:root[data-theme="snowdin"] .btn:not(:has(> .icon))::before {
+  left: -30px;
+}
+
+:root[data-theme="snowdin"] .btn:is(:hover, :focus-visible)::before {
+  opacity: 1;
+}
+
+:root[data-theme="snowdin"] .btn:is(:hover, :focus-visible) > .icon:first-child {
+  visibility: hidden;
+}
+
+:root[data-theme="snowdin"] .btn .icon {
+  width: 20px;
+  height: 20px;
+}
+
+:root[data-theme="snowdin"] .btn--small {
+  height: 40px;
+  padding: 0 16px 0 12px;
+  font-size: 16px;
+}
+
+:root[data-theme="snowdin"] .btn--small::before {
+  left: 11px;
+}
+
+:root[data-theme="snowdin"] .btn--small .icon {
+  width: 18px;
+  height: 18px;
+}
+
+:root[data-theme="snowdin"] .btn--ghost {
+  border-color: rgba(255, 255, 255, 0.55);
+  color: var(--text);
+}
+
+:root[data-theme="snowdin"] .icon-btn {
+  border: 3px solid transparent;
+  transition: none;
+}
+
+:root[data-theme="snowdin"] .icon-btn:hover {
+  border-color: var(--accent);
+  background: none;
+  color: var(--accent);
+}
+
+:root[data-theme="snowdin"] .link {
+  color: var(--sd-amber);
+  font-weight: 600;
+}
+
+:root[data-theme="snowdin"] .link:hover {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+:root[data-theme="snowdin"] .chip {
+  padding: 3px 10px;
+  border: 2px solid rgba(255, 255, 255, 0.5);
+  background: none;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+:root[data-theme="snowdin"] .chip--score {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* Small labels: lantern-coloured. */
+:root[data-theme="snowdin"] :is(.hero__eyebrow, .tp__eyebrow) {
+  color: var(--sd-amber);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+/* Yellow-over-red bars, like HP. */
+:root[data-theme="snowdin"] .progress {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 8px;
+  border-radius: 0;
+  background: var(--sd-hp);
+  box-shadow: none;
+}
+
+:root[data-theme="snowdin"] .progress > span {
+  background: var(--accent);
+}
+
+:root[data-theme="snowdin"] .watched-badge {
+  top: 6px;
+  right: 6px;
+  width: 28px;
+  height: 28px;
+  border-radius: 0;
+  background: var(--sd-box);
+  border: 3px solid var(--accent);
+  color: var(--accent);
+  box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.5);
+}
+
+:root[data-theme="snowdin"] .watched-badge .icon {
+  width: 16px;
+  height: 16px;
+}

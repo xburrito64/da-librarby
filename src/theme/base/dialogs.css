@@ -1,0 +1,650 @@
+/* The empty library, dialogs, the match picker, Settings, the theme picker, shortcuts and about */
+
+/* ---------- Empty library ---------- */
+
+.empty {
+  max-width: 520px;
+  margin: 18vh auto 0;
+  padding: 0 24px;
+  text-align: center;
+}
+
+.empty__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: var(--display-weight);
+  font-style: var(--display-style);
+  text-transform: var(--display-transform);
+  letter-spacing: var(--display-tracking);
+  font-size: 40px;
+}
+
+.empty__text {
+  margin: 14px 0 28px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+/* ---------- Dialogs ---------- */
+
+.modal {
+  position: fixed;
+  z-index: 50;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: var(--scrim);
+  animation: fade 0.2s ease backwards;
+}
+
+/* Settings built once, unseen, to have it ready (LibraryView). */
+.settings-warmup {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  opacity: 0;
+  pointer-events: none;
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+.modal__panel {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: min(760px, 92vw);
+  max-height: 86vh;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  background: var(--bg-elev);
+  color: var(--text);
+  box-shadow: 0 40px 120px rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+  animation: pop 0.28s var(--ease) backwards;
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.98);
+  }
+}
+
+.input {
+  box-sizing: border-box;
+  height: 40px;
+  min-width: 0;
+  flex: 1;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.input:focus {
+  border-color: var(--accent);
+}
+
+select.input {
+  flex: none;
+}
+
+.input option {
+  background: var(--bg-elev);
+  color: var(--text);
+}
+
+.field-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.field-row__label {
+  font-size: 14px;
+  flex: 1;
+}
+
+.toast {
+  position: fixed;
+  z-index: 60;
+  left: 50%;
+  bottom: 28px;
+  max-width: min(640px, 90vw);
+  padding: 12px 18px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--danger);
+  color: #fff;
+  font: 14px/1.4 var(--font-body);
+  text-align: left;
+  transform: translateX(-50%);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+}
+
+/* Match picker */
+
+.picker {
+  padding: 26px 28px 20px;
+}
+
+.picker__heading {
+  margin: 0 40px 6px 0;
+  font-family: var(--font-display);
+  font-weight: var(--display-weight);
+  font-style: var(--display-style);
+  text-transform: var(--display-transform);
+  letter-spacing: var(--display-tracking);
+  font-size: 24px;
+}
+
+.picker__hint,
+.picker__error {
+  margin: 12px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.picker__error {
+  color: var(--danger);
+}
+
+.picker__results {
+  flex: 1;
+  min-height: 0;
+  margin: 16px -10px 0;
+  padding: 0 10px;
+  overflow-y: auto;
+}
+
+.picker__result {
+  display: flex;
+  gap: 14px;
+  width: 100%;
+  padding: 8px;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: none;
+  text-align: left;
+}
+
+.picker__result:hover {
+  background: var(--surface);
+}
+
+.picker__result.is-picked {
+  border-color: var(--accent);
+  background: var(--surface);
+}
+
+.picker__cover {
+  width: 52px;
+  aspect-ratio: 2 / 3;
+  flex: none;
+  border-radius: calc(var(--radius) - 4px);
+  overflow: hidden;
+  background: var(--surface);
+}
+
+.picker__cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.picker__info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding-top: 4px;
+}
+
+.picker__name {
+  font-weight: 700;
+}
+
+.picker__alt,
+.picker__meta {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.picker__meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.picker__meta .chip {
+  padding: 2px 8px;
+  font-size: 11px;
+}
+
+.picker__actions {
+  display: flex;
+  gap: 8px;
+  padding-top: 16px;
+  margin-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+/* Background picture: AniList's or TMDB's, each shown in the shape of the home screen's header. */
+
+.bgpick {
+  width: min(960px, 94vw);
+}
+
+.bgpick__options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 18px;
+}
+
+.bgpick__option {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 8px 8px 12px;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: none;
+  color: inherit;
+  text-align: left;
+}
+
+.bgpick__option:hover {
+  background: var(--surface);
+}
+
+.bgpick__option.is-picked {
+  border-color: var(--accent);
+  background: var(--surface);
+}
+
+.bgpick__frame {
+  display: block;
+  aspect-ratio: 21 / 8;
+  border-radius: calc(var(--radius) - 4px);
+  overflow: hidden;
+  background: var(--surface);
+}
+
+.bgpick__frame img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Settings */
+
+.settings {
+  display: grid;
+  grid-template-columns: 210px minmax(0, 1fr);
+  width: min(1000px, 94vw);
+  height: min(720px, 88vh);
+}
+
+.settings__side {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 26px 16px;
+  border-right: 1px solid var(--line);
+}
+
+.settings__heading {
+  margin: 0 10px 18px;
+  font-family: var(--font-display);
+  font-weight: var(--display-weight);
+  font-style: var(--display-style);
+  text-transform: var(--display-transform);
+  letter-spacing: var(--display-tracking);
+  font-size: 24px;
+}
+
+.settings__nav {
+  padding: 10px 12px;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--muted);
+  text-align: left;
+  font-weight: 650;
+}
+
+.settings__nav:hover {
+  color: var(--text);
+}
+
+.settings__nav.is-active {
+  background: var(--surface);
+  color: var(--text);
+}
+
+.settings__main {
+  position: relative;
+  overflow-y: auto;
+  padding: 30px 36px 36px;
+}
+
+.settings__close {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+}
+
+.settings__title {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 750;
+}
+
+.settings__text {
+  margin: 6px 48px 22px 0;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+/* A part under another in the same settings page (Library folders, then Grimoire). */
+.settings__more {
+  margin-top: 34px;
+}
+
+.folder {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  margin-bottom: 8px;
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.folder__path {
+  flex: 1;
+  min-width: 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.folder__info {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* Theme picker */
+
+.themes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 18px;
+}
+
+.theme-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 10px;
+  border: 2px solid transparent;
+  border-radius: calc(var(--radius) + 6px);
+  background: var(--surface);
+  text-align: left;
+  transition:
+    border-color 0.2s,
+    transform 0.25s var(--ease);
+}
+
+.theme-card:hover {
+  transform: translateY(-2px);
+}
+
+.theme-card.is-active {
+  border-color: var(--accent);
+}
+
+.theme-card__preview {
+  display: block;
+  aspect-ratio: 16 / 10;
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.theme-card__text {
+  display: block;
+  padding: 0 6px 6px;
+}
+
+.theme-card__name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.theme-card__name .icon {
+  width: 18px;
+  height: 18px;
+  color: var(--accent);
+  stroke-width: 2.4;
+}
+
+.theme-card__desc {
+  display: block;
+  margin-top: 4px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+/* The tiny preview is drawn with the previewed theme's own variables. */
+.tprev {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 7%;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 6% 7%;
+  background: var(--app-decor), var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+}
+
+.tprev__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.tprev__brand {
+  font-family: var(--font-display);
+  font-weight: var(--display-weight);
+  font-style: var(--display-style);
+  text-transform: var(--display-transform);
+  letter-spacing: var(--display-tracking);
+  font-size: 11px;
+}
+
+.tprev__tabs {
+  display: flex;
+  gap: 5px;
+}
+
+.tprev__tab {
+  width: 16px;
+  height: 5px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--text) 25%, transparent);
+}
+
+.tprev__tab.is-active {
+  background: var(--accent);
+}
+
+.tprev__hero {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 5px;
+  height: 34%;
+  padding: 0 5%;
+  border-radius: calc(var(--radius-card) / 2);
+  overflow: hidden;
+}
+
+.tprev__hero img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  -webkit-mask-image: linear-gradient(to right, transparent 20%, #000 80%);
+  mask-image: linear-gradient(to right, transparent 20%, #000 80%);
+}
+
+.tprev__title {
+  position: relative;
+  max-width: 60%;
+  font-family: var(--font-display);
+  font-weight: var(--display-weight);
+  font-style: var(--display-style);
+  text-transform: var(--display-transform);
+  letter-spacing: var(--display-tracking);
+  font-size: 13px;
+  line-height: 1.1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tprev__btn {
+  position: relative;
+  padding: 2px 8px;
+  border-radius: var(--btn-radius);
+  clip-path: var(--btn-clip);
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-text);
+  font-size: 7.5px;
+  font-weight: 800;
+}
+
+.tprev__row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6%;
+}
+
+.tprev__cover {
+  display: block;
+  padding: calc(var(--card-frame) / 3);
+  border-radius: calc(var(--radius-card) / 2);
+  background: var(--card-frame-bg);
+}
+
+.tprev__cover img,
+.tprev__cover:empty::before {
+  content: "";
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  border-radius: calc(var(--radius-card) / 2.5);
+  clip-path: var(--card-clip);
+  background: var(--surface-hover);
+}
+
+/* The buttons ride along when a continue-watching card lifts on hover. */
+.ccard:hover .ccard__actions {
+  transform: translateY(-5px);
+}
+
+.ccard__actions {
+  transition:
+    opacity 0.2s,
+    transform 0.35s var(--ease);
+}
+
+/* Settings: shortcuts and about */
+
+.shortcuts + .shortcuts {
+  margin-top: 26px;
+}
+
+.shortcuts__group {
+  margin: 0 0 8px;
+  font-family: var(--font-label);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: var(--label-tracking);
+  text-transform: var(--label-transform);
+  color: var(--muted);
+}
+
+.shortcuts__row {
+  display: grid;
+  grid-template-columns: 230px 1fr;
+  align-items: center;
+  gap: 16px;
+  padding: 8px 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
+  font-size: 14px;
+}
+
+.shortcuts__keys {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.shortcuts__or {
+  margin: 0 6px 0 2px;
+  color: var(--muted);
+}
+
+.shortcuts kbd {
+  display: inline-block;
+  min-width: 14px;
+  padding: 3px 8px;
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  border-radius: calc(var(--radius) / 2 + 2px);
+  background: var(--surface);
+  font: 650 12.5px var(--font-body);
+  text-align: center;
+}
+
+.shortcuts__what {
+  color: color-mix(in srgb, var(--text) 85%, transparent);
+}
+
+.about__version {
+  margin-left: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.about p {
+  margin: 0 0 14px;
+  max-width: 62ch;
+  font-size: 14px;
+  line-height: 1.6;
+  color: color-mix(in srgb, var(--text) 85%, transparent);
+}

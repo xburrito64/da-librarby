@@ -1,0 +1,307 @@
+/* Navigation: the town sign hanging from two ropes */
+
+/* ---------- Navigation: the town sign ---------- */
+
+:root[data-theme="snowdin"] .app--scrolled .nav {
+  background: rgba(8, 8, 18, 0.95);
+  box-shadow: 0 3px 0 rgba(255, 255, 255, 0.14);
+}
+
+:root[data-theme="snowdin"] .nav {
+  gap: 40px;
+}
+
+:root[data-theme="snowdin"] .nav::before {
+  background: linear-gradient(rgba(8, 8, 18, 0.92), rgba(8, 8, 18, 0));
+}
+
+:root[data-theme="snowdin"] .nav__brand {
+  position: relative;
+  /* Hangs a little lower than the menu, with room above for its ropes (and a napping dog). */
+  margin-top: 20px;
+  padding: 7px 16px 6px;
+  border: 3px solid var(--sd-wood-dark);
+  background:
+    repeating-linear-gradient(0deg, transparent 0 9px, rgba(0, 0, 0, 0.18) 9px 11px),
+    var(--sd-wood);
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.35);
+  color: var(--sd-cream);
+  font-size: 22px;
+  letter-spacing: 0.08em;
+  text-shadow: 2px 2px 0 #2a170c;
+}
+
+/* Snow on top of the sign. */
+:root[data-theme="snowdin"] .nav__brand::before {
+  content: "";
+  position: absolute;
+  left: -3px;
+  right: -3px;
+  top: -12px;
+  height: 16px;
+  background: var(--sd-cap) 0 0 / 80px 16px repeat-x;
+  image-rendering: pixelated;
+}
+
+/* ---------- The town sign: hangs from two ropes, sways, swings (sign.tsx) ---------- */
+
+:root[data-theme="snowdin"] .nav__brand {
+  z-index: 1;
+  isolation: isolate;
+  /* It hangs from the beam along the top (--sd-pivot, set by lights.tsx). */
+  transform-origin: 50% var(--sd-pivot, -46px);
+}
+
+/* Its two ropes (behind the board): twisted strands in pixel art, going up behind the beam, where
+   lights.tsx draws them wrapped around it. They reach well past the beam so a swing never shows
+   their ends. */
+:root[data-theme="snowdin"] .nav__brand::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: 18px;
+  right: 18px;
+  top: calc(var(--sd-pivot, -60px) - 40px);
+  height: calc(44px - var(--sd-pivot, -60px));
+  --rope: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='6' viewBox='0 0 2 3' shape-rendering='crispEdges'%3E%3Cpath fill='%237d5f34' d='M0 0h1v1H0zM1 2h1v1H1z'/%3E%3Cpath fill='%23f0d9a4' d='M1 0h1v1H1zM0 1h1v1H0z'/%3E%3Cpath fill='%23c4a067' d='M1 1h1v1H1zM0 2h1v1H0z'/%3E%3C/svg%3E");
+  background:
+    var(--rope) left top / 4px 6px repeat-y,
+    var(--rope) right top / 4px 6px repeat-y;
+}
+
+/* The snow on top, drawn to fit the board by sign.tsx (--sd-sign-cap): lumps get knocked out of
+   it when it swings, and it builds up again here and there. */
+:root[data-theme="snowdin"] .nav__brand::before {
+  background: var(--sd-sign-cap, var(--sd-cap)) 0 0 / 100% 100% no-repeat;
+}
+
+:root[data-theme="snowdin"] .nav__brand:hover {
+  color: #fff;
+}
+
+:root[data-theme="snowdin"] .nav__decor {
+  display: block;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* The dog asleep on top of the sign, in its snow. */
+:root[data-theme="snowdin"] .sd-sign__dog {
+  position: absolute;
+  z-index: 1;
+  right: 14px;
+  bottom: calc(100% + 3px);
+  width: 54px;
+  height: 21px;
+  background: var(--sd-dog-asleep) center / contain no-repeat;
+  image-rendering: pixelated;
+  animation: sd-dog-breathe 3s ease-in-out infinite;
+  transform-origin: 50% 100%;
+}
+
+@keyframes sd-dog-breathe {
+  50% {
+    transform: scaleY(1.08);
+  }
+}
+
+/* Its "z"s drift up and away. */
+:root[data-theme="snowdin"] .sd-sign__z i {
+  position: absolute;
+  left: 48px;
+  bottom: 10px;
+  color: #fff;
+  font: 600 12px var(--font-body);
+  font-style: normal;
+  opacity: 0;
+  animation: sd-dog-z 3.6s linear infinite;
+}
+
+:root[data-theme="snowdin"] .sd-sign__z i:nth-child(2) {
+  animation-delay: 1.2s;
+}
+
+:root[data-theme="snowdin"] .sd-sign__z i:nth-child(3) {
+  font-size: 14px;
+  animation-delay: 2.4s;
+}
+
+@keyframes sd-dog-z {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0);
+  }
+  15% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(18px, -10px);
+  }
+}
+
+/* Woken up: opens its eye, stretches, hops off and trots away to the left (1.7 s). */
+:root[data-theme="snowdin"] .sd-sign__dog.is-leaving {
+  background-image: var(--sd-dog-awake);
+  animation: sd-dog-leave 1.7s ease-in both;
+}
+
+@keyframes sd-dog-leave {
+  0% {
+    transform: none;
+  }
+  18% {
+    transform: scale(1.18, 0.86);
+  }
+  30% {
+    transform: none;
+  }
+  42% {
+    transform: translate(-10px, -10px);
+  }
+  54% {
+    transform: translate(-40px, 6px);
+  }
+  64% {
+    transform: translate(-70px, 0);
+  }
+  74% {
+    transform: translate(-100px, 6px);
+  }
+  84% {
+    transform: translate(-130px, 0);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-190px, 6px);
+    opacity: 0;
+  }
+}
+
+/* Clumps of snow knocked off the sign: thrown sideways (the outer part, steadily) while falling
+   (the inner part: a little toss up, then down faster and faster), like real throws. */
+.sd-clumps {
+  position: fixed;
+  z-index: 60;
+  inset: 0;
+  pointer-events: none;
+}
+
+.sd-clump {
+  position: absolute;
+  animation: sd-clump-across var(--ms) linear both;
+}
+
+.sd-clump i {
+  display: block;
+  width: var(--size);
+  height: var(--size);
+  background: #eef4ff;
+  box-shadow: inset 0 -3px 0 #c9d9f0;
+  animation: sd-clump-fall var(--ms) both;
+}
+
+@keyframes sd-clump-across {
+  to {
+    transform: translateX(var(--dx));
+  }
+}
+
+@keyframes sd-clump-fall {
+  0% {
+    transform: translateY(0);
+    opacity: 1;
+    animation-timing-function: cubic-bezier(0.2, 0.6, 0.4, 1);
+  }
+  18% {
+    transform: translateY(-10px);
+    animation-timing-function: cubic-bezier(0.5, 0, 1, 1);
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(var(--fall));
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme="snowdin"] .sd-sign__dog,
+  :root[data-theme="snowdin"] .sd-sign__z i {
+    animation: none;
+  }
+}
+
+:root[data-theme="snowdin"] .nav__logo {
+  display: none;
+}
+
+:root[data-theme="snowdin"] .nav__tabs {
+  gap: 22px;
+}
+
+:root[data-theme="snowdin"] .nav__tab {
+  padding: 8px 4px 8px 26px;
+  color: var(--text);
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  transition: none;
+}
+
+:root[data-theme="snowdin"] .nav__tab::before {
+  left: 0;
+}
+
+:root[data-theme="snowdin"] :is(.nav__tab:hover, .nav__tab.is-active) {
+  background: none;
+  color: var(--accent);
+}
+
+:root[data-theme="snowdin"] .nav__search {
+  width: 220px;
+  height: 42px;
+  border: 3px solid rgba(255, 255, 255, 0.9);
+  background: rgba(6, 6, 12, 0.8);
+  color: var(--sd-dim);
+  transition: width 0.25s var(--ease);
+}
+
+:root[data-theme="snowdin"] .nav__search:is(:focus-within, .has-text) {
+  width: 300px;
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+:root[data-theme="snowdin"] .nav__search input {
+  font-size: 17px;
+}
+
+:root[data-theme="snowdin"] .nav__search input::placeholder {
+  color: var(--sd-dim);
+}
+
+:root[data-theme="snowdin"] .nav__status {
+  font-size: 15px;
+}
+
+:root[data-theme="snowdin"] .nav__pulse {
+  width: 14px;
+  height: 12px;
+  border-radius: 0;
+  background: var(--sd-heart) center / contain no-repeat;
+  image-rendering: pixelated;
+  animation: sd-hop 0.8s steps(2) infinite;
+}
+
+@keyframes sd-hop {
+  50% {
+    transform: translateY(-4px);
+  }
+}

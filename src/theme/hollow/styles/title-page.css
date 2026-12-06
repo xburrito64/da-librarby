@@ -1,0 +1,333 @@
+/* Show pages: the artwork above a graveyard */
+
+/* ---------- Show pages: the artwork above a graveyard ---------- */
+
+:root[data-theme="hollow"] .tp {
+  --tp-art-h: 560px;
+}
+
+:root[data-theme="hollow"] .tp__backdrop {
+  height: var(--tp-art-h);
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+:root[data-theme="hollow"] .tp__backdrop img {
+  opacity: 0.5;
+}
+
+:root[data-theme="hollow"] .tp__backdrop::after {
+  background:
+    linear-gradient(to top, var(--bg) 0%, transparent 45%),
+    linear-gradient(to right, color-mix(in srgb, var(--bg) 85%, transparent), transparent 70%),
+    linear-gradient(rgba(61, 31, 92, 0.3), transparent 50%);
+}
+
+:root[data-theme="hollow"] .tp__decor--bottom.he-scene {
+  z-index: 0;
+  top: calc(var(--tp-art-h) - var(--he-scene-h) + 60px);
+  bottom: auto;
+}
+
+/* On show pages the graveyard lies just below the title, text and buttons (however tall they are), so
+   its stones stand clear of them; the seasons come after it. */
+:root[data-theme="hollow"] .tp__head {
+  anchor-name: --he-tp-head;
+}
+
+:root[data-theme="hollow"] .tp:not(.tp--movie) .tp__decor--bottom.he-scene {
+  top: max(calc(var(--tp-art-h) - var(--he-scene-h) + 60px), calc(anchor(--he-tp-head bottom) - var(--he-scene-h) + 70px));
+}
+
+:root[data-theme="hollow"] .tp:not(.tp--movie) .tp__head {
+  margin-bottom: 70px;
+}
+
+:root[data-theme="hollow"] .tp--movie {
+  --tp-art-h: 100vh;
+}
+
+/* On movie pages the graveyard ends a little above the bottom of the first screen, clear of "About". */
+:root[data-theme="hollow"] .tp--movie .tp__decor--bottom.he-scene {
+  top: calc(100vh - var(--he-scene-h) - 40px);
+}
+
+:root[data-theme="hollow"] .tp--movie .tp__backdrop {
+  -webkit-mask-image: linear-gradient(to bottom, #000 70%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 70%, transparent 100%);
+}
+
+:root[data-theme="hollow"] .tp__cover {
+  overflow: visible;
+  box-shadow:
+    0 0 0 2px rgba(255, 117, 24, 0.5),
+    0 20px 50px rgba(0, 0, 0, 0.6);
+}
+
+:root[data-theme="hollow"] .tp__cover img {
+  border-radius: var(--radius-card);
+}
+
+:root[data-theme="hollow"] .tp__desc-box {
+  margin-top: 18px;
+}
+
+:root[data-theme="hollow"] .tp__desc-box .tp__desc {
+  margin-top: 0;
+}
+
+:root[data-theme="hollow"] .tp__desc {
+  color: #e2d6c4;
+  font-family: var(--he-tablet-font, var(--font-body));
+  font-size: 15.5px;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6);
+}
+
+/* Season tabs: the spooky font, a glowing drip under the one you're on. */
+:root[data-theme="hollow"] .seasons {
+  gap: 2px 20px;
+  margin-bottom: 22px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+:root[data-theme="hollow"] .seasons__tab {
+  position: relative;
+  padding: 8px 4px 12px;
+  background: none;
+  color: var(--muted);
+  font: 400 19px var(--font-display);
+  letter-spacing: 0.03em;
+}
+
+:root[data-theme="hollow"] .seasons__tab:hover {
+  color: var(--he-bone);
+}
+
+:root[data-theme="hollow"] .seasons__tab.is-active {
+  background: none;
+  color: var(--he-pumpkin);
+}
+
+:root[data-theme="hollow"] .seasons__tab {
+  --he-goo-in: -2px;
+  --he-goo-top: calc(100% - 4px);
+}
+
+:root[data-theme="hollow"] .tp__seasonbar {
+  position: relative;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 22px;
+  margin-bottom: 18px;
+  padding: 14px 22px;
+}
+
+:root[data-theme="hollow"] .tp__seasonsum {
+  display: grid;
+  gap: 4px;
+}
+
+:root[data-theme="hollow"] .tp__seasonname {
+  font-family: var(--font-display);
+  font-size: 28px;
+  line-height: 1;
+  color: var(--he-bone);
+  text-shadow: 0 0 16px rgba(255, 140, 40, 0.35);
+}
+
+:root[data-theme="hollow"] .tp__seasonfacts {
+  font-family: var(--he-tablet-font, var(--font-body));
+  font-size: 15px;
+  color: #d8cbe8;
+}
+
+/* (The ember line of how much is watched.) */
+:root[data-theme="hollow"] .tp__seasonprogress {
+  position: relative;
+  inset: auto;
+  width: min(300px, 60vw);
+  margin-top: 4px;
+  border-radius: 9px;
+}
+
+:root[data-theme="hollow"] .tp__seasonnote {
+  flex-basis: 100%;
+  order: 3;
+  font-size: 12.5px;
+  color: #a99cc4;
+}
+
+:root[data-theme="hollow"] .tp__seasonactions {
+  align-items: center;
+  gap: 10px;
+}
+
+:root[data-theme="hollow"] .tp__seasonplay {
+  display: inline-flex;
+}
+
+/* "Mark season as watched": a button like the others, without an icon. */
+:root[data-theme="hollow"] .tp__markall .icon {
+  display: none;
+}
+
+:root[data-theme="hollow"] .tp__markall {
+  display: inline-flex;
+  align-items: center;
+  height: var(--btn-h, 40px);
+  padding: 0 18px;
+  border-radius: 999px;
+  background: rgba(107, 63, 160, 0.26);
+  color: #efe6ff;
+  box-shadow:
+    inset 0 0 0 1.5px rgba(201, 182, 238, 0.42),
+    0 0 18px rgba(107, 63, 160, 0.22);
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+:root[data-theme="hollow"] .tp__markall:hover {
+  background: rgba(107, 63, 160, 0.4);
+  box-shadow:
+    inset 0 0 0 1.5px rgba(214, 198, 246, 0.7),
+    0 0 22px rgba(107, 63, 160, 0.4);
+  color: #fff;
+}
+
+/* The episodes: a big number like a chapter's in an old book, the name in the title font, a line of
+   facts (its code, length, how far you are), two lines of its story in the tablet font. */
+:root[data-theme="hollow"] .ep {
+  grid-template-columns: 44px 200px minmax(0, 1fr) auto;
+  gap: 16px;
+  padding: 16px 14px;
+  border-radius: 0;
+  box-shadow: inset 0 -1px 0 rgba(201, 182, 238, 0.08);
+}
+
+:root[data-theme="hollow"] .ep:hover {
+  background: rgba(107, 63, 160, 0.16);
+}
+
+:root[data-theme="hollow"] .ep__num {
+  display: block;
+  padding-top: 4px;
+  font-family: var(--font-display);
+  font-size: 40px;
+  line-height: 1;
+  text-align: right;
+  color: rgba(243, 234, 216, 0.55);
+}
+
+:root[data-theme="hollow"] .ep__still {
+  border-radius: 10px;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+}
+
+:root[data-theme="hollow"] .ep__code {
+  display: none;
+}
+
+:root[data-theme="hollow"] .ep__name {
+  font-family: var(--font-display);
+  font-size: 21px;
+  font-weight: 400;
+  line-height: 1.15;
+  color: var(--he-bone);
+}
+
+:root[data-theme="hollow"] .ep__meta {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 4px 0 6px;
+  font: 700 12px var(--font-label);
+  letter-spacing: 0.06em;
+  color: #c9b6ee;
+}
+
+:root[data-theme="hollow"] .ep__meta > * + *::before {
+  content: "·";
+  margin: 0 6px;
+  color: var(--he-pumpkin);
+}
+
+:root[data-theme="hollow"] .ep__state {
+  color: var(--he-ember);
+}
+
+:root[data-theme="hollow"] .ep__desc {
+  -webkit-line-clamp: 2;
+  font-family: var(--he-tablet-font, var(--font-body));
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: rgba(226, 214, 196, 0.78);
+}
+
+/* Watched: faded, with a wax seal on its picture. */
+:root[data-theme="hollow"] .ep.is-watched .ep__still img.is-loaded {
+  opacity: 0.5;
+  filter: saturate(0.6);
+}
+
+:root[data-theme="hollow"] .ep.is-watched :is(.ep__name, .ep__num) {
+  color: rgba(243, 234, 216, 0.45);
+}
+
+:root[data-theme="hollow"] .ep .watched-badge {
+  top: auto;
+  bottom: 6px;
+  right: 6px;
+  width: 30px;
+  height: 30px;
+  border-radius: 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3E%3Cpath d='M15 2l3 2.4 3.8-.6 1.4 3.6 3.6 1.4-.6 3.8L28.6 15l-2.4 3 .6 3.8-3.6 1.4-1.4 3.6-3.8-.6L15 28.6l-3-2.4-3.8.6-1.4-3.6-3.6-1.4.6-3.8L1.4 15l2.4-3-.6-3.8 3.6-1.4 1.4-3.6 3.8.6z' fill='%23c9530f' stroke='%237a2e06' stroke-width='.8'/%3E%3Ccircle cx='15' cy='15' r='8.4' fill='none' stroke='%23ffb35c' stroke-width='.9' opacity='.7'/%3E%3Cpath d='M10.8 15.4l2.9 2.8 5.6-6' stroke='%23ffe2b8' stroke-width='2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+  box-shadow: none;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.6));
+}
+
+:root[data-theme="hollow"] .ep .watched-badge .icon {
+  display: none;
+}
+
+/* The one to watch next: on a stone tablet (carved like the others, see above), a candle lit beside
+   "Up next", its number and picture glowing. */
+:root[data-theme="hollow"] .ep.is-next,
+:root[data-theme="hollow"] .ep.is-next:hover {
+  padding: 16px 14px;
+  background: none;
+}
+
+:root[data-theme="hollow"] .ep.is-next .ep__num {
+  color: var(--he-pumpkin);
+  text-shadow: 0 0 14px rgba(255, 117, 24, 0.55);
+}
+
+:root[data-theme="hollow"] .ep.is-next .ep__still {
+  box-shadow:
+    0 0 0 2px rgba(255, 140, 40, 0.6),
+    0 0 20px rgba(255, 117, 24, 0.35);
+}
+
+:root[data-theme="hollow"] .ep__upnext {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  margin-bottom: 4px;
+  color: var(--he-ember);
+  font: 800 11px var(--font-label);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+:root[data-theme="hollow"] .ep__upnext::before {
+  content: "";
+  width: 14px;
+  height: 26px;
+  margin-bottom: -2px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-8 -28 16 30'%3E%3Cdefs%3E%3CradialGradient id='w'%3E%3Cstop offset='0' stop-color='%23ffb347' stop-opacity='.6'/%3E%3Cstop offset='1' stop-color='%23ff7518' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='0' cy='-18' r='9' fill='url(%23w)'/%3E%3Cpath d='M0 -25C2.4 -21 3.4 -18 0 -15C-3.4 -18 -2.4 -21 0 -25Z' fill='%23ffd36b'/%3E%3Crect x='-3.5' y='-12' width='7' height='12' rx='1' fill='%23efe3c6'/%3E%3Cpath d='M0 -12v-3' stroke='%232a1b2a'/%3E%3Cellipse cx='0' cy='0' rx='6' ry='1.6' fill='%23e6d9b9'/%3E%3C/svg%3E") center bottom / contain no-repeat;
+}
+
+:root[data-theme="hollow"] .extra:hover {
+  background: rgba(107, 63, 160, 0.16);
+}

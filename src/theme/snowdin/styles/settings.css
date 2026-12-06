@@ -1,0 +1,290 @@
+/* Fix match, and Settings as the game's menu screens */
+
+/* ---------- Fix match ---------- */
+
+:root[data-theme="snowdin"] .picker__heading {
+  font-size: 24px;
+  text-transform: none;
+}
+
+:root[data-theme="snowdin"] .picker__hint {
+  font-size: 15px;
+}
+
+:root[data-theme="snowdin"] .picker__result {
+  position: relative;
+  border: 3px solid transparent;
+}
+
+:root[data-theme="snowdin"] .picker__result:hover {
+  border-color: rgba(255, 255, 255, 0.6);
+  background: none;
+}
+
+:root[data-theme="snowdin"] .picker__result.is-picked {
+  border-color: var(--accent);
+  background: none;
+}
+
+:root[data-theme="snowdin"] .picker__cover {
+  border: 2px solid var(--line);
+}
+
+:root[data-theme="snowdin"] .picker__name {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+:root[data-theme="snowdin"] :is(.picker__alt, .picker__meta) {
+  font-size: 14px;
+}
+
+:root[data-theme="snowdin"] .picker__actions {
+  border-top: 3px solid rgba(255, 255, 255, 0.2);
+}
+
+/* ---------- Settings: the game's menu screens ---------- */
+
+:root[data-theme="snowdin"] .settings__heading {
+  margin: 0 8px 22px;
+  font-size: 26px;
+  letter-spacing: 0.08em;
+}
+
+:root[data-theme="snowdin"] .settings__main {
+  padding: 32px 40px 40px;
+}
+
+:root[data-theme="snowdin"] .settings__close {
+  top: 20px;
+  right: 20px;
+}
+
+:root[data-theme="snowdin"] .settings__title {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+:root[data-theme="snowdin"] .settings__text {
+  margin-bottom: 24px;
+  color: var(--muted);
+  font-size: 16px;
+}
+
+/* Theme cards */
+:root[data-theme="snowdin"] .theme-card {
+  position: relative;
+  padding: 10px;
+  border: 3px solid rgba(255, 255, 255, 0.35);
+  background: none;
+  transition: none;
+}
+
+:root[data-theme="snowdin"] .theme-card:hover {
+  border-color: var(--line);
+  transform: none;
+}
+
+:root[data-theme="snowdin"] .theme-card.is-active {
+  border-color: var(--accent);
+}
+
+:root[data-theme="snowdin"] .theme-card__preview {
+  border: 2px solid rgba(255, 255, 255, 0.2);
+}
+
+:root[data-theme="snowdin"] .theme-card__name {
+  font-size: 19px;
+  font-weight: 600;
+}
+
+:root[data-theme="snowdin"] .theme-card.is-active .theme-card__name {
+  color: var(--accent);
+}
+
+:root[data-theme="snowdin"] .theme-card__desc {
+  font-size: 14.5px;
+}
+
+/* Switches: ON / OFF, with the heart beside the chosen one. */
+:root[data-theme="snowdin"] .toggle-row {
+  padding: 14px 18px;
+  border: 3px solid rgba(255, 255, 255, 0.3);
+  background: none;
+}
+
+:root[data-theme="snowdin"] button.toggle-row:hover {
+  border-color: var(--line);
+}
+
+:root[data-theme="snowdin"] .toggle-row--info {
+  border-style: dashed;
+}
+
+:root[data-theme="snowdin"] .toggle-row__label {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+:root[data-theme="snowdin"] .toggle-row__hint {
+  font-size: 15px;
+}
+
+:root[data-theme="snowdin"] .toggle {
+  width: 132px;
+  height: 24px;
+  border-radius: 0;
+  background: var(--sd-heart) 0 50% / 18px 16px no-repeat;
+  box-shadow: none;
+  image-rendering: pixelated;
+  transition: none;
+}
+
+:root[data-theme="snowdin"] .toggle:not(.is-on) {
+  background-position: 62px 50%;
+}
+
+:root[data-theme="snowdin"] .toggle::before,
+:root[data-theme="snowdin"] .toggle::after {
+  position: absolute;
+  top: 0;
+  width: auto;
+  height: auto;
+  border-radius: 0;
+  background: none;
+  color: var(--sd-dim);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 24px;
+  transform: none;
+  transition: none;
+}
+
+:root[data-theme="snowdin"] .toggle::before {
+  content: "ON";
+  left: 26px;
+}
+
+:root[data-theme="snowdin"] .toggle::after {
+  content: "OFF";
+  left: 88px;
+}
+
+:root[data-theme="snowdin"] .toggle.is-on::before,
+:root[data-theme="snowdin"] .toggle:not(.is-on)::after {
+  color: var(--accent);
+}
+
+:root[data-theme="snowdin"] .choice-row__choices {
+  gap: 34px;
+  padding: 0 0 0 26px;
+  background: none;
+}
+
+:root[data-theme="snowdin"] .choice {
+  position: relative;
+  padding: 2px 0;
+  background: none;
+  color: var(--sd-dim);
+  font-size: 18px;
+  font-weight: 600;
+}
+
+:root[data-theme="snowdin"] .choice:hover {
+  color: var(--text);
+}
+
+:root[data-theme="snowdin"] .choice.is-on {
+  background: none;
+  color: var(--accent);
+}
+
+:root[data-theme="snowdin"] .choice:not(.is-on):hover::before {
+  opacity: 0;
+}
+
+/* Colour swatches are little hearts; the chosen one gets a white outline. */
+:root[data-theme="snowdin"] .swatches {
+  gap: 10px;
+}
+
+:root[data-theme="snowdin"] .swatch,
+:root[data-theme="snowdin"] .swatch.is-on {
+  width: 30px;
+  height: 27px;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+:root[data-theme="snowdin"] .swatch__color {
+  width: 21px;
+  height: 18px;
+  border-radius: 0;
+  box-shadow: none;
+  -webkit-mask: var(--sd-heart) center / contain no-repeat;
+  mask: var(--sd-heart) center / contain no-repeat;
+  transition: none;
+}
+
+:root[data-theme="snowdin"] .swatch:hover .swatch__color {
+  transform: none;
+}
+
+:root[data-theme="snowdin"] .swatch:not(.is-on):hover {
+  filter: brightness(1.25);
+}
+
+:root[data-theme="snowdin"] .swatch.is-on {
+  filter: drop-shadow(3px 0 0 #fff) drop-shadow(-3px 0 0 #fff) drop-shadow(0 3px 0 #fff) drop-shadow(0 -3px 0 #fff);
+}
+
+/* Library folders, online info */
+:root[data-theme="snowdin"] .folder {
+  padding: 12px 16px;
+  border: 3px solid rgba(255, 255, 255, 0.3);
+  background: none;
+}
+
+:root[data-theme="snowdin"] .folder__path {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+:root[data-theme="snowdin"] .folder__info {
+  color: var(--muted);
+  font-size: 15px;
+}
+
+:root[data-theme="snowdin"] .field-row__label {
+  font-size: 16px;
+}
+
+/* Shortcuts */
+:root[data-theme="snowdin"] .shortcuts__group {
+  color: var(--sd-amber);
+  font-size: 15px;
+}
+
+:root[data-theme="snowdin"] .shortcuts__row {
+  border-bottom: 2px solid rgba(255, 255, 255, 0.1);
+  font-size: 16px;
+}
+
+:root[data-theme="snowdin"] .shortcuts kbd {
+  padding: 2px 8px;
+  border: 2px solid rgba(255, 255, 255, 0.75);
+  border-radius: 0;
+  background: var(--sd-box);
+  font: 600 15px var(--font-body);
+}
+
+:root[data-theme="snowdin"] .about p {
+  font-size: 16px;
+}
+
+:root[data-theme="snowdin"] .about__version {
+  color: var(--sd-amber);
+  font-size: 16px;
+}
