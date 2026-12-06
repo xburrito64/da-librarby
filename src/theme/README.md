@@ -3,9 +3,11 @@
 The whole look of Da Librarby comes from this folder. Each theme can be chosen in **Settings → Appearance**,
 applies instantly, and is remembered in the library database.
 
-- `base.css`: the shared layout. Everything visual in it reads a CSS variable (colours, fonts, corner
-  shapes, card frames, navigation size and position, spotlight size).
-- `velvet.css`, `paper.css`, `neon.css`, `mochi.css`: the themes. `snowdin/` and `hollow/` (Hollow's Eve) are
+- `base.css`: the shared layout, as a list of its parts in `base/` (one per screen or feature, the
+  variables and their defaults in `base/variables.css`). Everything visual in it reads a CSS variable
+  (colours, fonts, corner shapes, card frames, navigation size and position, spotlight size). The
+  order of the list matters: later rules win ties.
+- `velvet.css`, `paper.css`, `neon.css`, `mochi.css`: the themes. `snowdin/` and `hollow/` (Hollow's Eve) are themes with their own folder (their stylesheet is split into parts in `styles/`, listed in order by `snowdin.css` / `hollow.css`) and
   themes with extras (see below).
 - `theme.ts`: applies and saves the current theme. It also switches to Hollow's Eve by itself in October (Settings → Appearance can turn that off); the
   theme you chose stays saved and is back in November, or as soon as you pick a theme yourself.

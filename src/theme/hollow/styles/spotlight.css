@@ -1,0 +1,122 @@
+/* The spotlight over the pumpkin patch */
+
+/* ---------- Spotlight: over the pumpkin patch ---------- */
+
+/* The artwork darkens behind the words, so they read on it without a box round them. */
+:root[data-theme="hollow"] .hero__shade {
+  background:
+    linear-gradient(to top, var(--bg) 0%, color-mix(in srgb, var(--bg) 55%, transparent) 26%, transparent 55%),
+    radial-gradient(ellipse 60% 75% at 14% 70%, rgba(11, 7, 16, 0.9) 0%, rgba(11, 7, 16, 0.72) 45%, transparent 80%),
+    linear-gradient(to right, rgba(11, 7, 16, 0.75) 0%, rgba(11, 7, 16, 0.35) 40%, transparent 70%),
+    linear-gradient(rgba(61, 31, 92, 0.25), transparent 40%);
+}
+
+:root[data-theme="hollow"] .hero__content {
+  bottom: 132px;
+  max-width: 620px;
+}
+
+:root[data-theme="hollow"] .hero__title {
+  /* At most three lines (a long title gets smaller to fit, titlefit.ts). The box reaches well past
+     the letters (and the margins take that back), so their glow isn't cut off at its edges. */
+  margin: -26px -40px -12px;
+  padding: 34px 40px 26px;
+  font-size: clamp(36px, 3.7vw, 60px);
+  line-height: 1;
+  letter-spacing: 0.02em;
+  text-shadow:
+    0 2px 0 rgba(0, 0, 0, 0.55),
+    0 0 18px rgba(255, 140, 40, 0.45),
+    0 0 46px rgba(255, 117, 24, 0.3);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* The stone tablets (the home banner's description, a show's description and About, a season's header,
+   the episode up next): each carved on its own by tablets.ts, which hands over its outline, the stone
+   and what sits on it (a web, moss, ivy, a candle stub, ...) as --he-stone-clip, --he-stone-tint,
+   --he-stone and --he-tablet-bits. The stone is drawn under the tablet, the things on it over it, and
+   reach up to 28px past its edges. Their font is a setting of its own (fonts.ts). */
+:root[data-theme="hollow"] :is(.hero__desc-box, .tp__desc-box, .mabout__group, .tp__seasonbar, .stats__tile, .stats__panel),
+:root[data-theme="hollow"] .ep.is-next {
+  position: relative;
+  isolation: isolate;
+  padding: 15px 20px 17px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+:root[data-theme="hollow"] :is(.hero__desc-box, .tp__desc-box, .mabout__group, .tp__seasonbar, .stats__tile, .stats__panel)::before,
+:root[data-theme="hollow"] .ep.is-next::before,
+:root[data-theme="hollow"] :is(.hero__desc-box, .tp__desc-box, .mabout__group, .tp__seasonbar, .stats__tile, .stats__panel)::after,
+:root[data-theme="hollow"] .ep.is-next::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+}
+
+:root[data-theme="hollow"] :is(.hero__desc-box, .tp__desc-box, .mabout__group, .tp__seasonbar, .stats__tile, .stats__panel)::before,
+:root[data-theme="hollow"] .ep.is-next::before {
+  inset: 0;
+  z-index: -1;
+  clip-path: var(--he-stone-clip, polygon(0 6px, 8px 0, 38% 0, 40% 3px, 43% 0, calc(100% - 4px) 0, 100% 5px, 100% calc(100% - 9px), calc(100% - 7px) 100%, 64% 100%, 61% calc(100% - 3px), 58% 100%, 6px 100%, 0 calc(100% - 5px)));
+  background:
+    var(--he-stone, none) 0 0 / 100% 100% no-repeat,
+    var(--he-stone-tint, linear-gradient(170deg, #34293f 0%, #261d31 55%, #1d1626 100%));
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.06),
+    inset 0 -10px 24px rgba(0, 0, 0, 0.35);
+}
+
+:root[data-theme="hollow"] :is(.hero__desc-box, .tp__desc-box, .mabout__group, .tp__seasonbar, .stats__tile, .stats__panel)::after,
+:root[data-theme="hollow"] .ep.is-next::after {
+  inset: -28px;
+  z-index: 1;
+  background: var(--he-tablet-bits, none) 0 0 / 100% 100% no-repeat;
+}
+
+:root[data-theme="hollow"] .hero__desc-box:has(.hero__desc:empty) {
+  display: none;
+}
+
+:root[data-theme="hollow"] .hero__desc {
+  min-height: 0;
+  color: #e2d6c4;
+  font-family: var(--he-tablet-font, var(--font-body));
+  font-size: 16.5px;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6);
+}
+
+/* A show's About, on tablets: roomier. */
+:root[data-theme="hollow"] .mabout__group {
+  padding: 22px 24px 22px;
+}
+
+:root[data-theme="hollow"] .mabout__heading {
+  color: var(--he-pumpkin);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6);
+}
+
+:root[data-theme="hollow"] .mabout__rows {
+  font-family: var(--he-tablet-font, var(--font-body));
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.5);
+}
+
+:root[data-theme="hollow"] .hero__dots {
+  top: calc(var(--nav-h) + 40px);
+  bottom: auto;
+}
+
+:root[data-theme="hollow"] .hero__dots button,
+:root[data-theme="hollow"] .hero__dots button.is-active {
+  width: 10px;
+  height: 10px;
+}
+
+:root[data-theme="hollow"] .hero__dots button.is-active {
+  box-shadow: 0 0 10px var(--he-pumpkin);
+}

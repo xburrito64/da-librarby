@@ -1,0 +1,164 @@
+[data-theme="snowdin"] {
+  --bg: #0c0d1b;
+  --bg-elev: #06060c;
+  --surface: rgba(255, 255, 255, 0.06);
+  --surface-hover: rgba(255, 255, 255, 0.12);
+  --line: #ffffff;
+  --text: #fbf6ec;
+  --muted: #aeaac6;
+  --accent: #fff200;
+  --on-accent: #1a1500;
+  --btn-primary-bg: transparent;
+  --btn-primary-text: #ffbe5c;
+  --danger: #ff5050;
+  --scrim: rgba(4, 4, 12, 0.8);
+
+  --sd-box: #06060c;
+  --sd-amber: #ffbe5c;
+  --sd-orange: #ff8d2b;
+  --sd-soul: #ff2b2b;
+  --sd-dim: #6e6b8c;
+  --sd-hp: #b01717;
+  --sd-wood: #7a5236;
+  --sd-wood-dark: #4a2e1c;
+  --sd-cream: #fff3d8;
+
+  --font-body: "Pixelify Sans Variable", ui-monospace, monospace;
+  --font-display: var(--font-body);
+  --font-label: var(--font-body);
+  --display-weight: 700;
+  --display-transform: uppercase;
+  --display-tracking: 0.04em;
+  --label-tracking: 0.12em;
+
+  --radius: 0px;
+  --radius-card: 0px;
+  --radius-panel: 0px;
+  --btn-radius: 0px;
+  --app-decor:
+    radial-gradient(1100px 700px at 85% -10%, rgba(255, 170, 80, 0.1), transparent 60%),
+    radial-gradient(900px 600px at 0% 40%, rgba(138, 111, 201, 0.1), transparent 60%);
+}
+
+/* Your own font, if you added one (see ownFiles.ts); pixel fonts have one weight, so no fake bold. */
+:root.own-font[data-theme="snowdin"] {
+  --font-body: "Theme Own Font", "Pixelify Sans Variable", ui-monospace, monospace;
+  font-synthesis: none;
+}
+
+:root[data-theme="snowdin"] {
+  /* The town and forest scenes (scenes.ts: 94 art pixels tall, ground 31 from the bottom, x3). */
+  --sd-scene-h: 282px;
+  --sd-ground: 93px;
+  /* Room at the top for the eaves and the string of lights (lights.tsx). */
+  --nav-h: 100px;
+  --gutter: 56px;
+  --hero-h: 84vh;
+  --rows-overlap: 0px;
+  --row-card-w: 172px;
+  --card-w: 172px;
+  --wide-card-w: 420px;
+  --card-gap: 26px;
+}
+
+:root[data-theme="snowdin"] .app {
+  font-size: 16px;
+  font-weight: 500;
+}
+
+:root[data-theme="snowdin"] .app :focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* Scrollbars: a dashed white line, and an orange battle button riding on it that turns yellow
+   with the heart in it when you point at it, as when it's picked in the game. */
+[data-theme="snowdin"] ::-webkit-scrollbar {
+  width: 24px;
+  height: 24px;
+}
+
+[data-theme="snowdin"] ::-webkit-scrollbar-track:vertical {
+  background: repeating-linear-gradient(rgba(255, 255, 255, 0.55) 0 6px, transparent 6px 12px) center / 2px 100% no-repeat;
+}
+
+[data-theme="snowdin"] ::-webkit-scrollbar-track:horizontal {
+  background: repeating-linear-gradient(to right, rgba(255, 255, 255, 0.55) 0 6px, transparent 6px 12px) center / 100% 2px no-repeat;
+}
+
+[data-theme="snowdin"] ::-webkit-scrollbar-thumb {
+  min-height: 40px;
+  min-width: 40px;
+  background-color: #000;
+  border: 3px solid transparent;
+  border-radius: 0;
+  box-shadow: inset 0 0 0 2px var(--sd-orange);
+}
+
+[data-theme="snowdin"] ::-webkit-scrollbar-thumb:hover,
+[data-theme="snowdin"] ::-webkit-scrollbar-thumb:active {
+  background: var(--sd-heart) center / 14px 12px no-repeat #000;
+  background-clip: padding-box;
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+:root[data-theme="snowdin"] .icon--pixel {
+  width: 20px;
+  height: 20px;
+}
+
+/* The falling snow: behind the pages, so they scroll over it. */
+.sd-snow {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* Inside the spotlight and a show page's artwork, snow falls within the scene: in front of the
+   artwork, behind the town and the text. Two layers, the nearer one bigger and faster. Each layer
+   is one tile taller than its box and slides down by exactly one tile, so the loop is seamless. */
+:root.sd-snow-on[data-theme="snowdin"] :is(.hero__decor--back, .tp__decor--back) {
+  display: block;
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+:root.sd-snow-on[data-theme="snowdin"] .tp__decor--back {
+  z-index: 0;
+  bottom: auto;
+  height: var(--tp-art-h);
+}
+
+:root.sd-snow-on[data-theme="snowdin"] :is(.hero__decor--back, .tp__decor--back)::before,
+:root.sd-snow-on[data-theme="snowdin"] :is(.hero__decor--back, .tp__decor--back)::after {
+  content: "";
+  position: absolute;
+  inset: -384px 0 0;
+  background: var(--sd-snow-far) 0 0 / 384px 384px;
+  image-rendering: pixelated;
+  will-change: transform;
+  animation: sd-snowfall 24s linear infinite;
+}
+
+:root.sd-snow-on[data-theme="snowdin"] :is(.hero__decor--back, .tp__decor--back)::after {
+  background-image: var(--sd-snow-near);
+  animation-duration: 12s;
+}
+
+@keyframes sd-snowfall {
+  to {
+    transform: translateY(384px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme="snowdin"] :is(.hero__decor--back, .tp__decor--back)::before,
+  :root[data-theme="snowdin"] :is(.hero__decor--back, .tp__decor--back)::after {
+    animation: none;
+  }
+}

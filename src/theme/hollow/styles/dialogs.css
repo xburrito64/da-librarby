@@ -1,0 +1,301 @@
+/* Grid pages, search, right-click menus, dialogs, Settings and its preview */
+
+/* ---------- Grid pages, search, empty pages ---------- */
+
+:root[data-theme="hollow"] .filter.is-on,
+:root[data-theme="hollow"] .choice.is-on {
+  background: var(--he-pumpkin);
+  color: var(--on-accent);
+}
+
+:root[data-theme="hollow"] .search__secret {
+  color: var(--he-ember);
+  font-size: 18px;
+}
+
+/* ---------- Right-click menus, dialogs, settings ---------- */
+
+:root[data-theme="hollow"] .ctx-menu {
+  border-color: var(--line);
+  border-radius: 16px;
+  background: rgba(23, 16, 31, 0.97);
+}
+
+:root[data-theme="hollow"] .ctx-menu__item {
+  border-radius: 10px;
+}
+
+:root[data-theme="hollow"] .ctx-menu__item:hover {
+  background: rgba(255, 117, 24, 0.16);
+  color: var(--he-bone);
+}
+
+:root[data-theme="hollow"] .modal {
+  backdrop-filter: blur(6px);
+}
+
+:root[data-theme="hollow"] .modal__panel {
+  border-color: var(--line);
+  background:
+    radial-gradient(600px 300px at 100% 0%, rgba(255, 117, 24, 0.08), transparent 70%),
+    radial-gradient(500px 400px at 0% 100%, rgba(107, 63, 160, 0.14), transparent 70%),
+    var(--bg-elev);
+  box-shadow:
+    0 40px 120px rgba(0, 0, 0, 0.6),
+    0 0 40px rgba(255, 117, 24, 0.08);
+}
+
+/* An episode's card: one big carved tablet (tablets.ts carves it like the others), its parts set apart
+   by carved lines rather than tablets of their own. */
+:root[data-theme="hollow"] .modal:has(.epi) {
+  overflow-y: auto;
+  place-items: safe center;
+  padding: 40px 0;
+}
+
+:root[data-theme="hollow"] .modal__panel.epi {
+  position: relative;
+  isolation: isolate;
+  max-height: none;
+  padding: 36px 42px 34px;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  filter: drop-shadow(0 30px 60px rgba(0, 0, 0, 0.7));
+}
+
+:root[data-theme="hollow"] .modal__panel.epi::before,
+:root[data-theme="hollow"] .modal__panel.epi::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+}
+
+:root[data-theme="hollow"] .modal__panel.epi::before {
+  inset: 0;
+  z-index: -1;
+  clip-path: var(--he-stone-clip, none);
+  background:
+    var(--he-stone, none) 0 0 / 100% 100% no-repeat,
+    var(--he-stone-tint, linear-gradient(170deg, #34293f 0%, #261d31 55%, #1d1626 100%));
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.06),
+    inset 0 -10px 24px rgba(0, 0, 0, 0.35);
+}
+
+:root[data-theme="hollow"] .modal__panel.epi::after {
+  inset: -28px;
+  z-index: 1;
+  background: var(--he-tablet-bits, none) 0 0 / 100% 100% no-repeat;
+}
+
+:root[data-theme="hollow"] .epi .mabout__group {
+  padding: 16px 0 0;
+  border-top: 1px solid rgba(0, 0, 0, 0.55);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+:root[data-theme="hollow"] .epi .mabout__group::before,
+:root[data-theme="hollow"] .epi .mabout__group::after {
+  content: none;
+}
+
+:root[data-theme="hollow"] .epi__groups {
+  gap: 0 30px;
+  margin-top: 20px;
+}
+
+:root[data-theme="hollow"] .epi .mabout__row dt {
+  color: #9d93b0;
+}
+
+:root[data-theme="hollow"] .epi .mabout__row dd {
+  color: #e2d6c4;
+}
+
+:root[data-theme="hollow"] .epi__name {
+  color: #e6dcef;
+  font-size: 34px;
+  text-shadow:
+    0 -1px 0 rgba(0, 0, 0, 0.85),
+    0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+:root[data-theme="hollow"] .epi__desc {
+  font-family: var(--he-tablet-font, var(--font-body));
+  font-size: 15.5px;
+  color: #e2d6c4;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6);
+}
+
+:root[data-theme="hollow"] .epi__still {
+  border-radius: 3px;
+  box-shadow:
+    0 0 0 2px #1b1524,
+    0 10px 24px rgba(0, 0, 0, 0.6);
+}
+
+:root[data-theme="hollow"] .epi__close {
+  z-index: 3;
+  background: rgba(10, 6, 16, 0.45);
+  color: #cfc4dc;
+}
+
+/* The "i": carved into a little chipped stone; pointed at, it glows like a candle. */
+:root[data-theme="hollow"] .ep__info {
+  width: 32px;
+  height: 34px;
+  border: 0;
+  border-radius: 0;
+  clip-path: polygon(0 5px, 5px 0, 60% 0, 66% 2px, 100% 3px, 100% 70%, 97% 100%, 30% 100%, 25% 97%, 0 100%);
+  background: linear-gradient(165deg, #514760, #3a3149 60%, #2c2437);
+  color: #1b1524;
+  font: 700 21px/1 Georgia, "Times New Roman", serif;
+  text-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.16),
+    0 -1px 0 rgba(0, 0, 0, 0.75);
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.6));
+  transition:
+    opacity 0.2s,
+    color 0.35s,
+    text-shadow 0.35s,
+    filter 0.35s;
+}
+
+:root[data-theme="hollow"] .ep__info:hover {
+  background:
+    radial-gradient(circle at 50% 45%, rgba(255, 140, 40, 0.35), transparent 60%),
+    linear-gradient(165deg, #514760, #3a3149 60%, #2c2437);
+  color: #ffd38a;
+  box-shadow: none;
+  text-shadow:
+    0 0 2px #fff0c8,
+    0 0 6px #ffa040,
+    0 0 12px #ff7518,
+    0 0 22px rgba(255, 117, 24, 0.9);
+  filter: drop-shadow(0 0 8px rgba(255, 130, 40, 0.65)) drop-shadow(0 3px 4px rgba(0, 0, 0, 0.6));
+}
+
+:root[data-theme="hollow"] .ep__info:hover span {
+  animation: he-info-flicker 2.4s ease-in-out infinite;
+}
+
+@keyframes he-info-flicker {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  40% {
+    opacity: 0.86;
+  }
+  55% {
+    opacity: 1;
+  }
+  70% {
+    opacity: 0.92;
+  }
+}
+
+:root[data-theme="hollow"] .settings__heading {
+  color: var(--he-pumpkin);
+}
+
+:root[data-theme="hollow"] .settings__nav.is-active {
+  background: rgba(255, 117, 24, 0.16);
+  color: var(--he-pumpkin);
+}
+
+:root[data-theme="hollow"] .theme-card.is-active {
+  border-color: var(--he-pumpkin);
+  box-shadow: 0 0 20px rgba(255, 117, 24, 0.25);
+}
+
+:root[data-theme="hollow"] .input {
+  border-color: rgba(243, 234, 216, 0.16);
+  background: rgba(11, 7, 16, 0.7);
+}
+
+:root[data-theme="hollow"] .input:focus {
+  border-color: var(--he-pumpkin);
+}
+
+/* Switches: the knob is a pumpkin that rolls over and lights up when it's on. */
+:root[data-theme="hollow"] .toggle {
+  width: 54px;
+  height: 28px;
+  background: #241a30;
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.1);
+}
+
+:root[data-theme="hollow"] .toggle::after {
+  top: -4px;
+  left: -4px;
+  width: 34px;
+  height: 34px;
+  border-radius: 0;
+  background: var(--he-img-knob-off) center / contain no-repeat;
+  transition: transform 0.35s cubic-bezier(0.4, 1.6, 0.5, 1);
+}
+
+:root[data-theme="hollow"] .toggle.is-on {
+  background: rgba(255, 117, 24, 0.35);
+  box-shadow:
+    inset 0 0 0 1.5px rgba(255, 117, 24, 0.7),
+    0 0 14px rgba(255, 117, 24, 0.3);
+}
+
+:root[data-theme="hollow"] .toggle.is-on::after {
+  background: var(--he-img-knob-on) center / contain no-repeat;
+  transform: translateX(28px) rotate(360deg);
+}
+
+:root[data-theme="hollow"] .size-row__slider {
+  accent-color: var(--he-pumpkin);
+}
+
+/* ---------- The preview in Settings → Appearance ---------- */
+
+[data-theme="hollow"] > .tprev {
+  background:
+    radial-gradient(120% 70% at 85% 0%, rgba(255, 117, 24, 0.16), transparent 60%),
+    radial-gradient(90% 80% at 0% 80%, rgba(107, 63, 160, 0.22), transparent 60%),
+    var(--bg);
+}
+
+[data-theme="hollow"] > .tprev .tprev__brand {
+  color: #ff7518;
+  font-family: "Creepster", fantasy;
+  font-size: 11px;
+  text-shadow: 0 0 6px rgba(255, 117, 24, 0.6);
+}
+
+/* A moon and a few pumpkins on dark ground. */
+[data-theme="hollow"] > .tprev .tprev__hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    var(--he-img-pumpkin) right 6px bottom 1px / 15px 13px no-repeat,
+    var(--he-img-pumpkin) right 26px bottom 0 / 10px 9px no-repeat,
+    var(--he-img-pumpkin) right 40px bottom 1px / 13px 11px no-repeat,
+    linear-gradient(transparent 78%, #120a17 78%),
+    radial-gradient(circle at calc(100% - 22px) 28%, #f6d98a 0 6px, rgba(255, 200, 110, 0.25) 7px, transparent 16px);
+}
+
+[data-theme="hollow"] > .tprev .tprev__title {
+  z-index: 1;
+  color: #f3ead8;
+  text-shadow: 0 0 8px rgba(255, 117, 24, 0.5);
+}
+
+[data-theme="hollow"] > .tprev .tprev__btn {
+  z-index: 1;
+  background: linear-gradient(180deg, #ff8a2e, #e25d0c);
+  color: #1a0d05;
+}
+
+[data-theme="hollow"] > .tprev .tprev__tab.is-active {
+  background: #ff7518;
+}

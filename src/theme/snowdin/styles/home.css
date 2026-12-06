@@ -1,0 +1,410 @@
+/* The spotlight, rows, covers with snow on top, continue watching as save files */
+
+/* ---------- Spotlight: Snowdin under the artwork's sky ---------- */
+
+:root[data-theme="snowdin"] .hero {
+  min-height: 640px;
+  max-height: 900px;
+}
+
+:root[data-theme="snowdin"] .hero__shade {
+  background:
+    linear-gradient(to top, var(--bg) 0%, color-mix(in srgb, var(--bg) 55%, transparent) 30%, transparent 60%),
+    linear-gradient(to right, color-mix(in srgb, var(--bg) 92%, transparent) 0%, color-mix(in srgb, var(--bg) 55%, transparent) 40%, transparent 70%);
+}
+
+/* The town along the bottom. */
+:root[data-theme="snowdin"] .hero__decor--bottom {
+  display: block;
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--sd-scene-h);
+  background: var(--sd-town) right bottom / auto var(--sd-scene-h) no-repeat;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+:root[data-theme="snowdin"] .hero__content {
+  bottom: calc(var(--sd-ground) + 60px);
+  max-width: 620px;
+  animation: sd-appear 0.45s ease backwards;
+}
+
+@keyframes sd-appear {
+  from {
+    opacity: 0;
+  }
+}
+
+:root[data-theme="snowdin"] .hero__title {
+  margin: 10px 0 18px;
+  font-size: clamp(40px, 4.2vw, 66px);
+  line-height: 0.95;
+  text-shadow: 4px 4px 0 rgba(0, 0, 0, 0.55);
+}
+
+/* The description is a text box. */
+:root[data-theme="snowdin"] .hero__desc-box {
+  padding: 16px 20px 18px 22px;
+  border: 4px solid var(--line);
+  background: rgba(6, 6, 12, 0.88);
+}
+
+:root[data-theme="snowdin"] .hero__desc-box:has(.hero__desc:empty) {
+  display: none;
+}
+
+:root[data-theme="snowdin"] .hero__desc {
+  min-height: 0;
+  color: var(--text);
+  font-size: 18px;
+  line-height: 1.45;
+  cursor: pointer;
+}
+
+/* The game's "*" at the start of a text box's line. */
+:root[data-theme="snowdin"] :is(.hero__desc, .tp__desc, .toast, .offline-note p)::before,
+:root[data-theme="snowdin"] .typed__mark {
+  content: "";
+  display: inline-block;
+  width: 0.55em;
+  height: 0.55em;
+  margin-right: 0.5em;
+  background: currentColor;
+  -webkit-mask: var(--sd-asterisk) center / contain no-repeat;
+  mask: var(--sd-asterisk) center / contain no-repeat;
+  image-rendering: pixelated;
+  vertical-align: 0.05em;
+}
+
+/* The real "*" character stays for copying and screen readers, but isn't drawn. */
+:root[data-theme="snowdin"] .typed__mark {
+  overflow: hidden;
+  -webkit-text-fill-color: transparent;
+  margin-right: 0.2em;
+}
+
+:root[data-theme="snowdin"] .hero__actions {
+  gap: 16px;
+  margin-top: 22px;
+}
+
+:root[data-theme="snowdin"] .hero__dots {
+  bottom: auto;
+  top: calc(var(--nav-h) + 72px);
+  gap: 10px;
+}
+
+:root[data-theme="snowdin"] .hero__dots button {
+  width: 12px;
+  height: 12px;
+  border: 3px solid var(--text);
+  border-radius: 0;
+  background: none;
+  transition: none;
+}
+
+:root[data-theme="snowdin"] .hero__dots button.is-active {
+  width: 12px;
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+/* ---------- Rows ---------- */
+
+:root[data-theme="snowdin"] .home__rows {
+  padding-top: 14px;
+}
+
+:root[data-theme="snowdin"] .row__head {
+  align-items: center;
+  gap: 14px;
+}
+
+:root[data-theme="snowdin"] .row__title {
+  font-size: 25px;
+  letter-spacing: 0.06em;
+}
+
+/* The save star beside "Continue watching". */
+:root[data-theme="snowdin"] .row--wide .row__title::before {
+  content: "";
+  display: inline-block;
+  width: 24px;
+  height: 24px;
+  margin: 0 12px -2px 0;
+  background: var(--sd-star) center / contain no-repeat;
+  image-rendering: pixelated;
+  animation: sd-sparkle 2.4s steps(1) infinite;
+}
+
+@keyframes sd-sparkle {
+  71%,
+  85% {
+    filter: brightness(1.6);
+    transform: scale(1.15);
+  }
+}
+
+:root[data-theme="snowdin"] .row__count {
+  color: var(--sd-dim);
+  font-size: 16px;
+}
+
+:root[data-theme="snowdin"] .row__more {
+  position: relative;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+:root[data-theme="snowdin"] .row__more:hover {
+  color: var(--accent);
+}
+
+:root[data-theme="snowdin"] .row__track {
+  padding-top: 40px;
+  padding-bottom: 24px;
+}
+
+:root[data-theme="snowdin"] .row__arrow {
+  top: calc(40px + var(--row-card-w) * 0.75);
+  border: 3px solid var(--line);
+  background: var(--sd-box);
+}
+
+:root[data-theme="snowdin"] .row__arrow:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+:root[data-theme="snowdin"] .row--wide .row__arrow {
+  top: calc(40px + 62px);
+}
+
+/* The save files need no room above them for the heart (it sits beside them). */
+:root[data-theme="snowdin"] .row--wide .row__track {
+  padding-top: 14px;
+}
+
+/* A closing line under the rows. */
+:root[data-theme="snowdin"] .home__end {
+  margin: 18px var(--gutter) 10px;
+  color: var(--muted);
+  font-size: 17px;
+}
+
+/* ---------- Covers: white pixel frames with snow on top ---------- */
+
+:root[data-theme="snowdin"] .card {
+  position: relative;
+  transition: none;
+}
+
+:root[data-theme="snowdin"] .card::before {
+  left: 50%;
+  top: -26px;
+  margin: 0 0 0 -10px;
+  transform: translateY(6px);
+}
+
+:root[data-theme="snowdin"] .card:is(:hover, :focus-visible)::before {
+  transform: translateY(-4px);
+}
+
+:root[data-theme="snowdin"] .card::after {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  left: -2px;
+  right: -2px;
+  top: -10px;
+  height: 16px;
+  /* The plain pattern, until the cover's own snow is drawn to fit it (covercaps.ts's rules). */
+  background: var(--sd-cap) 0 0 / 80px 16px repeat-x;
+  image-rendering: pixelated;
+  pointer-events: none;
+  transition: transform 0.22s var(--ease);
+}
+
+:root[data-theme="snowdin"] .card__art {
+  border: 4px solid var(--line);
+  background: linear-gradient(160deg, var(--c, #2b3a55), #0c0d1b);
+  transition:
+    transform 0.22s var(--ease),
+    border-color 0.08s steps(1);
+}
+
+:root[data-theme="snowdin"] .card:is(:hover, :focus-visible) .card__art,
+:root[data-theme="snowdin"] .card:is(:hover, :focus-visible)::after {
+  transform: translateY(-6px);
+}
+
+:root[data-theme="snowdin"] .card:is(:hover, :focus-visible) .card__art {
+  border-color: var(--accent);
+}
+
+:root[data-theme="snowdin"] .card__play {
+  display: none;
+}
+
+:root[data-theme="snowdin"] .card__placeholder {
+  font-size: 18px;
+  text-transform: uppercase;
+  text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.7);
+}
+
+:root[data-theme="snowdin"] .card__text {
+  padding-top: 12px;
+}
+
+:root[data-theme="snowdin"] .card__name {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+:root[data-theme="snowdin"] .card:is(:hover, :focus-visible) .card__name {
+  color: var(--accent);
+}
+
+:root[data-theme="snowdin"] .card__sub {
+  color: var(--sd-dim);
+  font-size: 14px;
+}
+
+:root[data-theme="snowdin"] .card--offline .card__art {
+  filter: grayscale(1);
+}
+
+:root[data-theme="snowdin"] :is(.card__badge, .ep__new, .ccard__badge) {
+  border-radius: 0;
+  background: var(--accent);
+  color: var(--on-accent);
+  font: 700 14px var(--font-label);
+  letter-spacing: 0.1em;
+  box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.55);
+}
+
+:root[data-theme="snowdin"] .card__badge {
+  top: 10px;
+  left: -2px;
+  padding: 1px 8px;
+}
+
+:root[data-theme="snowdin"] :is(.card__badge, .ep__new)::after {
+  content: "!";
+}
+
+/* ---------- Continue watching: save files ---------- */
+
+:root[data-theme="snowdin"] .ccard {
+  position: relative;
+}
+
+:root[data-theme="snowdin"] .ccard::before {
+  left: -30px;
+}
+
+:root[data-theme="snowdin"] .ccard__main {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  gap: 16px;
+  padding: 12px;
+  border: 4px solid var(--line);
+  background: var(--sd-box);
+  transition: none;
+}
+
+:root[data-theme="snowdin"] .ccard:hover .ccard__main {
+  border-color: var(--accent);
+}
+
+:root[data-theme="snowdin"] .ccard__art {
+  border: 3px solid var(--line);
+  transition: none;
+}
+
+:root[data-theme="snowdin"] .ccard:hover .ccard__art {
+  transform: none;
+}
+
+:root[data-theme="snowdin"] .ccard__play {
+  display: none;
+}
+
+:root[data-theme="snowdin"] .ccard__badge {
+  top: 6px;
+  left: 6px;
+  padding: 1px 7px;
+  font-size: 12px;
+}
+
+:root[data-theme="snowdin"] .ccard__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 2px 0 0;
+}
+
+:root[data-theme="snowdin"] .ccard__show {
+  padding-right: 64px;
+  color: var(--text);
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+
+:root[data-theme="snowdin"] .ccard:hover .ccard__show {
+  color: var(--accent);
+}
+
+:root[data-theme="snowdin"] .ccard__ep {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+/* The episode, top right like a save file's level. */
+:root[data-theme="snowdin"] .ccard__code {
+  position: absolute;
+  top: 16px;
+  right: 18px;
+  margin: 0;
+  color: var(--sd-amber);
+  font-size: 17px;
+  font-weight: 600;
+}
+
+:root[data-theme="snowdin"] .ccard__left {
+  margin-top: auto;
+  color: var(--sd-dim);
+  font-size: 14px;
+}
+
+:root[data-theme="snowdin"] .ccard__actions {
+  top: auto;
+  bottom: 12px;
+  right: 12px;
+}
+
+:root[data-theme="snowdin"] .ccard:hover .ccard__actions {
+  transform: none;
+}
+
+:root[data-theme="snowdin"] .ccard__actions .icon-btn {
+  width: 34px;
+  height: 34px;
+  border: 3px solid rgba(255, 255, 255, 0.7);
+  background: var(--sd-box);
+}
+
+:root[data-theme="snowdin"] .ccard__actions .icon-btn:hover {
+  border-color: var(--accent);
+  background: var(--sd-box);
+}

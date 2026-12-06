@@ -1,0 +1,549 @@
+/* Under the patch (a slice of earth, cut away) and the mouse pointers */
+
+/* ---------- Under the patch: a slice of earth, cut away (under.ts) ----------
+   The patch's ground ends in a ragged cut at the bottom of the spotlight, and the layers of earth
+   below it carry on behind the top of the rows. The rows start lower to give it room. */
+
+:root[data-theme="hollow"] {
+  --rows-overlap: 200px;
+}
+
+:root[data-theme="hollow"] .hero .he-scene::after {
+  display: none;
+}
+
+:root:not([data-theme="hollow"]) .he-under {
+  display: none;
+}
+
+.he-under {
+  position: absolute;
+  z-index: -1;
+  right: 0;
+  /* Right where the spotlight ends (it draws the top of the cut itself, see under.ts). */
+  top: calc(-1 * var(--rows-overlap));
+  pointer-events: none;
+}
+
+/* It fades out at the bottom into whatever is behind it (not into a colour of its own, which made a
+   hard line where the page's background is a little lighter). */
+.he-under__svg {
+  display: block;
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 240px), transparent);
+}
+
+/* Who lives down there, and what they do when clicked (under.ts, scenes.ts). The pointer shows
+   they can be clicked (scenes.ts, see "The mouse pointer"). The skeleton dozes,
+   then lifts its head, waves and chatters; the mole wakes, blinks, wiggles its nose and stretches
+   its paws; the candy stash glints; the coffin's lid slides open a crack and eyes look out; the
+   crystals twinkle. */
+.he-under :is(.heu-skel__head, .heu-skel__arm, .heu-skel__jaw, .heu-skel__z, .heu-coffin__lid, .heu-stash__glints path, .heu-mole__body, .heu-mole__head, .heu-mole__nose, .heu-mole__paws, .heu-mole__z) {
+  transform-box: fill-box;
+}
+
+.heu-skel__head {
+  transform-origin: 85% 100%;
+  transition: transform 0.45s var(--spring);
+}
+
+.heu-skel.is-poked .heu-skel__head {
+  transform: rotate(-30deg) translate(-1px, -4px);
+}
+
+/* Its arm comes up from its side and waves. */
+.heu-skel__arm {
+  transform-origin: 0% 0%;
+}
+
+.heu-skel.is-poked .heu-skel__arm {
+  animation: heu-wave var(--poke-s, 2.2s) ease-in-out;
+}
+
+@keyframes heu-wave {
+  15% {
+    transform: rotate(-115deg);
+  }
+  30%,
+  60% {
+    transform: rotate(-140deg);
+  }
+  45%,
+  75% {
+    transform: rotate(-110deg);
+  }
+  90% {
+    transform: rotate(-120deg);
+  }
+}
+
+.heu-skel.is-poked .heu-skel__jaw {
+  animation: heu-chatter 0.14s steps(2) 0.15s var(--poke-chatters, 9);
+}
+
+@keyframes heu-chatter {
+  50% {
+    transform: translateY(1.8px);
+  }
+}
+
+.heu-skel__z {
+  animation: heu-z 3.2s ease-out infinite;
+}
+
+.heu-skel.is-poked .heu-skel__z {
+  visibility: hidden;
+}
+
+@keyframes heu-z {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0);
+  }
+  30% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(6px, -12px);
+  }
+}
+
+.heu-crystals__glow {
+  animation: heu-pulse 6s ease-in-out infinite alternate;
+}
+
+@keyframes heu-pulse {
+  from {
+    opacity: 0.5;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* The mole: asleep, breathing slowly; clicked, it opens an eye, wiggles its nose, stretches its
+   paws and lifts its head a little, then dozes off again. */
+.heu-mole__body {
+  transform-origin: 50% 100%;
+  animation: heu-breathe 3.4s ease-in-out infinite;
+}
+
+@keyframes heu-breathe {
+  50% {
+    transform: scale(1.03, 1.06);
+  }
+}
+
+.heu-mole__z {
+  animation: heu-z 3.6s ease-out infinite 1.2s;
+}
+
+.heu-mole__eye {
+  opacity: 0;
+}
+
+.heu-mole.is-poked .heu-mole__eye {
+  opacity: 1;
+  animation: heu-mole-eye 2.4s steps(1);
+}
+
+.heu-mole.is-poked .heu-mole__shut,
+.heu-mole.is-poked .heu-mole__z {
+  visibility: hidden;
+}
+
+@keyframes heu-mole-eye {
+  0%,
+  42%,
+  52%,
+  100% {
+    opacity: 1;
+  }
+  45% {
+    opacity: 0;
+  }
+}
+
+.heu-mole__head {
+  transform-origin: 0% 60%;
+  transition: transform 0.4s var(--spring);
+}
+
+.heu-mole.is-poked .heu-mole__head {
+  transform: rotate(-12deg) translate(0.5px, -1px);
+}
+
+.heu-mole__nose {
+  transform-origin: center;
+}
+
+.heu-mole.is-poked .heu-mole__nose {
+  animation: heu-sniff 0.18s ease-in-out 0.3s 8;
+}
+
+@keyframes heu-sniff {
+  50% {
+    transform: translate(0.6px, -0.5px) scale(1.15);
+  }
+}
+
+.heu-mole__paws {
+  transform-origin: 0% 50%;
+}
+
+.heu-mole.is-poked .heu-mole__paws {
+  animation: heu-stretch 2.2s ease-in-out;
+}
+
+@keyframes heu-stretch {
+  20%,
+  60% {
+    transform: translate(2.5px, -1px) rotate(-14deg);
+  }
+  40% {
+    transform: translate(3px, -1.5px) rotate(-20deg);
+  }
+}
+
+.heu-stash__glints path {
+  opacity: 0;
+  transform-origin: center;
+}
+
+.heu-stash.is-poked .heu-stash__glints path {
+  animation: heu-glint 0.6s ease-out 3;
+}
+
+@keyframes heu-glint {
+  50% {
+    opacity: 1;
+    transform: scale(1.3);
+  }
+}
+
+.heu-coffin__lid {
+  transition: transform 0.5s cubic-bezier(0.3, 0.7, 0.4, 1);
+}
+
+.heu-coffin.is-poked .heu-coffin__lid {
+  transform: translate(20px, -3px) rotate(3deg);
+}
+
+.heu-coffin__eyes {
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.heu-coffin.is-poked .heu-coffin__eyes {
+  opacity: 1;
+  transition-delay: 0.4s;
+  animation: heu-blink 1.4s 0.9s;
+}
+
+@keyframes heu-blink {
+  45%,
+  55% {
+    transform: scaleY(1);
+  }
+  50% {
+    transform: scaleY(0.1);
+  }
+}
+
+.heu-coffin__eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.heu-crystals__glints circle {
+  opacity: 0;
+  animation: heu-glint 2.7s ease-out infinite;
+}
+
+.heu-crystals.is-poked .heu-crystals__glow {
+  animation: none;
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .he-under * {
+    animation: none !important;
+  }
+}
+
+/* The house (house.ts): lights going on and off, someone passing the attic window, a bat leaving the
+   tower now and then, smoke from the chimney, and the door creaking open when clicked. */
+:root[data-theme="hollow"] .he-house {
+  pointer-events: visiblePainted;
+  cursor: pointer;
+}
+
+:root[data-theme="hollow"] .he-house :is(.he-door, .he-door-eyes, .he-house-bat, .he-chimney-smoke circle) {
+  transform-box: fill-box;
+}
+
+:root[data-theme="hollow"] .he-door {
+  transform-origin: 0% 50%;
+  transition: transform 0.6s cubic-bezier(0.3, 0.7, 0.4, 1);
+}
+
+:root[data-theme="hollow"] .he-house.is-open .he-door {
+  transform: scaleX(0.45);
+}
+
+:root[data-theme="hollow"] .he-door-eyes {
+  opacity: 0;
+  transform-origin: center;
+  transition: opacity 0.2s;
+}
+
+:root[data-theme="hollow"] .he-house.is-open .he-door-eyes {
+  opacity: 1;
+  animation: heu-blink 1.6s 1.4s infinite;
+}
+
+:root[data-theme="hollow"] .he-win--a {
+  animation: he-win-a 23s steps(1) infinite;
+}
+
+:root[data-theme="hollow"] .he-win--b {
+  animation: he-win-b 31s steps(1) infinite;
+}
+
+@keyframes he-win-a {
+  61% {
+    opacity: 0.1;
+  }
+  79% {
+    opacity: 1;
+  }
+}
+
+@keyframes he-win-b {
+  22% {
+    opacity: 0.1;
+  }
+  37% {
+    opacity: 1;
+  }
+}
+
+:root[data-theme="hollow"] .he-attic {
+  animation: he-attic 19s ease-in-out infinite;
+}
+
+@keyframes he-attic {
+  0%,
+  76% {
+    transform: translateX(-16px);
+  }
+  84%,
+  88% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(16px);
+  }
+}
+
+:root[data-theme="hollow"] .he-chimney-smoke circle {
+  transform-origin: center;
+  opacity: 0;
+  animation: he-chimney 4.8s ease-out infinite;
+}
+
+@keyframes he-chimney {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.6);
+  }
+  20% {
+    opacity: 0.45;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(10px, -26px) scale(2.4);
+  }
+}
+
+:root[data-theme="hollow"] .he-house-bat {
+  transform-origin: center;
+  opacity: 0;
+  animation: he-house-bat 21s ease-in infinite;
+}
+
+@keyframes he-house-bat {
+  0%,
+  90% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.3);
+  }
+  91% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(46px, -70px) scale(1.2);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme="hollow"] .he-house * {
+    animation: none !important;
+  }
+}
+
+/* The tomb (tomb.ts): its gate, gargoyle and candles answer clicks; a light passes behind its round
+   window now and then. */
+:root[data-theme="hollow"] :is(.he-tomb__door, .he-tomb__gargoyle, .he-tomb__candle) {
+  pointer-events: visiblePainted;
+  cursor: pointer;
+}
+
+:root[data-theme="hollow"] :is(.he-tomb__leaf, .he-tomb__head, .he-tomb__geyes, .he-tomb__flame, .he-tomb__smoke) {
+  transform-box: fill-box;
+}
+
+:root[data-theme="hollow"] .he-tomb__leaf {
+  transition: transform 0.6s cubic-bezier(0.3, 0.7, 0.4, 1);
+}
+
+:root[data-theme="hollow"] .he-tomb__leaf--l {
+  transform-origin: 0% 50%;
+}
+
+:root[data-theme="hollow"] .he-tomb__leaf--r {
+  transform-origin: 100% 50%;
+}
+
+:root[data-theme="hollow"] .he-tomb.is-open .he-tomb__leaf {
+  transform: scaleX(0.35);
+}
+
+:root[data-theme="hollow"] .he-tomb__head {
+  transform-origin: 50% 100%;
+  transition: transform 0.8s cubic-bezier(0.4, 0, 0.3, 1);
+}
+
+:root[data-theme="hollow"] .he-tomb__gargoyle.is-turned .he-tomb__head {
+  transform: rotate(-22deg) translate(-1px, 0.5px);
+}
+
+:root[data-theme="hollow"] .he-tomb__geyes {
+  transform-origin: center;
+  opacity: 0.75;
+  transition:
+    opacity 0.3s,
+    transform 0.3s;
+}
+
+:root[data-theme="hollow"] .he-tomb__gargoyle.is-turned .he-tomb__geyes {
+  opacity: 1;
+  transform: scale(1.5);
+}
+
+:root[data-theme="hollow"] .he-tomb__flame {
+  transition: opacity 0.15s;
+}
+
+:root[data-theme="hollow"] .he-tomb__candle.is-out .he-tomb__flame {
+  opacity: 0;
+  animation: none;
+}
+
+:root[data-theme="hollow"] .he-tomb__smoke {
+  opacity: 0;
+  transform-origin: 50% 100%;
+}
+
+:root[data-theme="hollow"] .he-tomb__candle.is-out .he-tomb__smoke {
+  animation: he-tomb-smoke 1.6s ease-out;
+}
+
+@keyframes he-tomb-smoke {
+  0% {
+    opacity: 0.7;
+    transform: translateY(0) scale(0.6);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-8px) scale(1.3);
+  }
+}
+
+:root[data-theme="hollow"] .he-tomb__pass {
+  opacity: 0;
+  animation: he-tomb-pass 37s ease-in-out infinite;
+}
+
+@keyframes he-tomb-pass {
+  0%,
+  78% {
+    opacity: 0;
+    transform: translateX(-12px);
+  }
+  81% {
+    opacity: 1;
+  }
+  88% {
+    opacity: 1;
+  }
+  91%,
+  100% {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme="hollow"] .he-tomb * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* The grass along the cut's edge sways a little (grass.ts). */
+:root[data-theme="hollow"] .he-grass {
+  pointer-events: none;
+  will-change: transform;
+}
+
+:root[data-theme="hollow"] .he-tuft {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: he-grass-sway 5s ease-in-out infinite alternate;
+}
+
+@keyframes he-grass-sway {
+  from {
+    transform: rotate(-3deg);
+  }
+  to {
+    transform: rotate(2.5deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme="hollow"] .he-tuft {
+    animation: none;
+  }
+}
+
+/* The fog lying on the patch thins out before the cut, rather than stopping at it. */
+:root.he-fog-on[data-theme="hollow"] .hero .he-fog {
+  -webkit-mask-image: linear-gradient(#000 55%, transparent 92%);
+  mask-image: linear-gradient(#000 55%, transparent 92%);
+}
+
+
+/* ---------- The mouse pointer (a setting; pointer.ts draws them and adds the rules showing them) ---------- */
+
+/* Where you type, the typing cursor (the pointer's own, see pointer.ts, when it has one). */
+:root[data-theme="hollow"]:is(.he-pointer, .he-pointer-hand) :is(textarea, input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="button"], [type="submit"]), .nav__search) {
+  cursor: text !important;
+}
+
+/* The player still hides the pointer when it's idle. */
+:root[data-theme="hollow"] :is(.player--hidden, .player--hidden *) {
+  cursor: none !important;
+}
