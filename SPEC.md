@@ -158,7 +158,8 @@ scripts/
   perf-report.mjs         turns stress results into a report
   dev-copy.ps1 (+ .json)  runs a separate dev copy with debugging on (§15.4); dev-copy-stop.ps1 stops it
   shot.mjs                screenshots of the dev copy in every theme (§15.4)
-index.html, vite.config.ts, tsconfig*.json, eslint.config.js (`npm run lint`), package.json
+index.html, vite.config.ts, tsconfig*.json, eslint.config.js (`npm run lint`), package.json (`npm test`: the interface checks, `*.test.ts` beside
+                          the code they check)
 src-tauri/
   tauri.conf.json         window, identifier com.dalibrarby.app, NSIS currentUser installer, bundles lib/*.dll
   capabilities/default.json  which window/plugin permissions the page has
@@ -816,7 +817,8 @@ fades; pauses during videos and while minimized.
   name, drive + Windows drive label, size, resolution, codec, bit depth, HDR, audio tracks, each
   title's original language, plus every title name in the library. Unread files are read once (30 s
   wait each). Text goes to the clipboard via the backend (the page may lose clipboard rights during
-  a long export).
+  a long export). **Its shape is checked by `library/grimoire.test.ts`: change Grimoire too if it
+  changes.**
 - **Open folder / file location** in Explorer from menus and pages.
 
 ---
@@ -894,7 +896,14 @@ this is fine even while the owner watches something.
   `cargo test live_anime_matching -- --ignored --nocapture` (matches the real anime folders against
   live AniList). **Run these after any parsing/matching change.**
 - `npx tsc --noEmit` type-checks the frontend (clean on 2026-12-05; strict, no unused locals/params).
-- There are no frontend unit tests; UI is checked by looking at it (§15.4 screenshots).
+- `npm test` runs the interface checks (Vitest, 40 on 2026-12-06, about a second), kept beside the
+  code they check: `library/watching.test.ts` (what Play starts `upNext`, `canResume`, `timeLeft`,
+  episode codes and names, cover descriptions), `rating/scale.test.ts` (every rating style turns a
+  choice into the same 10–100 score and back), `player/tracks.test.ts` (track names, remembered
+  audio/subtitle choices, times) and `library/grimoire.test.ts` (the exact text "Copy for Grimoire"
+  makes, which Grimoire depends on). They run in Node with the backend faked (`vi.mock`); a check
+  that needs a page uses `// @vitest-environment happy-dom`. Screens themselves are still checked by
+  looking at them (§15.4 screenshots).
 
 **Code checkers** (all clean since 2026-12-05; keep them that way):
 - `npm run lint` — ESLint (`eslint.config.js`): TypeScript recommended rules, the React hooks rules
@@ -987,8 +996,6 @@ exports, clippy) was done on 2026-12-05.
 1. `PlayerView.tsx` is still one component with ~40 state hooks (its menus and helpers moved out on
    2026-12-06); its timers (sleep, up next, saving) could become hooks of their own. Riskier than
    the moves so far: only with the player checked by hand afterwards.
-2. No frontend tests at all; key pure helpers (`upNext`, `canResume`, `timeLeft`, rating scale
-   conversions, Grimoire export shape) could get a few (would need a test runner such as Vitest).
 
 ---
 
@@ -1030,6 +1037,10 @@ From earlier sessions (owner's wishes or postponed):
 
 Newest first. One line per change (or batch), dated. Version releases are described in detail in
 `docs/release-notes/`.
+
+- **2026-12-06** — Interface checks added: `npm test` (Vitest + happy-dom, dev tools only) with 40
+  checks of what Play starts, "time left", rating styles, track choices and the Grimoire copy's
+  shape. `timeLeft` moved from `TitlePage.tsx` to `api.ts` so it can be checked. No visible change.
 
 - **2026-12-06** — Big files split into parts, no behaviour change: `base.css` into 14 parts in
   `theme/base/`, Hollow's Eve's and Snowdin's stylesheets into 13 each in their `styles/` (the

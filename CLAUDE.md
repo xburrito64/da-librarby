@@ -25,7 +25,7 @@
   The owner uses the installed app (Start Menu / desktop shortcut), not `tauri dev`. Closing and
   relaunching it for this is fine.
 - Test parsing and matching changes against the real folder names (`cargo test` in `src-tauri`, plus
-  the ignored real-folder tests in SPEC §15.3). Type-check the frontend with `npx tsc --noEmit` and run `npm run lint` (and `cargo clippy` for Rust): all clean, keep them so.
+  the ignored real-folder tests in SPEC §15.3). Type-check the frontend with `npx tsc --noEmit`, run its checks with `npm test` and `npm run lint` (and `cargo clippy` for Rust): all clean, keep them so. Add a check when you change or add logic that can be tested without a screen (SPEC §15.3).
 - The look comes from switchable themes in `src/theme` (see its README and SPEC §12). New interface
   pieces must use the theme variables rather than fixed colours or fonts, and be checked in every
   theme (Velvet, Paper, Neon, Mochi, Snowdin, Hollow's Eve), including the small previews in

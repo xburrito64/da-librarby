@@ -496,6 +496,16 @@ export function canResume(p: Progress | null | undefined) {
   return !!p && p.position >= 30 && (p.duration <= 0 || p.position < p.duration * 0.9);
 }
 
+/** Seconds left to watch of these episodes: the ones not watched yet (less what's been seen of one
+ *  stopped part-way), those whose length isn't known yet counted as long as the others. */
+export function timeLeft(episodes: FileRow[], length: (f: FileRow) => number) {
+  const known = episodes.map(length).filter((s) => s > 60);
+  const typical = known.length > 0 ? known.reduce((a, b) => a + b, 0) / known.length : 0;
+  return episodes
+    .filter((f) => !f.progress?.watched || canResume(f.progress))
+    .reduce((sum, f) => sum + Math.max(0, (length(f) || typical) - (canResume(f.progress) ? f.progress!.position : 0)), 0);
+}
+
 export function episodeName(file: FileRow) {
   return file.name ?? file.meta?.name ?? (file.episode != null ? `Episode ${file.episode}` : fileName(file.path));
 }
