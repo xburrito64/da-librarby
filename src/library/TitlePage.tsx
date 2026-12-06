@@ -11,6 +11,7 @@ import {
   fileName,
   upNext,
   canResume,
+  timeLeft,
   fileInfo,
   episodeFrames,
   watch,
@@ -524,16 +525,6 @@ function useLengths(files: FileRow[]) {
     };
   }, [key]);
   return (f: FileRow) => lengths[f.path] || f.progress?.duration || 0;
-}
-
-/** Seconds left to watch of these episodes: the ones not watched yet (less what's been seen of one
- *  stopped part-way), those whose length isn't known yet counted as long as the others. */
-function timeLeft(episodes: FileRow[], length: (f: FileRow) => number) {
-  const known = episodes.map(length).filter((s) => s > 60);
-  const typical = known.length > 0 ? known.reduce((a, b) => a + b, 0) / known.length : 0;
-  return episodes
-    .filter((f) => !f.progress?.watched || canResume(f.progress))
-    .reduce((sum, f) => sum + Math.max(0, (length(f) || typical) - (canResume(f.progress) ? f.progress!.position : 0)), 0);
 }
 
 /** A season's episodes, with where you are in it at the top: how many episodes, how many watched,
