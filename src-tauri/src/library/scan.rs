@@ -760,6 +760,7 @@ mod tests {
             (r"D:\Anime", LibraryKind::Anime),
             (r"D:\Cartoons", LibraryKind::Shows),
             (r"D:\Mobies", LibraryKind::Movies),
+            (r"D:\Shows", LibraryKind::Shows),
         ] {
             println!("########## {root}");
             let Ok(titles) = scan_library(Path::new(root), kind) else {
