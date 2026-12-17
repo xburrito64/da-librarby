@@ -645,6 +645,8 @@ theme's** (§12).
   and Enter opens/plays (`ui/keyboardNav.ts`).
 - Opening a show page uses a **view transition**: the clicked cover glides into the page's cover
   and back (`ui/transition.ts`); the page's data and cover image are loaded first so it appears complete.
+  The page behind stays mounted but isn't drawn (`.view.is-covered`), so closing returns instantly
+  to the same scroll position.
 - Settings is rendered once, invisibly, a few seconds after startup and after theme changes (warm-up)
   so opening it is smooth.
 
@@ -792,13 +794,18 @@ at (`pointer.ts`, `autoscroll.ts` for middle-click scrolling), candle play intro
 public-domain recordings (`sounds/`, sources in `sounds/CREDITS.md`). Options: spooky surprises,
 music, title font, tablet font, pointer, pointer over buttons, pointer turns into things, volume.
 Performance machinery: `clock.ts` (steps all little movements together ~36×/s), `freeze.ts`
-(scenery holds still behind dialogs), frames/friends pre-rendered as bitmaps. The owner mostly uses
+(scenery holds still behind dialogs and while scrolling), frames/friends pre-rendered as bitmaps in
+idle moments (`art.ts` `flatten`/`inTurn`; frames are generated `.he-fr-N` rules, sized ahead for
+covers not yet on screen), and the decor's per-cover work keeps running on hidden pages so they
+come back ready (§14). The owner mostly uses
 it in October and wants more polish on small things like the pumpkins.
 
 ### 12.4 Sounds and music
 
 `sound.ts`: theme interface sounds `move`, `select`, `back`, `save`, `nope`, `text`; never during a
-video or while the app is in the background; elements can ask for one with `data-sfx`. `music.ts`:
+video or while the app is in the background; elements can ask for one with `data-sfx`. The sound
+engine and recordings are prepared quietly ~6 s after start (`warmSounds`), so the first click
+doesn't stutter. `music.ts`:
 own-files music loops in the library at the theme's music level, several files take turns with
 fades; pauses during videos and while minimized.
 
@@ -840,18 +847,63 @@ animated parts of the scene.
   changed (progress not saved, muted, theme restored). Report:
   `node scripts/perf-report.mjs .debug/perf baseline` (compare with an earlier run by label).
   **Ask the owner before running it** (it takes over the app for ~15 minutes) unless they said otherwise.
+  Quick reruns of one thing: `-Themes hollow -Only home-scroll,settings` (routines: `idle`,
+  `home-scroll`, `rows`, `grid`, `show`, `search`, `settings`, `player`; app flags in `perf.rs`).
+  The app flag `--stress-stay` keeps it open afterwards (last theme, big library) for a closer look.
+  Result files stay local in `.debug/perf` (gitignored); the numbers that matter are copied below.
+- **Profiling the installed app:** start it through WMI with the web view's debugging port open
+  (`cmd.exe /c set WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9333&& start "" "<exe>" <args>`;
+  close the app first, or the args go to the running copy), optionally with
+  `--stress --stress-only=<routine> --stress-stay`, then record a Chrome trace over the DevTools
+  protocol (Node's built-in WebSocket) and sum time per event (style, layout, paint, layerize, GPU).
+  The October helper scripts were scratch files and are gone; rebuild them from this description.
 - `DA_PROFILE=1` builds keep code readable for profiling.
+
+**Measured (missed frames, baseline 2026-10-29 → 2026-10-30):**
+
+| Hollow's Eve | before | after | | Big library (1,500 titles) | before | after |
+|---|---|---|---|---|---|---|
+| idle Home | 3.6 % | 0.4 % | | Hollow grid scroll | 56.5 % | 0.5 % |
+| Home scroll | 13.2 % | 3.4 % | | Hollow idle | 42.7 % | 1–6 % |
+| tab switch | 19.5 % | 4–9 % | | Hollow Home scroll | 51.6 % | 4.1 % |
+| search | 11.7 % | 3.5 % | | Hollow tab switch | 94 % | 32.5 % |
+| Settings scroll | 18.1 % | 2.6 % | | Snowdin tab switch | 68 % | 15.7 % |
+| corner-player browse | 11.6 % | 0.6 % | | Snowdin search | 28 % | 1.9 % |
+| show page close | 6.2 % | 1.5 % | | Paper/Neon theme switch | 54 % | 2–6 % |
+| show page open | 8.9 % | 10.0 % | | | | |
+| Settings open | 25 % | ~17–21 % | | | | |
+| corner player open | 27 % | 22.6 % | | | | |
+| theme switch | 26.8 % | ~40 % (varies a lot) | | | | |
+
+Opening/closing a show page got a further fix after the last full run (the page behind it kept
+but not drawn): by hand 12–34 → 4–16 missed frames opening, 16–20 → 8–11 closing.
 
 **Lessons (keep regressions out):**
 - Unique inline custom properties on many elements kill style sharing → per-item looks go into
   generated classes (`.sd-cap-N`, `.he-fr-N`), and a cover's colour sits only on its picture.
 - `visibility:hidden`/`display:none` on big subtrees forces full restyles → use `content-visibility`.
-- Finished animations with fill `both` keep compositor layers → let them go.
+- Pictures handed through a variable (`background: var(--x)` with a data/blob URL) are re-read for
+  every element → write the concrete `url(...)` into a generated rule.
+- Finished animations with fill `both` keep compositor layers (once 137 layers) → entrance
+  animations use `backwards`.
 - Measuring (`offsetWidth`, `getBoundingClientRect`) in rAF, on hidden pages, or for every cover
-  forces layout → use sizes the browser reports (ResizeObserver) and measure once.
-- Many small CSS animations on SVG parts repaint everything → step them together (`clock.ts`), and
-  pre-render static vector art to bitmaps.
-- Big pages: keep them mounted but hidden instead of re-making them (Home, library under the player).
+  forces layout → use sizes the browser reports (ResizeObserver, IntersectionObserver) and measure
+  once per kind of cover.
+- Many small CSS animations on SVG parts repaint everything → step them together (`clock.ts`).
+- Detailed SVGs with blur/drop-shadow are re-drawn by the graphics card for every cover → flatten
+  them to PNGs (`art.ts` `flatten`, shadow baked in, key includes the screen's pixel ratio), **one at a
+  time in idle moments** (`inTurn`): flattening all at once once froze the app for 300 ms.
+- Big pages: keep them mounted but hidden with `content-visibility: hidden` (keeps the scroll
+  position) instead of re-making them: Home on other tabs, the page behind a show page
+  (`.is-covered`), the library under the player. Code that walks or measures the page skips
+  `.is-covered` parts, and timers on hidden parts pause (Spotlight, Hollow's Eve's friends).
+- First-use costs are paid early, in idle moments: fonts (4 s after start), sounds (6 s), an
+  invisible render of Settings (8 s, and 3 s after a theme change).
+- Opening Settings and switching tabs go through React's `startTransition`.
+- Moving scenery holds still while scrolling and carries on afterwards (`freeze.ts` `scrolling()`,
+  used by the clock and the spider).
+- Whole-page walks skip covers (e.g. the scrollbar redraw on theme change: 1.7 s → 0.2 s with a big
+  library).
 
 ---
 
@@ -1037,6 +1089,11 @@ From earlier sessions (owner's wishes or postponed):
 
 Newest first. One line per change (or batch), dated. Version releases are described in detail in
 `docs/release-notes/`.
+
+- **2026-12-17** — Spec only: §14 now has the measured before/after numbers, quick-rerun and
+  profiling instructions and the full list of performance lessons from October; §10.3, §12.3 and
+  §12.4 mention the hidden page behind a show page, Hollow's Eve's idle picture queue and scroll
+  hold, and the sound warm-up. No app change.
 
 - **2026-12-17** — **v0.5.7 released** (owner's OK): the performance work, Copy for Grimoire,
   Explorer-style file sizes, the "time left" fix and the full font credits
