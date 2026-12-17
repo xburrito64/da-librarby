@@ -327,7 +327,8 @@ Hidden/system entries and names starting with `.` or `$` are skipped; lists are 
    `Movies/Mobies/Films/Filme`…) are scanned as their own kind. So whole drives work as one library.
 2. **Shows library (anime/shows):** each folder is a show (`scan_show`); a loose video is a movie.
    Show name from the folder: release tags, year, `S01`/`Season 1-13`, `Complete`, episode ranges
-   like `(001-220 + Movies)` removed (`parse::show_title`).
+   like `(001-220 + Movies)` removed (`parse::show_title`). Season markers and `Complete` are
+  peeled off the end until none is left (`Cosmos (1980) Season 1 S01 (...)` → Cosmos, 1980).
 3. **Inside a show folder**, each subfolder is classified (`parse::classify_folder`, only the part
    before a `+` counts, a leading number like `01.` only orders):
    - **Extras** (extras, featurettes, bonus, NC/NCOP, OST, trailers, openings…): listed under
@@ -944,7 +945,7 @@ this is fine even while the owner watches something.
   watch history, ratings, matching (with fake AniList), TMDB mapping, One Pace, update parsing.
 - **Real-folder checks (ignored by default, need the drives):**
   `cargo test dump_real_libraries -- --ignored --nocapture` (prints what the scanner makes of
-  F:\Anime, F:\Cartoons, H:\Cartoons, F:\Mobies, D:\Anime, D:\Cartoons, D:\Mobies) and
+  F:\Anime, F:\Cartoons, H:\Cartoons, F:\Mobies, D:\Anime, D:\Cartoons, D:\Mobies, D:\Shows) and
   `cargo test live_anime_matching -- --ignored --nocapture` (matches the real anime folders against
   live AniList). **Run these after any parsing/matching change.**
 - `npx tsc --noEmit` type-checks the frontend (clean on 2026-12-05; strict, no unused locals/params).
@@ -1090,6 +1091,11 @@ From earlier sessions (owner's wishes or postponed):
 Newest first. One line per change (or batch), dated. Version releases are described in detail in
 `docs/release-notes/`.
 
+- **2026-12-17** — Cosmos (1980) didn't show: the new `D:\Shows` folder had never been added as a
+  library (D: is added folder by folder), so it was added. Its folder name `Cosmos (1980) Season 1
+  S01 (...)` also came out as "Cosmos Season 1"; `show_title` now peels every trailing season
+  marker and "Complete", not just one (§6.2). No other real show changed name. `D:\Shows` is in
+  the real-folder dump (§15.3).
 - **2026-12-17** — Spec only: §14 now has the measured before/after numbers, quick-rerun and
   profiling instructions and the full list of performance lessons from October; §10.3, §12.3 and
   §12.4 mention the hidden page behind a show page, Hollow's Eve's idle picture queue and scroll

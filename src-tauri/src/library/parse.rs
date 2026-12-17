@@ -172,8 +172,14 @@ pub fn title_and_year(name: &str) -> (String, Option<i32>) {
 pub fn show_title(folder: &str) -> (String, Option<i32>) {
     let without_ranges = EPISODE_RANGE_PARENS.replace_all(folder, " ");
     let (title, year) = title_and_year(&without_ranges);
-    let title = SEASON_SUFFIX.replace(&title, "");
-    let title = COMPLETE_SUFFIX.replace(&title, "");
+    // Peel season markers and "Complete" off the end until none is left: names often carry two,
+    // like "Cosmos Season 1 S01" or "Show S01-S03 Complete".
+    let mut title = title;
+    loop {
+        let peeled = COMPLETE_SUFFIX.replace(&SEASON_SUFFIX.replace(&title, ""), "").into_owned();
+        if peeled == title { break; }
+        title = peeled;
+    }
     let title = clean_text(&title);
     if title.is_empty() { (clean_text(folder), year) } else { (title, year) }
 }
@@ -491,6 +497,14 @@ mod tests {
         assert_eq!(show_title("Some Show S01-S05"), ("Some Show".into(), None));
         assert_eq!(show_title("Adventure Time∶ Fionna and Cake"), ("Adventure Time: Fionna and Cake".into(), None));
         assert_eq!(show_title("SpongeBob SquarePants"), ("SpongeBob SquarePants".into(), None));
+        // "Season 1" and "S01" both, with the year and the release tags after them.
+        assert_eq!(
+            show_title("Cosmos (1980) Season 1 S01 (1080p x265 HEVC 10bit AAC 5.1 Silence)"),
+            ("Cosmos".into(), Some(1980))
+        );
+        assert_eq!(show_title("Some Show S01-S03 Complete Season 1"), ("Some Show".into(), None));
+        let e = parse_episode("Cosmos (1980) - S01E13 - Who Speaks for Earth (1080p x265 Silence)");
+        assert_eq!((e.season, e.episode, e.title.as_deref()), (Some(1), Some(13.0), Some("Who Speaks for Earth")));
     }
 
     #[test]
