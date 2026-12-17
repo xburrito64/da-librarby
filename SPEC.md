@@ -15,7 +15,7 @@ Claude sessions first, and readable for the owner too.
 - Numbers quoted here (timings, limits, versions) come from named constants in the code; the file
   and constant are given so they can be checked.
 
-Last full review: **2026-12-05** (app version 0.5.6 + unreleased work, see §20).
+Last full review: **2026-12-05**. Current release: **v0.5.7** (2026-12-17).
 
 ---
 
@@ -1038,6 +1038,10 @@ From earlier sessions (owner's wishes or postponed):
 Newest first. One line per change (or batch), dated. Version releases are described in detail in
 `docs/release-notes/`.
 
+- **2026-12-17** — **v0.5.7 released** (owner's OK): the performance work, Copy for Grimoire,
+  Explorer-style file sizes, the "time left" fix and the full font credits
+  (`docs/release-notes/v0.5.7.md`).
+
 - **2026-12-06** — Interface checks added: `npm test` (Vitest + happy-dom, dev tools only) with 40
   checks of what Play starts, "time left", rating styles, track choices and the Grimoire copy's
   shape. `timeLeft` moved from `TitlePage.tsx` to `api.ts` so it can be checked. No visible change.
@@ -1068,10 +1072,10 @@ Newest first. One line per change (or batch), dated. Version releases are descri
 - **2026-12-05** — Spec sheet written from a full review of the code (this file); `CLAUDE.md`
   updated (read the spec every session, update it with every change, commit *and* push, all six
   themes, tools). No app behaviour changed.
-- **2026-11-13/14** *(unreleased since v0.5.6)* — Copy for Grimoire (cover menu + Settings), with
+- **2026-11-13/14** *(released in v0.5.7)* — Copy for Grimoire (cover menu + Settings), with
   original language and all title names; file sizes shown like Windows Explorer (1 MB = 1024×1024,
   cut off).
-- **2026-10-29/30** *(unreleased since v0.5.6)* — Performance work: stress test + report + frame
+- **2026-10-29/30** *(released in v0.5.7)* — Performance work: stress test + report + frame
   meter; Hollow's Eve frames/friends as bitmaps, stepped animations, scenery freezing; Snowdin snow
   piles as generated rules; Home and library kept mounted; Settings warm-up.
 - **v0.5.6 and earlier** — see `docs/release-notes/v0.1.0.md` … `v0.5.6.md`. Highlights: v0.1.0
