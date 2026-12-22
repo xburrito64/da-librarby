@@ -912,6 +912,10 @@ but not drawn): by hand 12–34 → 4–16 missed frames opening, 16–20 → 8�
 
 ### 15.1 Prerequisites (on this PC)
 
+The project lives in `C:\Dev\Da Librarby`, beside the owner's other projects (until 2026-12-22 it was
+in `C:\Projects`). Nothing in the repo depends on the location; after moving it again, leave out
+`src-tauri/target` (it stores full paths) and let it build fresh.
+
 Rust (rustup), Node.js, Visual Studio C++ build tools, `libmpv-2.dll` in `src-tauri/lib`
 (`scripts/setup-mpv.ps1`, pinned to shinchiro release 20261005, ~120 MB, not in git), `npm install`.
 
@@ -1090,6 +1094,9 @@ From earlier sessions (owner's wishes or postponed):
 
 Newest first. One line per change (or batch), dated. Version releases are described in detail in
 `docs/release-notes/`.
+
+- **2026-12-22** — Project folder moved from `C:\Projects` to `C:\Dev\Da Librarby` (§15.1). Checked from
+  there: all tests and checkers, a fresh build and install. No app change.
 
 - **2026-12-17** — Cosmos (1980) didn't show: the new `D:\Shows` folder had never been added as a
   library (D: is added folder by folder), so it was added. Its folder name `Cosmos (1980) Season 1
