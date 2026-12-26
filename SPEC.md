@@ -150,6 +150,7 @@ LICENSE                   GPL-3.0
 app-icon.svg              source of the app icon (npx tauri icon app-icon.svg → src-tauri/icons)
 docs/release-notes/       one file per published version (vX.Y.Z.md), used as GitHub release text
 docs/themes/              design mockups made before building Snowdin and Hollow's Eve
+docs/research/            what other watching apps do and what people wish for (other-apps.md)
 scripts/
   install.ps1             build release + install for current user (via WMI, see §15)
   install-app.ps1         the install step itself (closes app, silent install, shortcuts)
@@ -1058,6 +1059,10 @@ exports, clippy) was done on 2026-12-05.
 
 ## 18. Ideas and plans
 
+**Researched ideas:** `docs/research/other-apps.md` (2026-12-26) compares streaming services, home library
+apps and trackers with this app and lists 26 numbered ideas (its §7). None is decided yet: the owner
+picks by number. Move an idea here, or build it, once it's chosen.
+
 From earlier sessions (owner's wishes or postponed):
 - **AniList sync** (watch progress to the owner's AniList account) — postponed by the owner.
 - **Phone remote** — postponed by the owner.
@@ -1094,6 +1099,10 @@ From earlier sessions (owner's wishes or postponed):
 
 Newest first. One line per change (or batch), dated. Version releases are described in detail in
 `docs/release-notes/`.
+
+- **2026-12-26** — Research written down: `docs/research/other-apps.md`, what other watching apps offer,
+  what works, what people complain about and never got, where this app stands, and numbered ideas
+  (§18 points to it). No app change.
 
 - **2026-12-22** — Project folder moved from `C:\Projects` to `C:\Dev\Da Librarby` (§15.1). Checked from
   there: all tests and checkers, a fresh build and install. No app change.
