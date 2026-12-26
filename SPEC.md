@@ -652,12 +652,14 @@ next episode sat there paused).
   signs/forced ones. Pressing again goes further back. Never saved as the show's choice.
 - **Clear voices / Night sound** (audio menu, per show; `sound.ts`): off, soft, strong. mpv filters (`af`, labels
   `voices` and `night`), other ones for surround (centre speaker up, rest down) than for stereo (`dialoguenhance`).
-  Measured 2026-12-27 on nine real scenes through the app's own mpv: voices stand out 3/6 dB more in stereo and 5/10
-  in surround (soft/strong); overall loudness stays within about 2.5 dB, so it isn't just "louder"; stereo loses
-  5–7/9–12 dB of width (the price: more of the sides kept = less clear voices). Night sound takes about 5/7 dB off the
-  quiet-to-loud range of films. Lessons: the first version made stereo 7 dB louder and nearly mono; a quick release
-  (300 ms) made the background swell between words, 2.5 s halves that; `dialoguenhance` comes out 37 ms late, taken
-  back with `asetpts`. Switching while playing: no clicks, at most a 15 ms dip. The owner has yet to listen.
+  **What the owner heard (2026-12-27):** night sound works well. Clear voices at the same overall loudness, with only
+  the rest turned down, he heard as "the music got quieter, not sure about the voices". So the voices themselves come
+  forward now: louder, and crisper around 3 kHz, on the middle channel only. Measured on real scenes through the app's
+  own mpv: surround, voices +3/+5 dB (speech range +5/+7) and the rest −4/−8; stereo about +2/+2 (+3/+3) and
+  −1/−3. The price: up to a few dB louder overall while someone talks, and stereo music 7–14 dB less wide. Night sound
+  takes about 5/7 dB off the quiet-to-loud range of films. Lessons: the first version made stereo 7 dB louder and
+  nearly mono; a quick release (300 ms) made the background swell between words, 2.5 s halves that; `dialoguenhance`
+  comes out 37 ms late, taken back with `asetpts`. Switching while playing: no clicks, at most a 15 ms dip.
 - **Subtitle timing** (G earlier, H later, 0.1 s; also in the menu), remembered per file; a subtitle file dropped
   onto the video is used and remembered (`useSubtitleFixes`).
 - **Fallen asleep** (`useSitting`, `asleep.rs`): Windows' last mouse or key press counts (`GetLastInputInfo`), so
@@ -1182,7 +1184,7 @@ exports, clippy) was done on 2026-12-05.
 gets lost (+ filler marks), 2 the player, 3 spoilers and coming back, 4 choosing, 5 channels, 6 memories.
 It has a verdict on all 26 ideas, open questions for the owner and technical notes per round. **Rounds 1
 and 2 are built and installed** (2026-12-26; not released on GitHub yet: the owner wants one release after all six).
-Still to hear from him: which clear-voices and night-sound strengths he likes. "Pick together" is
+Night sound has his OK; still to hear: clear voices after it was made stronger (2026-12-27). "Pick together" is
 talked through with the owner before it's built. Keep it current: tick rounds off there as they're released.
 
 **Researched ideas:** `docs/research/other-apps.md` (2026-12-26) compares streaming services, home library
@@ -1227,7 +1229,8 @@ Newest first. One line per change (or batch), dated. Version releases are descri
 `docs/release-notes/`.
 
 - **2026-12-27** — Sound check of clear voices and night sound: no more jump in loudness, music stays wide, the
-  background no longer swells between words, lips fit again in stereo (§9.2).
+  background no longer swells between words, lips fit again in stereo (§9.2). After the owner listened: voices
+  themselves come forward (louder, crisper), instead of only the music going down.
 - **2026-12-26** — Round 2, "The player pays attention", built (§9.2, §9.7): openings found almost everywhere (by
   ear, too) and skipped by itself if wanted, "What did they say?", clear voices and night sound, falling asleep
   noticed and taken back, subtitle timing and dropped subtitle files, the countdown's length. The player's timers are
