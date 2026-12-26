@@ -199,7 +199,7 @@
 /* The episodes: a big number like a chapter's in an old book, the name in the title font, a line of
    facts (its code, length, how far you are), two lines of its story in the tablet font. */
 :root[data-theme="hollow"] .ep {
-  grid-template-columns: 44px 200px minmax(0, 1fr) auto;
+  grid-template-columns: minmax(44px, max-content) 200px minmax(0, 1fr) auto;
   gap: 16px;
   padding: 16px 14px;
   border-radius: 0;

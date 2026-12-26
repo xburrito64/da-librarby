@@ -1,0 +1,200 @@
+/* Filler marks, and the small questions the app asks (skip it? the same show? sure?) */
+
+/* ---------- The mark on an episode ---------- */
+
+.fill-tag {
+  flex: none;
+  display: inline-block;
+  padding: 1px 7px;
+  border: 1px solid color-mix(in srgb, currentColor 45%, transparent);
+  border-radius: var(--btn-radius);
+  font-family: var(--font-label);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.5;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  color: var(--muted);
+}
+
+/* Partly story: only a hint. */
+.fill-tag[data-fill="mixed"] {
+  padding-inline: 0;
+  border-color: transparent;
+  background: none;
+  font-weight: 500;
+  opacity: 0.75;
+}
+
+.ccard__ep .fill-tag {
+  margin-left: 8px;
+  font-size: 10px;
+}
+
+/* Passed over: stepped back, but there, and as before when pointed at. */
+.ep.is-skipped :is(.ep__desc, .ep__name, .ep__num) {
+  opacity: 0.6;
+}
+
+.ep.is-skipped .ep__still img.is-loaded {
+  opacity: 0.45;
+}
+
+.ep.is-skipped:is(:hover, :focus-visible) :is(.ep__still img.is-loaded, .ep__desc, .ep__name, .ep__num) {
+  opacity: 1;
+}
+
+/* What a theme lays over a skipped episode's picture (snow, a web). */
+.ep.is-skipped .ep__still::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.ep.is-skipped:is(:hover, :focus-visible) .ep__still::after {
+  opacity: 0;
+}
+
+/* ---------- The line under a season's card ---------- */
+
+.fill-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 20px;
+  margin: -6px 0 16px;
+  padding: 0 22px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.fill-bar__switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+/* ---------- A small question ---------- */
+
+.ask {
+  box-sizing: border-box;
+  max-width: 620px;
+  margin-top: 18px;
+  padding: 14px 18px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg-elev);
+  color: var(--text);
+}
+
+.ask__title {
+  margin: 0 0 4px;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.ask__text {
+  margin: 0 0 12px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.ask__path {
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.ask__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+:root .ask .btn.btn--danger,
+:root .ask .btn.btn--danger:hover {
+  border-color: var(--danger);
+  background: var(--danger);
+  color: #fff;
+}
+
+/* ---------- Settings: folders set aside, safety copies ---------- */
+
+.folder {
+  flex-wrap: wrap;
+}
+
+.folder__path {
+  min-width: 200px;
+}
+
+.folder .ask,
+.copies .ask {
+  flex-basis: 100%;
+  min-width: 0;
+  max-width: none;
+  margin-top: 4px;
+}
+
+.copies > .ask {
+  margin: 0 0 12px;
+}
+
+.aside-folders {
+  margin: 18px 0 12px;
+}
+
+.aside-folders__title {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.folder--aside .folder__path {
+  color: var(--muted);
+}
+
+.copies__list {
+  margin: 14px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.copies__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  padding: 9px 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.copies__day {
+  flex: 1;
+  min-width: 180px;
+  font-weight: 700;
+}
+
+.copies__time {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.copies__inside {
+  font-size: 13px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}

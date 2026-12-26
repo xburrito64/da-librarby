@@ -18,6 +18,7 @@ import "./paper.css";
 import "./neon.css";
 import "./mochi.css";
 import type { Copy } from "./copy";
+import { areFiller } from "../library/fillerRules";
 import type { SoundName, SoundPlayer } from "./sound";
 import { SNOWDIN } from "./snowdin";
 import { HOLLOW } from "./hollow";
@@ -82,24 +83,28 @@ export const THEMES: Theme[] = [
     name: "Velvet",
     description: "Cinematic and dark. Deep blacks, soft glass, and colour that glows out of the artwork.",
     dark: true,
+    extras: { copy: { fillerAhead: (a) => `An intermission: ${areFiller(a)}.` } },
   },
   {
     id: "paper",
     name: "Paper",
     description: "A film magazine. Warm paper, ink-black serif headlines, thin rules and a red spot colour.",
     dark: false,
+    extras: { copy: { fillerAhead: (a) => `Editor's note: ${areFiller(a)}.` } },
   },
   {
     id: "neon",
     name: "Neon",
     description: "Synthwave arcade. Midnight purple, glowing magenta and cyan, sharp corners and readouts.",
     dark: true,
+    extras: { copy: { fillerTag: "Side quest", fillerPartTag: "Part side quest", fillerAhead: (a) => `Side quest detected: ${areFiller(a)}.` } },
   },
   {
     id: "mochi",
     name: "Mochi",
     description: "Soft and cosy. Pastel lavender and peach, rounded everything, bouncy little covers.",
     dark: false,
+    extras: { copy: { fillerAhead: (a) => `Little side snacks! ${areFiller(a)}.` } },
   },
   SNOWDIN,
   HOLLOW,

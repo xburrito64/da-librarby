@@ -1,7 +1,7 @@
 # The plan: what Da Librarby learns next
 
 Written 26 December 2026. It turns the research in [`other-apps.md`](../research/other-apps.md) (26 numbered
-ideas) into six rounds of work. **Nothing here is built yet.** The numbers in brackets, like (2), are the
+ideas) into six rounds of work. **Round 1 is being built;** the rest isn't started. The numbers in brackets, like (2), are the
 research's idea numbers.
 
 **In a hurry?** Read §1 and §8.
@@ -89,7 +89,7 @@ The research compared apps. Before planning I read our code and tried the uncert
 **1b. History follows the show**
 - Moved to another folder or drive, or renamed: history, ratings, My List and hand-made fixes come along.
 - **Sure** (same size, same date, and the old one is gone): it just happens, with a quiet note.
-- **Not sure** (the old drive isn't plugged in, or both copies exist): it asks once. "Is this the same
+- **Not sure** (the old drive isn't plugged in, or the files are different ones): it asks once. "Is this the same
   Fairy Tail as on F:? Bring your history over?"
 - A drive that comes back with a new letter is recognised as the same drive.
 
@@ -270,8 +270,8 @@ So that six rounds don't turn into a cluttered app:
 | 20 | Your endings, your way | **Round 2** |
 | 21 | Diary | **Round 6** |
 | 22 | Forgiving search | **Round 4** |
-| 23 | Pick together | Waits for question 4 (§8) |
-| 24 | Sofa mode | Waits for question 4 (§8) |
+| 23 | Pick together | Wanted. **Talk it through with the owner first**, then build |
+| 24 | Sofa mode | Wanted: controller support, after round 4 |
 | 25 | Several versions of one film | No. It hardly happens here |
 | 26 | Hide a title | **Round 4** |
 
@@ -292,15 +292,14 @@ Everything in the research's "what not to copy" list (§8 there) stays out.
 
 ---
 
-## 8. Questions for the owner
+## 8. Questions for the owner (answered 26 December 2026)
 
-1. **Shall I start with round 1?** Or is there something you want sooner?
-2. **AniSkip:** may the app ask a free community service for opening times? It sends the anime's number and the episode number,
-   nothing about you. *My suggestion: yes, with a switch to turn it off.*
-3. **Spoiler veil:** on for everyone at first, or off? *My suggestion: off, with one friendly offer the
-   first time you open a show you haven't started.*
-4. **Do you ever watch from the sofa or bed, or together with someone?** That decides about the controller mode (24)
-   and picking together (23). *Without an answer, both wait.*
+1. **The order:** as planned. Round 1 has started.
+2. **AniSkip:** yes, the app may ask it, with a switch to turn it off.
+3. **Spoiler veil:** off at first, with one friendly offer the first time a show is opened that isn't started.
+4. **Sofa, bed, together:** yes, both. **Controller support (24)** is wanted: planned as its own round
+   once round 4 is there (it needs "Tonight" and the filters to be worth steering from the sofa).
+   **Pick together (23)** is wanted too, but **not to be built before going through it with the owner.**
 
 ---
 

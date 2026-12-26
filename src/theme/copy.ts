@@ -1,5 +1,6 @@
 // Texts a theme may replace with its own (see `extras.copy` in themes.ts).
 import { useThemeInfo } from "./theme";
+import { areFiller } from "../library/fillerRules";
 
 export interface Copy {
   /** The search box, empty. */
@@ -39,6 +40,11 @@ export interface Copy {
    *  the favourite day, the biggest binge) and of the hour watched most (shown by themes that show
    *  it on its own). */
   statsFacts: { longest: string; late: string; day: string; binge: string; peak: string };
+  /** The mark on an episode that's filler, and on one that's partly filler. */
+  fillerTag: string;
+  fillerPartTag: string;
+  /** Filler is next (`which`: "57 to 71" or "26", null when they aren't numbered in a row). */
+  fillerAhead: (ahead: { which: string | null; count: number }) => string;
   /** A movie page's "Check" button shows this in place of the description. None by default.
    *  Lines after the first that start with "* " get the same mark as a text box's first line. */
   check?: (movie: CheckInfo) => string;
@@ -73,6 +79,9 @@ const COPY: Copy = {
   seasonDone: (show, season) => `${season} of ${show} finished. On to the next one!`,
   showDone: (show) => `You've finished ${show}. Every episode watched!`,
   sleepDone: "Sleep timer: paused. Good night!",
+  fillerTag: "Filler",
+  fillerPartTag: "Part filler",
+  fillerAhead: (a) => `${areFiller(a)}. Skip ${a.count === 1 ? "it" : "them"}?`,
   statsTab: "Watch time",
   statsEmpty: "Nothing watched yet. Once you've watched something, how much and when shows up here.",
   statsFacts: { longest: "Longest day", late: "Night owl", day: "Favourite day", binge: "Biggest binge", peak: "Busiest hour" },

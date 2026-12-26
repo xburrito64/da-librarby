@@ -2,7 +2,8 @@
 //! app can show everything instantly on start, before any rescan.
 //!
 //! Nothing is deleted when files disappear: rows are marked `present = 0`, so
-//! metadata and watch history survive a disconnected drive or a moved folder.
+//! metadata and watch history survive a disconnected drive. What's moved or renamed is recognised, and
+//! its history goes with it (`moves.rs`); a folder taken out of the library is only set aside.
 //!
 //! Here: the tables and their upgrades (`open`). The rest is in the parts below: library folders,
 //! applying a scan, reading for the interface, search.
@@ -18,15 +19,17 @@ use super::scan::{LibraryKind, ScannedTitle};
 
 mod libraries;
 mod apply;
+mod moves;
 mod read;
 mod search;
 
 pub use libraries::*;
 pub use apply::*;
+pub use moves::*;
 pub use read::*;
 pub use search::*;
 
-const SCHEMA_VERSION: i32 = 17;
+pub const SCHEMA_VERSION: i32 = 18;
 
 const SCHEMA_V1: &str = "
 CREATE TABLE libraries (
@@ -148,6 +151,12 @@ pub fn open(path: &Path) -> rusqlite::Result<Connection> {
          PRAGMA synchronous = NORMAL;
          PRAGMA foreign_keys = ON;",
     )?;
+    upgrade(&conn)?;
+    Ok(conn)
+}
+
+/// Brings a database (new, from an older version, or an old safety copy) to today's tables.
+pub fn upgrade(conn: &Connection) -> rusqlite::Result<()> {
     let version: i32 = conn.query_row("PRAGMA user_version", [], |r| r.get(0))?;
     if version < 1 {
         conn.execute_batch(SCHEMA_V1)?;
@@ -222,7 +231,7 @@ pub fn open(path: &Path) -> rusqlite::Result<Connection> {
     if version < 14 {
         // Each time a file was watched, what was watched so far worked out from the hours logged.
         conn.execute_batch(super::watch::SCHEMA_V14)?;
-        super::watch::fill_viewings(&conn)?;
+        super::watch::fill_viewings(conn)?;
     }
     if version < 15 {
         // Your ratings, and the "How was it?" notes waved away.
@@ -246,8 +255,13 @@ pub fn open(path: &Path) -> rusqlite::Result<Connection> {
              UPDATE title_meta SET banner_tmdb = banner, banner = NULL WHERE provider = 'anilist' AND banner LIKE 'tmdb-%';",
         )?;
     }
-    conn.pragma_update(None, "user_version", SCHEMA_VERSION)?;
-    Ok(conn)
+    if version < 18 {
+        // Folders set aside instead of removed, drives known by their number, history that follows
+        // moved files (moves.rs), and filler episodes (filler.rs).
+        conn.execute_batch(SCHEMA_V18)?;
+        conn.execute_batch(super::filler::SCHEMA_V18)?;
+    }
+    conn.pragma_update(None, "user_version", SCHEMA_VERSION)
 }
 
 /// The extras that turned out to be specials: their paths, and the names they were found by.

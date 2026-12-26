@@ -4,6 +4,7 @@ import "@fontsource-variable/pixelify-sans";
 import "./snowdin.css";
 import type { Theme } from "../themes";
 import type { CheckInfo } from "../copy";
+import { areFiller } from "../../library/fillerRules";
 import { HEART_RED, ICONS, heartScroll, setHeartColors } from "./art";
 import { setScrollLook } from "../autoscroll";
 import { SOUNDS } from "./sounds";
@@ -116,6 +117,7 @@ export const SNOWDIN: Theme = {
     copy: {
       searchPlaceholder: "Search",
       searchNone: "* But nobody came.",
+      fillerAhead: (a) => `* The path splits here. One side is snowed over.\n* (${areFiller(a)}.)`,
       emptyTitle: "* The shelves are empty.",
       emptyText: "* Add the folders or drives where your anime, shows and movies live, and they'll fill these shelves.",
       emptyScanTitle: "* Nothing on the shelves yet.",

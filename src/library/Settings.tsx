@@ -5,7 +5,8 @@ import { getVersion } from "@tauri-apps/api/app";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { disable as disableAutostart, enable as enableAutostart, isEnabled as autostartEnabled } from "@tauri-apps/plugin-autostart";
 import { copiedText, copyForGrimoire, grimoireCopy, type Progress } from "./grimoire";
-import { library, metadata, guessKind, img, updates, KIND_LABELS, type Library, type LibraryKind, type TitleSummary, type Update } from "./api";
+import { library, metadata, guessKind, img, updates, KIND_LABELS, type FolderHistory, type Library, type LibraryKind, type TitleSummary, type Update } from "./api";
+import { SafetyCopies } from "./SafetyCopies";
 import { getSetting, setSetting } from "../ui/settings";
 import { useCornerPlayerSetting } from "../player/corner";
 import { UPDATES_SETTING } from "../ui/UpdateNote";
@@ -67,6 +68,7 @@ export default function Settings({ section, onSection, libraries, titles, onLibr
           {section === "ratings" && <Ratings />}
           {section === "general" && <General onError={onError} />}
           {section === "library" && <Folders libraries={libraries} onChange={onLibraries} onError={onError} />}
+          {section === "library" && <SafetyCopies onError={onError} />}
           {section === "library" && <GrimoireCopy onError={onError} />}
           {section === "online" && <Online onError={onError} />}
           {section === "shortcuts" && <Shortcuts />}
@@ -598,6 +600,10 @@ function About() {
           one-pace-metadata project.
         </p>
         <p>
+          <strong>Filler episodes</strong> come from SkipTheFiller's open list (skipthefiller.com, CC BY 4.0), cut down to the shows
+          that have any.
+        </p>
+        <p>
           <strong>Da Librarby</strong> is free software under the GNU General Public License, version 3 or later. Its source code
           is on GitHub at xburrito64/da-librarby.
         </p>
@@ -698,8 +704,33 @@ function Online({ onError }: { onError: (message: string) => void }) {
   );
 }
 
+/** "142 watched, 9 ratings and 2 on My List", or null. */
+function hangsOn(f: FolderHistory) {
+  const parts = [
+    f.watched > 0 ? `${f.watched} watched` : null,
+    f.ratings > 0 ? `${f.ratings} rating${f.ratings === 1 ? "" : "s"}` : null,
+    f.listed > 0 ? `${f.listed} on My List` : null,
+  ].filter(Boolean);
+  return parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}` : (parts[0] ?? null);
+}
+
 function Folders({ libraries, onChange, onError }: { libraries: Library[]; onChange: (l: Library[]) => void; onError: (m: string) => void }) {
   const [pending, setPending] = useState<{ path: string; kind: LibraryKind } | null>(null);
+  /** The folder being taken out, with what hangs on it. */
+  const [removing, setRemoving] = useState<FolderHistory | null>(null);
+  /** Folders taken out before, and the one about to be forgotten. */
+  const [aside, setAside] = useState<FolderHistory[]>([]);
+  const [forgetting, setForgetting] = useState<number | null>(null);
+  const fail = (e: unknown) => onError(String(e));
+  useEffect(() => {
+    library.history(true).then(setAside).catch(() => {});
+  }, [libraries]);
+
+  const askRemove = (id: number) =>
+    library
+      .history(false)
+      .then((all) => setRemoving(all.find((f) => f.id === id) ?? null))
+      .catch(fail);
 
   const pick = async () => {
     const path = await open({ directory: true, multiple: false, title: "Choose a library folder" });
@@ -731,11 +762,82 @@ function Folders({ libraries, onChange, onError }: { libraries: Library[]; onCha
             {KIND_LABELS[lib.kind]} · {lib.titleCount} title{lib.titleCount === 1 ? "" : "s"}
             {lib.online ? "" : " · offline"}
           </span>
-          <button className="btn btn--small" onClick={() => library.remove(lib.id).then(onChange).catch((e) => onError(String(e)))}>
-            Remove
-          </button>
+          {removing?.id !== lib.id ? (
+            <button className="btn btn--small" onClick={() => askRemove(lib.id)}>
+              Remove…
+            </button>
+          ) : (
+            <div className="ask folder__ask">
+              <p className="ask__title">Take this folder out of the library?</p>
+              <p className="ask__text">
+                Its {removing.titles} title{removing.titles === 1 ? "" : "s"} won't show any more. The videos stay where they are, and
+                {hangsOn(removing) ? ` ${hangsOn(removing)} are kept: add the folder again and it's all back.` : " you can add it again any time."}
+              </p>
+              <div className="ask__actions">
+                <button
+                  className="btn btn--small btn--primary"
+                  onClick={() => {
+                    setRemoving(null);
+                    library.remove(lib.id).then(onChange).catch(fail);
+                  }}
+                >
+                  Take it out
+                </button>
+                <button className="btn btn--small" onClick={() => setRemoving(null)}>
+                  Leave it
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       ))}
+      {aside.length > 0 && (
+        <div className="aside-folders">
+          <h4 className="aside-folders__title">Set aside</h4>
+          {aside.map((f) => (
+            <div key={f.id} className="folder folder--aside">
+              <span className="folder__path">{f.path}</span>
+              <span className="folder__info">{hangsOn(f) ?? "nothing watched"}</span>
+              {forgetting !== f.id ? (
+                <>
+                  <button className="btn btn--small btn--primary" onClick={() => library.add(f.path, f.kind).then(onChange).catch(fail)}>
+                    Bring back
+                  </button>
+                  <button className="btn btn--small" onClick={() => setForgetting(f.id)}>
+                    Forget for good…
+                  </button>
+                </>
+              ) : (
+                <div className="ask folder__ask">
+                  <p className="ask__title">Forget {f.path} for good?</p>
+                  <p className="ask__text">
+                    {hangsOn(f) ? `That erases ${hangsOn(f)}. ` : "Nothing in it was watched. "}
+                    The videos aren't touched. Only a safety copy could bring it back.
+                  </p>
+                  <div className="ask__actions">
+                    <button
+                      className="btn btn--small btn--danger"
+                      onClick={() => {
+                        setForgetting(null);
+                        library
+                          .forget(f.id)
+                          .then(() => library.history(true))
+                          .then(setAside)
+                          .catch(fail);
+                      }}
+                    >
+                      Forget it
+                    </button>
+                    <button className="btn btn--small" onClick={() => setForgetting(null)}>
+                      Keep it
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
       {pending ? (
         <div className="folder folder--new">
           <span className="folder__path">{pending.path}</span>

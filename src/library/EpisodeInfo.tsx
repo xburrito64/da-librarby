@@ -7,6 +7,7 @@ import { convertFileSrc } from "@tauri-apps/api/core";
 import { canResume, episodeFrames, episodeName, fileName, img, ratings, reveal, watch, type FileRow, type FileWatch, type TitleDetail } from "./api";
 import { RatingInput } from "../rating/Rating";
 import { useFileInfo } from "./MovieParts";
+import { FillTag } from "./filler";
 import { clock, date, fileRows, Groups, pictureRows, soundRows, watchingRows } from "./details";
 import { CloseIcon, FolderIcon, PlayIcon, UndoIcon } from "../ui/icons";
 
@@ -56,6 +57,7 @@ export default function EpisodeInfo({ file, title, code, onPlay, onClose }: Prop
     ) : p?.watched ? (
       <span key="watched">Watched</span>
     ) : null,
+    file.filler ? <FillTag key="filler" kind={file.filler} /> : null,
   ].filter(Boolean);
   const picture = file.meta?.thumb ? img(file.meta.thumb) : frame ? convertFileSrc(frame) : null;
   const play = () => {

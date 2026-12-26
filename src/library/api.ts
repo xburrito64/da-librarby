@@ -14,6 +14,45 @@ export interface Library {
   titleCount: number;
 }
 
+/** What hangs on a library folder. */
+export interface FolderHistory {
+  id: number;
+  path: string;
+  kind: LibraryKind;
+  titles: number;
+  /** Episodes and movies watched, and seconds spent watching. */
+  watched: number;
+  seconds: number;
+  ratings: number;
+  listed: number;
+  /** When it was set aside (null = in use). */
+  removedAt: number | null;
+}
+
+/** "mixed": partly story, so it counts as story. */
+export type Filler = "filler" | "mixed";
+
+/** A stretch of filler just ahead, in a show where nothing was decided about it. */
+export interface FillerAhead {
+  first: PlayItem;
+  last: PlayItem;
+  count: number;
+  /** The next part of the story. */
+  then: PlayItem;
+}
+
+/** A show that may be one watched before, somewhere else. */
+export interface HistoryOffer {
+  oldTitle: number;
+  newTitle: number;
+  name: string;
+  from: string;
+  /** Its drive isn't connected (false: the old files are gone). */
+  away: boolean;
+  watched: number;
+  started: number;
+}
+
 export interface TitleSummary {
   id: number;
   libraryId: number;
@@ -38,6 +77,8 @@ export interface TitleSummary {
   score: number | null;
   /** Episodes and movies watched. */
   watched: number;
+  /** Filler that's skipped, and not watched: not counted as something left to watch. */
+  skipped: number;
   /** Episodes and movies added recently and not started yet. */
   newCount: number;
   /** The show itself was added recently. */
@@ -232,6 +273,9 @@ export interface FileRow {
   aired: string | null;
   /** Your rating (10..100), if you gave one. */
   rating: number | null;
+  filler: Filler | null;
+  /** Marked as filler, or as story, by hand. */
+  fillerByHand: boolean;
 }
 
 /** What can be rated: a show or movie, a season, an episode (or any other file). */
@@ -280,12 +324,24 @@ export interface TitleDetail {
   parentName: string | null;
   /** Your rating (10..100), if you gave one. */
   rating: number | null;
+  /** What its Play button starts (worked out once, in src-tauri/src/library/watch.rs, for the button,
+   *  "continue watching" and the player alike). */
+  upNext: { fileId: number; mode: "resume" | "next" | "start" } | null;
+  /** What was decided about its filler (null: asked when it comes up). */
+  fillerChoice: "skip" | "watch" | null;
+  fillerAhead: FillerAhead | null;
+  historyOffer: HistoryOffer | null;
 }
 
 export const library = {
   list: () => invoke<Library[]>("library_list"),
   add: (path: string, kind: LibraryKind) => invoke<Library[]>("library_add", { path, kind }),
+  /** Sets a folder aside: adding it again brings everything back. */
   remove: (id: number) => invoke<Library[]>("library_remove", { id }),
+  /** What hangs on the folders in use, or on those set aside. */
+  history: (aside: boolean) => invoke<FolderHistory[]>("library_history", { aside }),
+  /** Forgets a folder that was set aside, with all its history. */
+  forget: (id: number) => invoke<void>("library_forget", { id }),
   rescan: () => invoke<void>("library_rescan"),
   /** The app came to the front: look for new files (at most once a minute). */
   focused: () => invoke<void>("library_focused"),
@@ -301,6 +357,9 @@ export const library = {
   onScan: (callback: (status: { running: boolean; library: string | null }) => void) =>
     listen<{ running: boolean; library: string | null }>("library:scan", (e) => callback(e.payload)),
   onChanged: (callback: () => void) => listen("library:changed", () => callback()),
+  /** Shows and movies found again somewhere else, their history with them. */
+  onMoved: (callback: (moved: { titleId: number; name: string; from: string; to: string }[]) => void) =>
+    listen<{ titleId: number; name: string; from: string; to: string }[]>("library:moved", (e) => callback(e.payload)),
   /** The last episode of a season was just watched. */
   onFinished: (callback: (finished: FinishedSeason) => void) =>
     listen<FinishedSeason>("library:finished", (e) => callback(e.payload)),
@@ -418,6 +477,9 @@ export interface PlayItem {
   /** Where it was stopped last time. */
   resume: number | null;
   duration: number | null;
+  filler: Filler | null;
+  /** As what plays next: how many episodes of filler were passed over to get here. */
+  passed: number;
 }
 
 export interface ContinueItem extends PlayItem {
@@ -437,8 +499,60 @@ export const watch = {
   /** Removes a show from "continue watching" until something of it is watched again. */
   hide: (titleId: number) => invoke<void>("watch_hide", { titleId }),
   setTitle: (titleId: number, watched: boolean) => invoke<void>("watch_set_title", { titleId, watched }),
+  /** The answer to "is this the same show as before?" */
+  answerOffer: (oldTitle: number, newTitle: number, yes: boolean) => invoke<void>("history_answer", { oldTitle, newTitle, yes }),
   /** How much and when a file was watched. */
   file: (fileId: number) => invoke<FileWatch>("watch_file", { fileId }),
+};
+
+export const filler = {
+  /** Marks episodes by hand; null goes back to the list. */
+  mark: (fileIds: number[], kind: "filler" | "story" | null) => invoke<void>("filler_mark", { fileIds, kind }),
+  /** What to do with a show's filler; null: ask when it comes up. */
+  choose: (titleId: number, mode: "skip" | "watch" | null) => invoke<void>("filler_choose", { titleId, mode }),
+  /** The filler starting at this file, if it's worth asking about. */
+  ahead: (fileId: number) => invoke<FillerAhead | null>("filler_ahead", { fileId }),
+};
+
+/** What's in the library, or in a copy of it, in numbers. */
+export interface Inside {
+  watched: number;
+  seconds: number;
+  ratings: number;
+  listed: number;
+}
+
+export interface SafetyCopy {
+  path: string;
+  kind: "day" | "beforeGoingBack" | "beforeUpdate" | "kept";
+  /** "2026-12-26", with the time for those not made daily. */
+  stamp: string;
+  madeAt: number;
+  /** Only in the second place. */
+  elsewhere: boolean;
+  inside: Inside;
+}
+
+export interface Copies {
+  now: Inside;
+  /** The second place, if one was picked. */
+  place: { path: string; online: boolean; cloud: boolean } | null;
+  /** A drive that would do as one. */
+  suggestion: { drive: string; label: string; free: number } | null;
+  asked: boolean;
+  copies: SafetyCopy[];
+}
+
+/** Safety copies of the watch history (src-tauri/src/library/backup.rs). */
+export const backup = {
+  copies: () => invoke<Copies>("backup_copies"),
+  isCloud: (path: string) => invoke<boolean>("backup_is_cloud", { path }),
+  setPlace: (path: string | null) => invoke<void>("backup_set_place", { path }),
+  decline: () => invoke<void>("backup_decline"),
+  now: () => invoke<void>("backup_now"),
+  restore: (path: string) => invoke<void>("backup_restore", { path }),
+  /** Opens a page with everything watched in the browser. */
+  page: () => invoke<void>("backup_page"),
 };
 
 /** How much and when a file was watched (seconds; times since 1970). */
@@ -510,32 +624,10 @@ export function episodeName(file: FileRow) {
   return file.name ?? file.meta?.name ?? (file.episode != null ? `Episode ${file.episode}` : fileName(file.path));
 }
 
-/**
- * What the big Play button on a show page starts: the episode stopped part-way, else the
- * next unwatched one after the last finished, else the first.
- */
+/** The file a show's (or movie's) Play button starts, and why. */
 export function upNext(title: TitleDetail): { file: FileRow; mode: "resume" | "next" | "start" } | null {
-  const regular = title.seasons.filter((s) => s.number !== 0);
-  const ordered = [
-    ...regular.flatMap((s) => title.files.filter((f) => f.role === "episode" && f.seasonId === s.id)),
-    ...title.files.filter((f) => f.role === "movie" && (title.isMovie || regular.length === 0)),
-  ];
-  if (ordered.length === 0) {
-    const any = title.files.find((f) => f.role === "episode");
-    return any ? { file: any, mode: "start" } : null;
-  }
-  const latest = ordered
-    .filter((f) => f.progress)
-    .sort((a, b) => (b.progress!.updatedAt - a.progress!.updatedAt) || (b.id - a.id))[0];
-  if (latest && canResume(latest.progress)) return { file: latest, mode: "resume" };
-  if (latest?.progress?.watched) {
-    const after = ordered.slice(ordered.indexOf(latest) + 1).find((f) => !f.progress?.watched);
-    if (after) return { file: after, mode: "next" };
-  } else if (latest) {
-    // Opened but left within the first moments: still the one up next.
-    return { file: latest, mode: "next" };
-  }
-  return { file: ordered[0], mode: "start" };
+  const file = title.files.find((f) => f.id === title.upNext?.fileId);
+  return file && title.upNext ? { file, mode: title.upNext.mode } : null;
 }
 
 export interface FoundFile {

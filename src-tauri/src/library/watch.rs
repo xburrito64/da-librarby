@@ -8,6 +8,7 @@ use rusqlite::{params, Connection, OptionalExtension};
 use serde::Serialize;
 
 use super::db::{image_path, now};
+use super::filler::{self, Filler};
 
 /// A file counts as watched once this much of it has been played (the rest is usually credits).
 pub(crate) const WATCHED_AT: f64 = 0.9;
@@ -145,6 +146,10 @@ pub struct PlayItem {
     pub image: Option<String>,
     pub resume: Option<f64>,
     pub duration: Option<f64>,
+    /// Filler, or partly.
+    pub filler: Option<Filler>,
+    /// As what plays next: how many episodes of filler were passed over to get here.
+    pub passed: i64,
 }
 
 #[derive(Debug, Serialize)]
@@ -319,7 +324,8 @@ pub fn finished_season(conn: &Connection, file_id: i64) -> rusqlite::Result<Opti
         conn.query_row(
             &format!(
                 "SELECT COUNT(*) FROM files f LEFT JOIN watch w ON w.file_id = f.id
-                 WHERE {filter} = ?1 AND f.present = 1 AND f.role = 'episode' AND COALESCE(w.watched, 0) = 0"
+                 WHERE {filter} = ?1 AND f.present = 1 AND f.role = 'episode' AND COALESCE(w.watched, 0) = 0
+                   AND f.id NOT IN (SELECT file_id FROM filler_skipped)"
             ),
             [id],
             |r| r.get(0),
@@ -356,12 +362,16 @@ pub fn hide_from_continue(conn: &Connection, title_id: i64) -> rusqlite::Result<
     Ok(())
 }
 
-/// Marks every episode and movie of a title as watched or not.
+/// Marks every episode and movie of a title as watched or not (filler that's skipped isn't marked
+/// as watched: it wasn't).
 pub fn set_title_watched(conn: &mut Connection, title_id: i64, watched: bool) -> rusqlite::Result<()> {
     let ids: Vec<i64> = {
         let mut stmt =
-            conn.prepare("SELECT id FROM files WHERE title_id = ?1 AND present = 1 AND role IN ('episode', 'movie')")?;
-        let ids = stmt.query_map([title_id], |r| r.get(0))?.collect::<rusqlite::Result<_>>()?;
+            conn.prepare(
+                "SELECT id FROM files WHERE title_id = ?1 AND present = 1 AND role IN ('episode', 'movie')
+                    AND (?2 = 0 OR id NOT IN (SELECT file_id FROM filler_skipped))",
+            )?;
+        let ids = stmt.query_map(params![title_id, watched], |r| r.get(0))?.collect::<rusqlite::Result<_>>()?;
         ids
     };
     set_watched(conn, &ids, watched)
@@ -381,7 +391,8 @@ pub fn play_item(conn: &Connection, images: &Path, file_id: i64) -> rusqlite::Re
     let item = conn
         .query_row(
             "SELECT f.id, f.title_id, t.name, f.path, f.role, s.number, f.episode, f.episode_end,
-                    COALESCE(f.name, fm.name), COALESCE(fm.thumb, tm.banner, tm.cover)
+                    COALESCE(f.name, fm.name), COALESCE(fm.thumb, tm.banner, tm.cover),
+                    (SELECT COALESCE(hand, kind) FROM filler WHERE file_id = f.id)
              FROM files f JOIN titles t ON t.id = f.title_id
              LEFT JOIN seasons s ON s.id = f.season_id
              LEFT JOIN file_meta fm ON fm.file_id = f.id
@@ -402,6 +413,8 @@ pub fn play_item(conn: &Connection, images: &Path, file_id: i64) -> rusqlite::Re
                     image: image_path(images, r.get(9)?),
                     resume: None,
                     duration: None,
+                    filler: r.get::<_, Option<String>>(10)?.as_deref().and_then(Filler::parse),
+                    passed: 0,
                 })
             },
         )
@@ -414,37 +427,179 @@ pub fn play_item(conn: &Connection, images: &Path, file_id: i64) -> rusqlite::Re
     Ok(Some(item))
 }
 
-/// The episode after this one: the next in the show's order, staying among the regular
-/// episodes (or among the specials, when watching those).
-pub fn next_file(conn: &Connection, file_id: i64) -> rusqlite::Result<Option<i64>> {
-    let Some((title_id, special, role)): Option<(i64, bool, String)> = conn
-        .query_row(
-            "SELECT f.title_id, COALESCE(s.number = 0, 0), f.role
-             FROM files f LEFT JOIN seasons s ON s.id = f.season_id WHERE f.id = ?1",
-            [file_id],
-            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
-        )
-        .optional()?
-    else {
-        return Ok(None);
-    };
-    if role != "episode" {
-        return Ok(None);
-    }
-    let order = episode_order(conn, title_id)?;
-    let same_kind: Vec<i64> = order.iter().filter(|(_, s)| *s == special).map(|(id, _)| *id).collect();
-    Ok(same_kind.iter().position(|id| *id == file_id).and_then(|i| same_kind.get(i + 1).copied()))
+// ---------------------------------------------------------------------------------------------
+// What plays next. The Play button, "continue watching" and the player all ask here, so they agree.
+
+/// An episode (or movie) in its place in the show.
+#[derive(Debug, Clone)]
+struct Place {
+    file: i64,
+    special: bool,
+    progress: Option<Progress>,
+    filler: bool,
 }
 
-/// A title's episodes in viewing order, each with "is a special".
-fn episode_order(conn: &Connection, title_id: i64) -> rusqlite::Result<Vec<(i64, bool)>> {
+impl Place {
+    fn watched(&self) -> bool {
+        self.progress.as_ref().is_some_and(|p| p.watched)
+    }
+}
+
+/// Why a file is up next.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Why {
+    /// Stopped part-way.
+    Resume,
+    /// The one after the last one finished (or only just opened).
+    Next,
+    /// Not started yet, or all watched: from the beginning.
+    Start,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UpNext {
+    pub file_id: i64,
+    pub mode: Why,
+}
+
+/// A show's episodes in viewing order, specials last (and a movie's file), and whether its filler
+/// is skipped.
+fn viewing_order(conn: &Connection, title_id: i64) -> rusqlite::Result<(Vec<Place>, bool)> {
     let mut stmt = conn.prepare(
-        "SELECT f.id, COALESCE(s.number = 0, 0) FROM files f LEFT JOIN seasons s ON s.id = f.season_id
-         WHERE f.title_id = ?1 AND f.present = 1 AND f.role = 'episode'
-         ORDER BY COALESCE(s.number = 0, 0), s.sort, f.sort",
+        "SELECT f.id, COALESCE(s.number = 0, 0), f.role = 'movie', t.is_movie,
+                w.position, w.duration, w.watched, w.updated_at, COALESCE(m.hand, m.kind) = 'filler'
+         FROM files f JOIN titles t ON t.id = f.title_id LEFT JOIN seasons s ON s.id = f.season_id
+         LEFT JOIN watch w ON w.file_id = f.id LEFT JOIN filler m ON m.file_id = f.id
+         WHERE f.title_id = ?1 AND f.present = 1 AND f.role IN ('episode', 'movie')
+         ORDER BY COALESCE(s.number = 0, 0), f.role = 'movie', s.sort, f.sort",
     )?;
-    let rows = stmt.query_map([title_id], |r| Ok((r.get(0)?, r.get(1)?)))?;
-    rows.collect()
+    let rows: Vec<(Place, bool, bool)> = stmt
+        .query_map([title_id], |r| {
+            let progress = match r.get::<_, Option<i64>>(7)? {
+                Some(updated_at) => Some(Progress { position: r.get(4)?, duration: r.get(5)?, watched: r.get(6)?, updated_at }),
+                None => None,
+            };
+            let filler = r.get::<_, Option<bool>>(8)?.unwrap_or(false);
+            Ok((Place { file: r.get(0)?, special: r.get(1)?, progress, filler }, r.get(2)?, r.get(3)?))
+        })?
+        .collect::<rusqlite::Result<_>>()?;
+    // A movie file kept in a show's own folder isn't one of its episodes.
+    let has_episodes = rows.iter().any(|(p, movie, _)| !movie && !p.special);
+    let order = rows.into_iter().filter(|(_, movie, movie_title)| !movie || *movie_title || !has_episodes).map(|(p, ..)| p).collect();
+    Ok((order, filler::choice(conn, title_id)?.as_deref() == Some("skip")))
+}
+
+/// What to play after `from`, among `rest`: with filler skipped, the next part of the story, unless
+/// it's the filler itself that's being watched.
+fn following<'a>(from: &Place, rest: &'a [Place], skip: bool, unwatched: bool) -> Option<&'a Place> {
+    rest.iter().find(|p| !(unwatched && p.watched()) && !(skip && p.filler && !from.filler))
+}
+
+/// Among episodes that belong together (the regular ones, or the specials).
+fn next_among(order: &[Place], skip: bool) -> Option<UpNext> {
+    let latest = order
+        .iter()
+        .enumerate()
+        .filter_map(|(i, p)| p.progress.as_ref().map(|w| (i, p, w)))
+        .max_by_key(|(i, _, w)| (w.updated_at, *i));
+    if let Some((i, place, progress)) = latest {
+        if progress.resume_at().is_some() {
+            return Some(UpNext { file_id: place.file, mode: Why::Resume });
+        }
+        if !progress.watched {
+            // Opened but left within the first moments: it's still the one up next.
+            return Some(UpNext { file_id: place.file, mode: Why::Next });
+        }
+        if let Some(next) = following(place, &order[i + 1..], skip, true) {
+            return Some(UpNext { file_id: next.file, mode: Why::Next });
+        }
+    }
+    let first = order.iter().find(|p| !(skip && p.filler)).or(order.first())?;
+    Some(UpNext { file_id: first.file, mode: Why::Start })
+}
+
+fn up_next_in(order: &[Place], skip: bool) -> Option<UpNext> {
+    let split = order.iter().position(|p| p.special).unwrap_or(order.len());
+    let (regular, specials) = order.split_at(split);
+    let latest = |places: &[Place]| places.iter().filter_map(|p| p.progress.as_ref().map(|w| w.updated_at)).max();
+    if regular.is_empty() {
+        return next_among(specials, skip);
+    }
+    if latest(specials) > latest(regular) {
+        // A special is what was watched last: on with it if it isn't finished; then back to the
+        // story where that was left, or else the next special.
+        let special = next_among(specials, skip);
+        let story = latest(regular).and_then(|_| next_among(regular, skip)).filter(|n| n.mode != Why::Start);
+        let unfinished = specials.iter().max_by_key(|p| p.progress.as_ref().map(|w| w.updated_at)).is_some_and(|p| {
+            p.progress.as_ref().is_some_and(|w| !w.watched || w.resume_at().is_some())
+        });
+        if unfinished {
+            return special;
+        }
+        if let Some(next) = story.or(special.filter(|n| n.mode != Why::Start)) {
+            return Some(next);
+        }
+    }
+    next_among(regular, skip)
+}
+
+/// What a show's (or movie's) Play button starts.
+pub fn up_next(conn: &Connection, title_id: i64) -> rusqlite::Result<Option<UpNext>> {
+    let (order, skip) = viewing_order(conn, title_id)?;
+    Ok(up_next_in(&order, skip))
+}
+
+/// The episode that plays by itself after this one: the next in the show's order, staying among the
+/// regular episodes (or among the specials, when watching those).
+/// With how much filler was passed over on the way.
+pub fn next_file(conn: &Connection, file_id: i64) -> rusqlite::Result<Option<(i64, i64)>> {
+    let title: Option<i64> = conn
+        .query_row("SELECT title_id FROM files WHERE id = ?1 AND role = 'episode'", [file_id], |r| r.get(0))
+        .optional()?;
+    let Some(title_id) = title else { return Ok(None) };
+    let (order, skip) = viewing_order(conn, title_id)?;
+    let Some(at) = order.iter().position(|p| p.file == file_id) else { return Ok(None) };
+    let same_kind: Vec<Place> = order[at + 1..].iter().filter(|p| p.special == order[at].special).cloned().collect();
+    Ok(following(&order[at], &same_kind, skip, false).map(|next| {
+        (next.file, same_kind.iter().take_while(|p| p.file != next.file).count() as i64)
+    }))
+}
+
+/// A stretch of filler that's just ahead, in a show where nothing was decided about it yet.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FillerAhead {
+    /// Its first and last episode, how many there are, and the next part of the story.
+    pub first: PlayItem,
+    pub last: PlayItem,
+    pub count: i64,
+    pub then: PlayItem,
+}
+
+/// The filler starting at `file_id` (the one up next): None if it isn't filler, was decided about, is
+/// already being watched, or nothing comes after it.
+pub fn filler_ahead(conn: &Connection, images: &Path, file_id: i64) -> rusqlite::Result<Option<FillerAhead>> {
+    let title: Option<i64> = conn.query_row("SELECT title_id FROM files WHERE id = ?1", [file_id], |r| r.get(0)).optional()?;
+    let Some(title_id) = title else { return Ok(None) };
+    if filler::choice(conn, title_id)?.is_some() {
+        return Ok(None);
+    }
+    let (order, _) = viewing_order(conn, title_id)?;
+    let Some(at) = order.iter().position(|p| p.file == file_id) else { return Ok(None) };
+    let started = order[at].progress.as_ref().is_some_and(|p| p.watched || p.resume_at().is_some());
+    let inside = at > 0 && order[at - 1].filler && order[at - 1].watched();
+    if !order[at].filler || started || inside {
+        return Ok(None);
+    }
+    let count = order[at..].iter().take_while(|p| p.filler && p.special == order[at].special).count();
+    let Some(then) = order.get(at + count).filter(|p| p.special == order[at].special) else { return Ok(None) };
+    let item = |file: i64| play_item(conn, images, file);
+    let (Some(first), Some(last), Some(then)) = (item(file_id)?, item(order[at + count - 1].file)?, item(then.file)?) else {
+        return Ok(None);
+    };
+    Ok(Some(FillerAhead { first, last, count: count as i64, then }))
 }
 
 /// One entry per show: the episode or movie stopped part-way, or else the next unwatched
@@ -452,13 +607,12 @@ fn episode_order(conn: &Connection, title_id: i64) -> rusqlite::Result<Vec<(i64,
 pub fn continue_watching(conn: &Connection, images: &Path) -> rusqlite::Result<Vec<ContinueItem>> {
     // The latest activity of each title (on files that are still there).
     let mut stmt = conn.prepare(
-        "SELECT f.title_id, w.file_id, w.updated_at FROM watch w
+        "SELECT f.title_id, MAX(w.updated_at) FROM watch w
          JOIN files f ON f.id = w.file_id JOIN titles t ON t.id = f.title_id
          WHERE f.present = 1 AND t.present = 1 AND f.role IN ('episode', 'movie')
-         ORDER BY w.updated_at DESC, w.file_id DESC",
+         GROUP BY f.title_id ORDER BY MAX(w.updated_at) DESC, MAX(w.file_id) DESC",
     )?;
-    let rows: Vec<(i64, i64, i64)> =
-        stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?.collect::<rusqlite::Result<_>>()?;
+    let rows: Vec<(i64, i64)> = stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?.collect::<rusqlite::Result<_>>()?;
 
     let hidden: HashMap<i64, i64> = {
         let mut stmt = conn.prepare("SELECT title_id, hidden_at FROM continue_hidden")?;
@@ -466,26 +620,19 @@ pub fn continue_watching(conn: &Connection, images: &Path) -> rusqlite::Result<V
         rows
     };
 
-    let mut seen = std::collections::HashSet::new();
     let mut out = Vec::new();
-    for (title_id, file_id, updated_at) in rows {
-        if !seen.insert(title_id) || hidden.get(&title_id).is_some_and(|at| *at >= updated_at) {
+    for (title_id, updated_at) in rows {
+        if hidden.get(&title_id).is_some_and(|at| *at >= updated_at) {
             continue;
         }
-        let Some(progress) = progress(conn, file_id)? else { continue };
-        let entry = if progress.resume_at().is_some() {
-            play_item(conn, images, file_id)?.map(|item| (item, "resume"))
-        } else if progress.watched {
-            next_unwatched(conn, file_id)?
-                .map(|next| play_item(conn, images, next))
-                .transpose()?
-                .flatten()
-                .map(|item| (item, "next"))
-        } else {
-            // Opened but left within the first moments: it's still the one up next.
-            play_item(conn, images, file_id)?.map(|item| (item, "next"))
+        let reason = match up_next(conn, title_id)? {
+            Some(UpNext { mode: Why::Resume, file_id }) => Some((file_id, "resume")),
+            Some(UpNext { mode: Why::Next, file_id }) => Some((file_id, "next")),
+            // All watched.
+            _ => None,
         };
-        if let Some((item, reason)) = entry {
+        let Some((file_id, reason)) = reason else { continue };
+        if let Some(item) = play_item(conn, images, file_id)? {
             out.push(ContinueItem { item, reason, updated_at });
             if out.len() >= CONTINUE_LIMIT {
                 break;
@@ -493,17 +640,6 @@ pub fn continue_watching(conn: &Connection, images: &Path) -> rusqlite::Result<V
         }
     }
     Ok(out)
-}
-
-fn next_unwatched(conn: &Connection, file_id: i64) -> rusqlite::Result<Option<i64>> {
-    let mut current = file_id;
-    while let Some(next) = next_file(conn, current)? {
-        if !progress(conn, next)?.is_some_and(|p| p.watched) {
-            return Ok(Some(next));
-        }
-        current = next;
-    }
-    Ok(None)
 }
 
 #[cfg(test)]
@@ -532,10 +668,109 @@ mod tests {
     #[test]
     fn next_episode_stays_among_regular_episodes() {
         let conn = setup();
-        assert_eq!(next_file(&conn, 101).unwrap(), Some(102));
-        assert_eq!(next_file(&conn, 102).unwrap(), Some(103));
+        assert_eq!(next_file(&conn, 101).unwrap(), Some((102, 0)));
+        assert_eq!(next_file(&conn, 102).unwrap(), Some((103, 0)));
         assert_eq!(next_file(&conn, 103).unwrap(), None);
         assert_eq!(next_file(&conn, 100).unwrap(), None);
+    }
+
+    /// An episode as the rule sees it: watched / stopped at (seconds) / when.
+    fn place(file: i64, progress: Option<(bool, f64, i64)>) -> Place {
+        Place {
+            file,
+            special: false,
+            filler: false,
+            progress: progress.map(|(watched, position, updated_at)| Progress { watched, position, duration: 1400.0, updated_at }),
+        }
+    }
+    fn filler_place(file: i64, progress: Option<(bool, f64, i64)>) -> Place {
+        Place { filler: true, ..place(file, progress) }
+    }
+    fn special(file: i64, progress: Option<(bool, f64, i64)>) -> Place {
+        Place { special: true, ..place(file, progress) }
+    }
+    const DONE: f64 = 1400.0;
+
+    fn next(order: &[Place], skip: bool) -> Option<(i64, Why)> {
+        up_next_in(order, skip).map(|n| (n.file_id, n.mode))
+    }
+
+    #[test]
+    fn what_plays_next() {
+        let unseen = |n| place(n, None);
+        let seen = |n, at| place(n, Some((true, DONE, at)));
+        assert_eq!(next(&[], false), None);
+        assert_eq!(next(&[unseen(1), unseen(2)], false), Some((1, Why::Start)));
+        // Stopped part-way: there again.
+        assert_eq!(next(&[seen(1, 1), place(2, Some((false, 300.0, 2))), unseen(3)], false), Some((2, Why::Resume)));
+        // Finished: the next one not watched yet.
+        assert_eq!(next(&[seen(1, 1), seen(2, 2), unseen(3)], false), Some((3, Why::Next)));
+        // The most recent episode counts, not the furthest: back to 1 after 3, on with 4.
+        assert_eq!(next(&[seen(1, 5), seen(2, 1), seen(3, 2), unseen(4)], false), Some((4, Why::Next)));
+        // Opened and left within moments: still that one.
+        assert_eq!(next(&[seen(1, 1), place(2, Some((false, 5.0, 2))), unseen(3)], false), Some((2, Why::Next)));
+        // All watched: from the beginning.
+        assert_eq!(next(&[seen(1, 1), seen(2, 2)], false), Some((1, Why::Start)));
+    }
+
+    #[test]
+    fn specials_and_the_story() {
+        let seen = |n, at| place(n, Some((true, DONE, at)));
+        // Not started: the story, not the specials.
+        assert_eq!(next(&[place(1, None), special(9, None)], false), Some((1, Why::Start)));
+        // A special stopped part-way is picked up; once it's finished, back to the story.
+        assert_eq!(next(&[seen(1, 1), place(2, None), special(9, Some((false, 300.0, 2)))], false), Some((9, Why::Resume)));
+        assert_eq!(next(&[seen(1, 1), place(2, None), special(8, Some((true, DONE, 2))), special(9, None)], false), Some((2, Why::Next)));
+        // The story is finished, or was never started: the next special.
+        assert_eq!(next(&[seen(1, 1), special(8, Some((true, DONE, 2))), special(9, None)], false), Some((9, Why::Next)));
+        assert_eq!(next(&[place(1, None), special(8, Some((true, DONE, 2))), special(9, None)], false), Some((9, Why::Next)));
+        // Nothing but specials.
+        assert_eq!(next(&[special(8, None), special(9, None)], false), Some((8, Why::Start)));
+    }
+
+    #[test]
+    fn filler_is_passed_over_when_asked_to() {
+        let order = [place(56, Some((true, DONE, 1))), filler_place(57, None), filler_place(58, None), place(59, None)];
+        assert_eq!(next(&order, false), Some((57, Why::Next)));
+        assert_eq!(next(&order, true), Some((59, Why::Next)));
+        // Started on the filler anyway: on with it, not out of the middle of it.
+        let inside = [place(56, Some((true, DONE, 1))), filler_place(57, Some((true, DONE, 2))), filler_place(58, None), place(59, None)];
+        assert_eq!(next(&inside, true), Some((58, Why::Next)));
+        // Nothing but filler left: done, so from the beginning, which isn't filler either.
+        let done = [filler_place(1, None), place(2, Some((true, DONE, 1))), filler_place(3, None)];
+        assert_eq!(next(&done, true), Some((2, Why::Start)));
+    }
+
+    #[test]
+    fn filler_everywhere_it_counts() {
+        let mut conn = setup();
+        let images = Path::new("img");
+        filler::set_by_hand(&conn, &[102], Some("filler")).unwrap();
+        save_progress(&conn, 101, 1400.0, 1400.0, None).unwrap();
+
+        // Asked about where it starts.
+        let ahead = filler_ahead(&conn, images, 102).unwrap().unwrap();
+        assert_eq!((ahead.count, ahead.first.file_id, ahead.last.file_id, ahead.then.file_id), (1, 102, 102, 103));
+        assert!(filler_ahead(&conn, images, 103).unwrap().is_none());
+        assert_eq!(next_file(&conn, 101).unwrap(), Some((102, 0)));
+        // Not skipped: season 1 isn't finished yet.
+        assert!(finished_season(&conn, 101).unwrap().is_none());
+
+        filler::set_choice(&conn, 1, Some("skip")).unwrap();
+        assert!(filler_ahead(&conn, images, 102).unwrap().is_none());
+        assert_eq!(next_file(&conn, 101).unwrap(), Some((103, 1)));
+        assert_eq!(continue_watching(&conn, images).unwrap()[0].item.file_id, 103);
+        assert_eq!(up_next(&conn, 1).unwrap().unwrap().file_id, 103);
+        assert!(finished_season(&conn, 101).unwrap().is_some());
+        let title = &db::titles(&conn, images).unwrap()[0];
+        assert_eq!((title.watched, title.skipped, title.episodes), (1, 1, 4));
+
+        // "Mark all as watched" doesn't claim the skipped one was watched.
+        set_title_watched(&mut conn, 1, true).unwrap();
+        assert!(progress(&conn, 102).unwrap().is_none());
+        // Back to the list, which knows nothing about this show.
+        filler::set_by_hand(&conn, &[102], None).unwrap();
+        assert_eq!(db::titles(&conn, images).unwrap()[0].skipped, 0);
     }
 
     #[test]

@@ -604,3 +604,26 @@
   transform: translateY(-50%) scale(0.5);
   transform-origin: 100% 50%;
 }
+
+/* Filler: a "side quest" stamp; the question is a quest window. */
+:root[data-theme="neon"] .fill-tag[data-fill="filler"] {
+  padding: 1px 8px;
+  border: 1px solid #2fe4ff;
+  border-radius: 0;
+  background: rgba(47, 228, 255, 0.1);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #8ff1ff;
+  transform: skewX(-10deg);
+}
+
+:root[data-theme="neon"] .ask {
+  border: 1px solid rgba(47, 228, 255, 0.55);
+  border-left-width: 4px;
+  border-radius: 0;
+  background: linear-gradient(100deg, #102034, #150d28 55%);
+}
+
+:root[data-theme="neon"] .ask__title {
+  color: #8ff1ff;
+}

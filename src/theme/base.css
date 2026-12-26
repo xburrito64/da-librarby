@@ -15,4 +15,5 @@
 @import "./base/watch-time.css"; /* The watch time page */
 @import "./base/appearance.css"; /* Settings -> Appearance: colour options, a theme's messages and secret words, own files */
 @import "./base/settings-notes.css"; /* Settings: the TMDB key help, the update note, interface size */
+@import "./base/filler.css"; /* Filler marks, and the small questions the app asks (skip it? the same show? sure?) */
 @import "./base/ratings.css"; /* Ratings: on covers and pages, giving a rating, the rating styles */

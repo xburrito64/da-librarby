@@ -29,6 +29,7 @@ import { useRatingSettings } from "../rating/settings";
 import Typed from "../ui/Typed";
 import WatchStats from "./WatchStats";
 import { useShuffle } from "./shuffle";
+import { FillTag } from "./filler";
 import { useCopy } from "../theme/copy";
 import { playSound } from "../theme/sound";
 
@@ -167,7 +168,7 @@ export default function Browse({ tab, titles, offline, query, continueList, load
 
   // "Surprise me": something of this kind that isn't finished yet.
   const surprise = (list: TitleSummary[]) => {
-    const open = list.filter((t) => t.online && t.watched < Math.max(1, t.episodes + t.movies));
+    const open = list.filter((t) => t.online && t.watched < Math.max(1, t.episodes + t.movies - t.skipped));
     const pool = open.length > 0 ? open : list;
     if (pool.length > 0) play(pool[Math.floor(Math.random() * pool.length)].id);
   };
@@ -664,6 +665,7 @@ function ContinueCard({ item, onPlay, onOpen }: { item: ContinueItem; onPlay: (f
           <span className="ccard__ep">
             {code && <span className="ccard__code">{code}</span>}
             {itemName(item)}
+            <FillTag kind={item.filler === "filler" ? "filler" : null} />
           </span>
           {left != null && <span className="ccard__left">{left} min left</span>}
         </span>
@@ -683,7 +685,7 @@ function ContinueCard({ item, onPlay, onOpen }: { item: ContinueItem; onPlay: (f
 export function Card({ title, onOpen, onPlay }: { title: TitleSummary; onOpen: (id: number, from?: HTMLElement | null) => void; onPlay: (id: number) => void }) {
   const openMenu = useContextMenu();
   const shuffle = useShuffle();
-  const total = Math.max(1, title.episodes + title.movies);
+  const total = Math.max(1, title.episodes + title.movies - title.skipped);
   const finished = title.watched >= total;
   const badge = title.isNew ? "New" : title.newCount > 0 ? `${title.newCount} new` : null;
   // Where you are with it, for themes that show it on the cover: just added, new episodes,

@@ -3,17 +3,44 @@
 
 use super::*;
 
-#[derive(Debug, Default, Clone, Copy, Serialize)]
+#[derive(Debug, Default, Clone, Serialize)]
 pub struct ScanStats {
     pub added: usize,
     pub updated: usize,
     pub removed: usize,
+    /// Shows and movies found again somewhere else.
+    #[serde(skip)]
+    pub moved: Vec<Moved>,
 }
 
 impl ScanStats {
     pub fn changed(&self) -> bool {
-        self.added + self.updated + self.removed > 0
+        self.added + self.updated + self.removed + self.moved.len() > 0
     }
+}
+
+const FILE_COLUMNS: &str = "path, id, title_id, season_id, size, mtime, role, episode, episode_end, name, year, sort, present, extra_group, extra_movie";
+
+fn existing_file(r: &rusqlite::Row) -> rusqlite::Result<(String, ExistingFile)> {
+    Ok((
+        r.get(0)?,
+        ExistingFile {
+            id: r.get(1)?,
+            title_id: r.get(2)?,
+            season_id: r.get(3)?,
+            size: r.get(4)?,
+            mtime: r.get(5)?,
+            role: r.get(6)?,
+            episode: r.get(7)?,
+            episode_end: r.get(8)?,
+            name: r.get(9)?,
+            year: r.get(10)?,
+            sort: r.get(11)?,
+            present: r.get(12)?,
+            extra_group: r.get(13)?,
+            extra_movie: r.get(14)?,
+        },
+    ))
 }
 
 struct ExistingFile {
@@ -45,34 +72,18 @@ pub fn apply_scan(conn: &mut Connection, library_id: i64, titles: &[ScannedTitle
         rows.collect::<rusqlite::Result<_>>()?
     };
     let existing_files: HashMap<String, ExistingFile> = {
-        let mut stmt = tx.prepare(
-            "SELECT path, id, title_id, season_id, size, mtime, role, episode, episode_end, name, year, sort, present,
-                    extra_group, extra_movie
-             FROM files WHERE library_id = ?1",
-        )?;
-        let rows = stmt.query_map([library_id], |r| {
-            Ok((
-                r.get::<_, String>(0)?,
-                ExistingFile {
-                    id: r.get(1)?,
-                    title_id: r.get(2)?,
-                    season_id: r.get(3)?,
-                    size: r.get(4)?,
-                    mtime: r.get(5)?,
-                    role: r.get(6)?,
-                    episode: r.get(7)?,
-                    episode_end: r.get(8)?,
-                    name: r.get(9)?,
-                    year: r.get(10)?,
-                    sort: r.get(11)?,
-                    present: r.get(12)?,
-                    extra_group: r.get(13)?,
-                    extra_movie: r.get(14)?,
-                },
-            ))
-        })?;
+        let mut stmt = tx.prepare(&format!("SELECT {FILE_COLUMNS} FROM files WHERE library_id = ?1"))?;
+        let rows = stmt.query_map([library_id], existing_file)?;
         rows.collect::<rusqlite::Result<_>>()?
     };
+
+    // The same file, known to another library (one set aside, or whose folder was inside or around
+    // this one): it's this library's now.
+    let elsewhere = |path: &str| {
+        tx.query_row(&format!("SELECT {FILE_COLUMNS} FROM files WHERE path = ?1"), [path], existing_file).optional()
+    };
+    // Titles whose files belong to another title now, with how many of each.
+    let mut renamed: HashMap<(i64, i64), i64> = HashMap::new();
 
     let mut title_ids: HashMap<&str, i64> = HashMap::new();
     let mut seen_titles = HashSet::new();
@@ -130,8 +141,12 @@ pub fn apply_scan(conn: &mut Connection, library_id: i64, titles: &[ScannedTitle
             let role = file.role.as_str();
             let extra_group = file.extra.as_ref().and_then(|g| g.label.clone());
             let extra_movie = file.extra.as_ref().is_some_and(|g| g.movie);
-            match existing_files.get(path.as_ref()) {
+            let found = if existing_files.contains_key(path.as_ref()) { None } else { elsewhere(&path)?.map(|(_, f)| f) };
+            match existing_files.get(path.as_ref()).or(found.as_ref()) {
                 Some(old) => {
+                    if old.title_id != title_id {
+                        *renamed.entry((old.title_id, title_id)).or_default() += 1;
+                    }
                     seen_files.insert(old.id);
                     let same = old.present
                         && old.title_id == title_id
@@ -160,12 +175,12 @@ pub fn apply_scan(conn: &mut Connection, library_id: i64, titles: &[ScannedTitle
                         tx.execute(
                             "UPDATE files SET title_id = ?2, season_id = ?3, size = ?4, mtime = ?5, role = ?6,
                                  episode = ?7, episode_end = ?8, name = ?9, year = ?10, sort = ?11, present = 1,
-                                 extra_group = ?12, extra_movie = ?13
+                                 extra_group = ?12, extra_movie = ?13, library_id = ?14
                              WHERE id = ?1",
                             params![
                                 old.id, title_id, season_id, file.size as i64, file.mtime, role,
                                 file.episode, file.episode_end, file.name, file.year, file.sort, extra_group,
-                                extra_movie
+                                extra_movie, library_id
                             ],
                         )?;
                         if old.present { stats.updated += 1 } else { stats.added += 1 }
@@ -208,7 +223,11 @@ pub fn apply_scan(conn: &mut Connection, library_id: i64, titles: &[ScannedTitle
             tx.execute("UPDATE titles SET present = 0 WHERE id = ?1", [id])?;
         }
     }
-    tx.execute("UPDATE libraries SET online = 1, last_scan = ?2 WHERE id = ?1", params![library_id, now])?;
+    tx.execute(
+        "UPDATE libraries SET online = 1, last_scan = ?2, first_scan = COALESCE(first_scan, ?2) WHERE id = ?1",
+        params![library_id, now],
+    )?;
+    stats.moved = carry_over(&tx, &renamed)?;
     tx.commit()?;
     Ok(stats)
 }

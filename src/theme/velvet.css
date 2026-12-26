@@ -164,3 +164,15 @@
   transform: translateY(-6px) scale(1.02);
   box-shadow: 0 24px 44px -20px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(255, 255, 255, 0.14);
 }
+
+/* Filler: a gold hairline round the mark; the question on the same glass as the season's card. */
+[data-theme="velvet"] .fill-tag[data-fill="filler"] {
+  border-color: rgba(240, 196, 119, 0.45);
+  color: #d9b67a;
+}
+
+[data-theme="velvet"] .ask {
+  border-color: rgba(240, 196, 119, 0.28);
+  border-radius: 16px;
+  background: linear-gradient(135deg, #1d1b1c, #121216 60%);
+}

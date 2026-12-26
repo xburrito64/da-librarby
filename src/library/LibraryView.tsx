@@ -21,6 +21,7 @@ import Browse from "./Browse";
 import UpdateNote from "../ui/UpdateNote";
 import { RateHost, RatingNotes } from "../rating/Rating";
 import { ShuffleContext } from "./shuffle";
+import { movedText, SecondPlaceNote } from "./SafetyCopies";
 import TitlePage from "./TitlePage";
 import Settings, { type SettingsSection } from "./Settings";
 import Typed from "../ui/Typed";
@@ -119,6 +120,12 @@ export default function LibraryView({
     }, 700);
     return () => window.clearTimeout(timer);
   }, [active, finished, copy]);
+
+  // Shows found again on another drive or in another folder.
+  useEffect(() => {
+    const off = library.onMoved((moved) => setSaid({ text: movedText(moved), n: Date.now(), save: true }));
+    return () => void off.then((f) => f());
+  }, []);
 
   // A theme can say something too (Snowdin's string of lights).
   useEffect(() => {
@@ -374,8 +381,8 @@ export default function LibraryView({
       )}
 
       <UpdateNote />
-      {/* "How was it?" for things just finished, on the home screen. */}
-      {active && tab === "home" && openTitle == null && !query.trim() && !settings && <RatingNotes />}
+      {/* "How was it?" for things just finished, on the home screen (or, once, about a second copy). */}
+      {active && tab === "home" && openTitle == null && !query.trim() && !settings && <RatingNotes otherwise={<SecondPlaceNote />} />}
       <RateHost />
       {settings && (
         <Settings

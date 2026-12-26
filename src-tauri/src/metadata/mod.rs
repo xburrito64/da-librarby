@@ -231,6 +231,10 @@ fn run(app: AppHandle) {
             };
             match result {
                 Ok(()) => {
+                    // (Its episodes' names may be new: they decide which are filler.)
+                    if let Err(e) = library.with_db(|c| crate::library::filler::refresh(c, id)) {
+                        eprintln!("working out filler failed: {e}");
+                    }
                     let _ = app.emit("library:changed", json!({}));
                 }
                 Err(anilist::Error::Unavailable(message)) => {

@@ -13,7 +13,7 @@ use std::time::{Duration, Instant};
 
 use tauri::{AppHandle, Manager};
 
-use super::{db, request_scan, Library};
+use super::{db, drives, request_scan, Library};
 
 /// How often drives are checked for being connected or disconnected.
 const CHECK_DRIVES_EVERY: Duration = Duration::from_secs(20);
@@ -42,54 +42,25 @@ pub fn window_focused(app: &AppHandle) {
 fn watch_drives(app: AppHandle) {
     // Library id -> whether its drive was there at the last check.
     let mut before: HashMap<i64, bool> = HashMap::new();
+    let mut letters_before = drives::letters();
     loop {
         let libraries = app.state::<Library>().with_db(|c| db::libraries(c)).unwrap_or_default();
-        let letters = drive_letters();
+        let letters = drives::letters();
+        // A drive came: it may be one of the library's under another letter (the scan finds out).
+        let arrived = letters & !letters_before != 0;
+        letters_before = letters;
         for lib in &libraries {
-            let there = match drive_letter(&lib.path) {
+            let there = match drives::letter_of(&lib.path) {
                 Some(letter) => letters & (1 << (letter - b'A')) != 0,
                 // Not on a drive letter (a network path): fall back to looking.
                 None => std::path::Path::new(&lib.path).is_dir(),
             };
             let was = before.insert(lib.id, there).unwrap_or(lib.online);
-            if there != was {
+            if there != was || (arrived && !there) {
                 // Plugged in or removed: a scan brings the library up to date.
                 request_scan(&app, Some(vec![lib.id]));
             }
         }
         std::thread::sleep(CHECK_DRIVES_EVERY);
-    }
-}
-
-/// "F:\Anime" -> b'F'
-fn drive_letter(path: &str) -> Option<u8> {
-    let bytes = path.as_bytes();
-    (bytes.len() >= 2 && bytes[1] == b':' && bytes[0].is_ascii_alphabetic()).then(|| bytes[0].to_ascii_uppercase())
-}
-
-/// Bit 0 = A:, bit 1 = B:, ... for every drive letter Windows currently has.
-#[cfg(windows)]
-fn drive_letters() -> u32 {
-    #[link(name = "kernel32")]
-    extern "system" {
-        fn GetLogicalDrives() -> u32;
-    }
-    unsafe { GetLogicalDrives() }
-}
-
-#[cfg(not(windows))]
-fn drive_letters() -> u32 {
-    u32::MAX
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn drive_letters_from_paths() {
-        assert_eq!(drive_letter("F:\\"), Some(b'F'));
-        assert_eq!(drive_letter("h:\\Cartoons"), Some(b'H'));
-        assert_eq!(drive_letter("\\\\server\\share"), None);
     }
 }

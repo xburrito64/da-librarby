@@ -18,6 +18,8 @@ import {
   type TitleDetail,
   type TitleSummary,
 } from "./api";
+import { areFiller, isSkipped, stretch } from "./fillerRules";
+import { shuffledEpisodes } from "./shuffle";
 
 const progress = (position: number, duration: number, watched = false, updatedAt = 1): Progress => ({ position, duration, watched, updatedAt });
 
@@ -42,6 +44,8 @@ function episode(seasonId: number | null, n: number, p: Progress | null = null, 
     addedAt: 0,
     aired: null,
     rating: null,
+    filler: null,
+    fillerByHand: false,
     ...extra,
   };
 }
@@ -49,7 +53,7 @@ function episode(seasonId: number | null, n: number, p: Progress | null = null, 
 const season = (id: number, number: number | null): SeasonRow => ({ id, number, label: number === 0 ? "Specials" : `Season ${number}`, meta: null, rating: null });
 
 function show(seasons: SeasonRow[], files: FileRow[], isMovie = false): TitleDetail {
-  return { id: 1, kind: "anime", name: "Show", year: 2020, isMovie, folder: "D:/Anime/Show", meta: null, seasons, files, listedAt: null, parentId: null, parentName: null, rating: null };
+  return { id: 1, kind: "anime", name: "Show", year: 2020, isMovie, folder: "D:/Anime/Show", meta: null, seasons, files, listedAt: null, parentId: null, parentName: null, rating: null, upNext: null, fillerChoice: null, fillerAhead: null, historyOffer: null };
 }
 
 describe("canResume (stopped part-way, worth picking up)", () => {
@@ -70,56 +74,39 @@ describe("canResume (stopped part-way, worth picking up)", () => {
   });
 });
 
-describe("upNext (what the big Play button starts)", () => {
-  it("starts at the first episode of a show not started", () => {
-    const files = [episode(1, 1), episode(1, 2)];
-    expect(upNext(show([season(1, 1)], files))).toEqual({ file: files[0], mode: "start" });
+describe("upNext (what the big Play button starts; decided in src-tauri/src/library/watch.rs)", () => {
+  it("finds the file it was told", () => {
+    const files = [episode(1, 1, progress(1400, 1400, true)), episode(1, 2)];
+    expect(upNext({ ...show([season(1, 1)], files), upNext: { fileId: files[1].id, mode: "next" } })).toEqual({ file: files[1], mode: "next" });
   });
-
-  it("resumes the episode stopped part-way", () => {
-    const files = [episode(1, 1, progress(1400, 1400, true, 1)), episode(1, 2, progress(300, 1400, false, 2)), episode(1, 3)];
-    expect(upNext(show([season(1, 1)], files))).toEqual({ file: files[1], mode: "resume" });
-  });
-
-  it("goes on to the next unwatched episode after the last one finished", () => {
-    const files = [episode(1, 1, progress(1400, 1400, true, 1)), episode(1, 2, progress(1400, 1400, true, 2)), episode(1, 3)];
-    expect(upNext(show([season(1, 1)], files))).toEqual({ file: files[2], mode: "next" });
-  });
-
-  it("crosses into the next season", () => {
-    const files = [episode(1, 1, progress(1400, 1400, true)), episode(2, 1)];
-    expect(upNext(show([season(1, 1), season(2, 2)], files))).toEqual({ file: files[1], mode: "next" });
-  });
-
-  it("follows the most recent episode, not the furthest", () => {
-    // Went back to re-watch episode 1 after finishing episode 3: carries on from episode 2.
-    const files = [episode(1, 1, progress(1400, 1400, true, 5)), episode(1, 2, progress(1400, 1400, true, 1)), episode(1, 3, progress(1400, 1400, true, 2)), episode(1, 4)];
-    expect(upNext(show([season(1, 1)], files))).toEqual({ file: files[3], mode: "next" });
-  });
-
-  it("keeps an episode opened and left within moments as the one up next", () => {
-    const files = [episode(1, 1, progress(1400, 1400, true, 1)), episode(1, 2, progress(5, 1400, false, 2)), episode(1, 3)];
-    expect(upNext(show([season(1, 1)], files))).toEqual({ file: files[1], mode: "next" });
-  });
-
-  it("starts over when everything is watched", () => {
-    const files = [episode(1, 1, progress(1400, 1400, true, 1)), episode(1, 2, progress(1400, 1400, true, 2))];
-    expect(upNext(show([season(1, 1)], files))).toEqual({ file: files[0], mode: "start" });
-  });
-
-  it("leaves specials out of the order", () => {
-    const special = episode(10, 1);
-    const files = [special, episode(11, 1)];
-    expect(upNext(show([season(10, 0), season(11, 1)], files))?.file).toBe(files[1]);
-  });
-
-  it("plays a movie's own file", () => {
-    const movie = episode(null, 0, null, { role: "movie", episode: null });
-    expect(upNext(show([], [movie], true))).toEqual({ file: movie, mode: "start" });
-  });
-
   it("has nothing for a title with no episodes or movie", () => {
     expect(upNext(show([], []))).toBeNull();
+  });
+});
+
+describe("filler", () => {
+  const skipping = { fillerChoice: "skip" as const };
+  const filler = (n: number, p: Progress | null = null) => episode(1, n, p, { filler: "filler" });
+
+  it("is passed over only where that was chosen, and not once it's watched", () => {
+    expect(isSkipped(filler(1), skipping)).toBe(true);
+    expect(isSkipped(filler(1), { fillerChoice: null })).toBe(false);
+    expect(isSkipped(filler(1, progress(1400, 1400, true)), skipping)).toBe(false);
+    expect(isSkipped(episode(1, 1, null, { filler: "mixed" }), skipping)).toBe(false);
+  });
+  it("isn't shuffled in when it's skipped", () => {
+    const files = [episode(1, 1), filler(2), episode(1, 3)];
+    expect(shuffledEpisodes({ ...show([season(1, 1)], files), ...skipping }).sort()).toEqual([files[0].id, files[2].id].sort());
+    expect(shuffledEpisodes(show([season(1, 1)], files))).toHaveLength(3);
+  });
+  it("names a stretch by its numbers", () => {
+    const at = (episode: number, seasonNumber = 1) => ({ episode, episodeEnd: null, seasonNumber }) as PlayItem;
+    expect(stretch({ first: at(57), last: at(71) })).toBe("57 to 71");
+    expect(stretch({ first: at(26), last: at(26) })).toBe("26");
+    // Numbered from 1 again in the next season: the numbers would only confuse.
+    expect(stretch({ first: at(20, 4), last: at(3, 5) })).toBeNull();
+    expect(areFiller({ which: "57 to 71", count: 15 })).toBe("57 to 71 are filler");
+    expect(areFiller({ which: null, count: 1 })).toBe("The next one is filler");
   });
 });
 
@@ -158,7 +145,7 @@ describe("labels", () => {
 
   const item = (extra: Partial<PlayItem>): PlayItem => ({
     fileId: 1, titleId: 1, titleName: "Show", path: "D:/Anime/Show/file.mkv", role: "episode", seasonNumber: 1, episode: 3,
-    episodeEnd: null, name: null, image: null, resume: null, duration: null, ...extra,
+    episodeEnd: null, name: null, image: null, resume: null, duration: null, filler: null, passed: 0, ...extra,
   });
 
   it("names what the player plays, never empty", () => {

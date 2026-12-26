@@ -406,7 +406,7 @@ function RateDialog({ target, onClose }: { target: RateTarget; onClose: () => vo
 
 /** A note in the corner for the latest thing finished and not rated yet. "Not now" waves it away
  *  for good. */
-export function RatingNotes() {
+export function RatingNotes({ otherwise = null }: { /** Shown when there's nothing to rate. */ otherwise?: React.ReactNode }) {
   const [notes, setNotes] = useState<RatingNote[]>([]);
   const load = useCallback(() => {
     ratings.notes().then(setNotes).catch(() => {});
@@ -419,7 +419,7 @@ export function RatingNotes() {
     };
   }, [load]);
   const note = notes[0];
-  if (!note) return null;
+  if (!note) return <>{otherwise}</>;
   const name = note.season ? `${note.name} · ${note.season}` : note.name;
   const later = () => {
     setNotes((n) => n.slice(1));

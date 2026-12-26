@@ -86,7 +86,7 @@ pub fn notes(conn: &Connection, images: &Path) -> rusqlite::Result<Vec<RatingNot
              WHERE t.present = 1
                AND EXISTS (SELECT 1 FROM files f WHERE f.title_id = t.id AND f.present = 1 AND f.role IN ('episode', 'movie'))
                AND NOT EXISTS (SELECT 1 FROM files f WHERE f.title_id = t.id AND f.present = 1 AND f.role IN ('episode', 'movie')
-                               AND NOT EXISTS (SELECT 1 FROM watch w WHERE w.file_id = f.id AND w.watched = 1)))
+                               AND f.id NOT IN (SELECT file_id FROM filler_skipped) AND NOT EXISTS (SELECT 1 FROM watch w WHERE w.file_id = f.id AND w.watched = 1)))
          SELECT id, name, thumb, at FROM done
          WHERE at > ?1
            AND NOT EXISTS (SELECT 1 FROM ratings r WHERE r.kind = 'title' AND r.item_id = done.id)
@@ -116,11 +116,11 @@ pub fn notes(conn: &Connection, images: &Path) -> rusqlite::Result<Vec<RatingNot
              WHERE s.present = 1 AND t.present = 1
                AND EXISTS (SELECT 1 FROM files f WHERE f.season_id = s.id AND f.present = 1 AND f.role = 'episode')
                AND NOT EXISTS (SELECT 1 FROM files f WHERE f.season_id = s.id AND f.present = 1 AND f.role = 'episode'
-                               AND NOT EXISTS (SELECT 1 FROM watch w WHERE w.file_id = f.id AND w.watched = 1))
+                               AND f.id NOT IN (SELECT file_id FROM filler_skipped) AND NOT EXISTS (SELECT 1 FROM watch w WHERE w.file_id = f.id AND w.watched = 1))
                -- A show with several seasons, not all of it watched (that's asked about as a whole).
                AND (SELECT COUNT(DISTINCT f.season_id) FROM files f WHERE f.title_id = t.id AND f.present = 1 AND f.role = 'episode') > 1
                AND EXISTS (SELECT 1 FROM files f WHERE f.title_id = t.id AND f.present = 1 AND f.role IN ('episode', 'movie')
-                           AND NOT EXISTS (SELECT 1 FROM watch w WHERE w.file_id = f.id AND w.watched = 1)))
+                           AND f.id NOT IN (SELECT file_id FROM filler_skipped) AND NOT EXISTS (SELECT 1 FROM watch w WHERE w.file_id = f.id AND w.watched = 1)))
          SELECT id, title_id, label, name, thumb, at FROM done
          WHERE at > ?1
            AND NOT EXISTS (SELECT 1 FROM ratings r WHERE r.kind = 'season' AND r.item_id = done.id)

@@ -95,6 +95,8 @@ pub fn run() {
             library::request_scan(app.handle(), None);
             // From then on, notice new files and drives coming and going by itself.
             library::watcher::start(app.handle().clone());
+            // A copy of the watch history every day something changed.
+            library::backup::start(app.handle().clone());
             // The window starts hidden and the page shows it once it has drawn its first frame
             // (no black flash). Should that never happen, show it anyway.
             let handle = app.handle().clone();
@@ -124,6 +126,19 @@ pub fn run() {
             library::library_list,
             library::library_add,
             library::library_remove,
+            library::library_history,
+            library::library_forget,
+            library::history_answer,
+            library::filler_mark,
+            library::filler_choose,
+            library::filler_ahead,
+            library::backup::backup_copies,
+            library::backup::backup_is_cloud,
+            library::backup::backup_set_place,
+            library::backup::backup_decline,
+            library::backup::backup_now,
+            library::backup::backup_restore,
+            library::backup::backup_page,
             library::library_rescan,
             library::library_focused,
             library::library_scanning,

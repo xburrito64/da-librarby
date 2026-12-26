@@ -399,6 +399,44 @@ non-locked `file_meta` so it is looked up again.
 
 ---
 
+### 6.6 Nothing gets lost: moves, folders set aside, safety copies, filler (round 1)
+
+*Where this and older text in §5, §8, §9 or §10 disagree, this is how it works now (schema 18).*
+
+**History follows the files** (`db/moves.rs`). A scan inserts new rows as before; then `carry_over` merges the
+history, ratings, My List and hand-made fixes of files that are gone into the new rows of the same files, and
+deletes the emptied old rows. Same file = same size (1 MB or more) and same date (2 s, or an hour's shift) or
+name. A replaced episode (same show, season, number; old file gone) keeps its place too. The event
+`library:moved` gives a quiet note when there was history. While both copies exist nothing happens; once the
+old one is deleted the history follows. Not certain (same name, other files, the old drive away or its files
+gone, more watched there): `historyOffer` asks once on the show page; "no" is kept in `move_answers`.
+
+**Drives** (`drives.rs`) are known by volume serial number (`libraries.volume`): the same drive under a new
+letter takes its library along (`move_library`); another drive under a known letter counts as not connected,
+unless it holds known files. Copied drives share a number, so every match is tried.
+
+**Removing a folder sets it aside** (`libraries.removed_at`, `present = 0`): adding it again brings everything
+back. "Forget for good" is separate and says in numbers what is erased.
+
+**Safety copies** (`backup.rs`): `safety-copies\` in the app's data, one a day when something changed (7 days,
+4 weeks, 12 months kept), one before every schema change and before going back. An optional second place (asked
+once, a cloud folder is warned about) gets the copies without the TMDB key, plus a page readable in any browser.
+Bringing one back keeps the look, the key and folders added since.
+
+**What plays next is decided once**, in `watch::up_next`: Play, Continue watching and the player all use it.
+
+**Filler** (`filler.rs`, `filler.json`: SkipTheFiller's open data, CC BY 4.0, snapshot 2026-08-19, 27 shows).
+Seasons are lined up with the list by episode names (at least 3, and half, must agree). `filler` holds the marks
+(`hand` = by hand), `filler_choice` per show skip/watch/ask. "Mixed" counts as story. Skipped filler is never
+marked watched, stays visible and playable, and is left out of counts and time left. The question comes on the
+show page and on the player's next-episode card. In the interface: `filler.tsx`, `fillerRules.ts` (no drawing,
+tested), `theme/base/filler.css`, each theme's own dressing, texts in `copy.ts`.
+
+**Trying it on a copy of a real library:** `MOVES_DB=` / `FILLER_DB=<copy of library.db>` with
+`cargo test moves_in_a_real_library` / `filler_in_a_real_library -- --ignored --nocapture`.
+
+---
+
 ## 7. Online info (metadata)
 
 Code: `metadata/mod.rs` (runner + commands), `store/` (all DB reads/writes), `anilist.rs`,
@@ -1060,16 +1098,8 @@ exports, clippy) was done on 2026-12-05.
    the moves so far: only with the player checked by hand afterwards.
 
 **Gaps in behaviour (read in the code on 2026-12-26, not tried out)**
-2. **Removing a library folder has no warning and erases its history.** `library_remove` deletes the
-   `libraries` row; titles, seasons, files, `watch`, `watch_log`, `viewings` and `my_list` follow by
-   `ON DELETE CASCADE`. `ratings` has no such link, so its rows stay behind without their titles.
-   Adding the folder again starts from nothing. Wants a warning, and the safety copy (idea 1, §18).
 3. **A second round of a finished show isn't offered on Home:** `next_unwatched` skips watched episodes,
    so after finishing one there's nothing left to continue with (idea 11, §18).
-4. **History doesn't follow a moved or renamed show, or a drive that got a new letter** (`apply_scan` looks
-   files up by path within one library and inserts the rest as new; see §5). Planned: round 1.
-5. **"What plays next" exists twice:** `upNext` in `api.ts` (the Play button) and `next_file`/`next_unwatched`
-   in `watch.rs` (player, Continue watching). One rule is needed before filler can be skipped. Planned: round 1.
 
 ---
 
@@ -1077,8 +1107,9 @@ exports, clippy) was done on 2026-12-05.
 
 **The plan:** `docs/plans/next-rounds.md` (2026-12-26) turns the researched ideas into six rounds: 1 nothing
 gets lost (+ filler marks), 2 the player, 3 spoilers and coming back, 4 choosing, 5 channels, 6 memories.
-It has a verdict on all 26 ideas, open questions for the owner and technical notes per round. **Nothing is
-started; it waits for the owner's go.** Keep it current: tick rounds off there as they're released.
+It has a verdict on all 26 ideas, open questions for the owner and technical notes per round. **Round 1
+is built but not installed yet** (left: a look at the player's filler card, the install). "Pick together" is
+talked through with the owner before it's built. Keep it current: tick rounds off there as they're released.
 
 **Researched ideas:** `docs/research/other-apps.md` (2026-12-26) compares streaming services, home library
 apps and trackers with this app and lists 26 numbered ideas (its §7). Its Reddit part was searched by
@@ -1121,6 +1152,10 @@ From earlier sessions (owner's wishes or postponed):
 Newest first. One line per change (or batch), dated. Version releases are described in detail in
 `docs/release-notes/`.
 
+- **2026-12-26** — Round 1, "Nothing gets lost", built (§6.6): safety copies, history that follows moved and
+  renamed shows and drives with a new letter, folders set aside instead of erased, filler marks with skipping, one
+  rule for what plays next (schema 18). Hollow's Eve: three-digit episode numbers no longer slide under the
+  picture. Tried in the dev copy and on a copy of the real library; not installed yet.
 - **2026-12-26** — Plan written: `docs/plans/next-rounds.md`, six rounds made from the research, after checking
   the code and trying the uncertain parts (filler list, opening lengths, AniSkip). §5 corrected: history does
   *not* survive moving or renaming a show; that and the doubled "what plays next" are in §17. No app change.

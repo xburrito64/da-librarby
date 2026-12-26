@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { invoke } from "@tauri-apps/api/core";
 import { mpv } from "./mpv";
-import { watch, itemCode, itemName, reveal, type PlayItem } from "../library/api";
+import { filler, watch, itemCode, itemName, reveal, type FillerAhead, type PlayItem } from "../library/api";
 import { getSetting, setSetting } from "../ui/settings";
 import { useCopy } from "../theme/copy";
 import {
@@ -95,6 +95,8 @@ export default function PlayerView({ item, onNext, onBack, corner, onCorner, onC
   const [away, setAway] = useState(false);
   const [menu, setMenu] = useState<Menu>(null);
   const [next, setNext] = useState<PlayItem | null>(null);
+  /** Filler starting with the next episode, when nothing was decided about it. */
+  const [ahead, setAhead] = useState<FillerAhead | null>(null);
   const [upNextClosed, setUpNextClosed] = useState(false);
   const [countdown, setCountdown] = useState<number | null>(null);
   const [resumedAt, setResumedAt] = useState<number | null>(null);
@@ -139,6 +141,7 @@ export default function PlayerView({ item, onNext, onBack, corner, onCorner, onC
     setEnded(false);
     setError(null);
     setNext(null);
+    setAhead(null);
     setUpNextClosed(false);
     setCountdown(null);
     setChapters([]);
@@ -162,9 +165,17 @@ export default function PlayerView({ item, onNext, onBack, corner, onCorner, onC
         ? watch.item(queue[0]).then((n) => (n ? { ...n, shuffle: queue.slice(1) } : null))
         : Promise.resolve(null)
       : watch.next(fileId);
-    upcoming.then(setNext).catch(() => {});
+    let here = true;
+    upcoming
+      .then((n) => {
+        if (!here) return;
+        setNext(n);
+        if (n?.filler === "filler" && !queue) return filler.ahead(n.fileId).then((a) => here && setAhead(a));
+      })
+      .catch(() => {});
 
     return () => {
+      here = false;
       // Leaving this file (back, next episode or closing): remember where it stopped.
       if (durationRef.current > 0) watch.save(fileId, timeRef.current, durationRef.current, true, session);
     };
@@ -781,7 +792,20 @@ export default function PlayerView({ item, onNext, onBack, corner, onCorner, onC
       )}
 
       {showUpNext && next && (
-        <UpNextCard next={next} countdown={countdown} autoplaySeconds={AUTOPLAY_SECONDS} onPlay={playNext} onClose={() => setUpNextClosed(true)} />
+        <UpNextCard
+          next={next}
+          countdown={countdown}
+          autoplaySeconds={AUTOPLAY_SECONDS}
+          ahead={ahead}
+          onPlay={playNext}
+          onSkip={() => ahead && onNext(ahead.then)}
+          onAlwaysSkip={() => {
+            if (!ahead) return;
+            void filler.choose(item.titleId, "skip");
+            onNext(ahead.then);
+          }}
+          onClose={() => setUpNextClosed(true)}
+        />
       )}
 
       <div className="player__controls">

@@ -140,6 +140,10 @@ Da Librarby is free software under the [GNU GPL v3](LICENSE) (or later).
   not endorsed or certified by TMDB.
 - One Pace episode titles and descriptions from the One Pace team's episode guide, gathered by
   [one-pace-metadata](https://github.com/ladyisatis/one-pace-metadata).
+- Which episodes are filler from [SkipTheFiller](https://skipthefiller.com)'s
+  [open data](https://github.com/animecannonhunter-hash/anime-filler-list-data)
+  ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), cut down to the shows that have any
+  and what the app needs (`src-tauri/src/library/filler.json`).
 - Fonts (SIL Open Font License): Manrope, Fraunces, Inter, Chakra Petch, JetBrains Mono, Fredoka,
   Nunito, Pixelify Sans, Creepster, Baloo 2, Germania One, Cinzel Decorative, Metamorphous,
   IM Fell English, Jolly Lodger, Pirata One, EB Garamond, Spectral, Almendra and Fondamento, via

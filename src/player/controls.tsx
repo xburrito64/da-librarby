@@ -2,7 +2,8 @@
 // the menu buttons and their menus (audio and subtitles, chapters, sleep timer, speed) and the
 // next-episode card.
 import { mpv } from "./mpv";
-import { img, itemCode, itemName, type PlayItem } from "../library/api";
+import { img, itemCode, itemName, type FillerAhead, type PlayItem } from "../library/api";
+import { areFiller, stretch } from "../library/fillerRules";
 import { CheckIcon, MuteIcon, PlayIcon, VolumeIcon, VolumeLowIcon } from "../ui/icons";
 import { trackDetail, trackLabel, type Chapter, type Track } from "./tracks";
 
@@ -197,15 +198,24 @@ export function UpNextCard({
   next,
   countdown,
   autoplaySeconds,
+  ahead,
   onPlay,
+  onSkip,
+  onAlwaysSkip,
   onClose,
 }: {
   next: PlayItem;
+  /** Filler starts with this one, and nothing was decided about it yet. */
+  ahead: FillerAhead | null;
   countdown: number | null;
   autoplaySeconds: number;
   onPlay: () => void;
+  /** Past the filler: this once, or from now on in this show. */
+  onSkip: () => void;
+  onAlwaysSkip: () => void;
   onClose: () => void;
 }) {
+  const which = ahead && stretch(ahead);
   return (
     <div className="upnext">
       <div className="upnext__label">{countdown != null ? `Next episode in ${Math.max(countdown, 0)}` : "Next episode"}</div>
@@ -222,8 +232,20 @@ export function UpNextCard({
         <span className="upnext__text">
           <span className="upnext__code">{itemCode(next)}</span>
           <span className="upnext__name">{itemName(next)}</span>
+          {next.passed > 0 && <span className="upnext__passed">{next.passed} filler skipped</span>}
         </span>
       </button>
+      {ahead && (
+        <div className="upnext__filler">
+          <span className="upnext__filler-text">{areFiller({ which, count: ahead.count })}</span>
+          <button className="upnext__filler-btn is-main" onClick={onSkip}>
+            Skip to {itemCode(ahead.then) || "the story"}
+          </button>
+          <button className="upnext__filler-btn" onClick={onAlwaysSkip}>
+            Always skip
+          </button>
+        </div>
+      )}
       <button className="upnext__dismiss" onClick={onClose}>
         {countdown != null ? "Cancel" : "Hide"}
       </button>

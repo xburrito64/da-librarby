@@ -1,0 +1,32 @@
+/* Filler: nobody has been here in years. A skipped episode's picture is webbed over, and the question
+   is scratched on a coffin-dark board. */
+
+:root[data-theme="hollow"] .fill-tag[data-fill="filler"] {
+  padding: 1px 9px;
+  border: 1px solid rgba(201, 182, 238, 0.45);
+  border-radius: 9px 3px 9px 3px;
+  background: rgba(107, 63, 160, 0.25);
+  color: #d9c9f5;
+}
+
+:root[data-theme="hollow"] .ep.is-skipped .ep__still::after {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 90'%3E%3Cg fill='none' stroke='%23efe6ff' stroke-linecap='round'%3E%3Cg stroke-width='.9' opacity='.85'%3E%3Cpath d='M0 0L92 10M0 0L84 38M0 0L62 66M0 0L30 84M0 0L6 88'/%3E%3Cpath d='M20 2Q17 7 18 9Q13 11 14 15Q8 14 7 19Q3 17 1 20M40 4Q34 12 37 17Q27 21 27 29Q16 29 14 40Q7 36 3 42M62 7Q53 18 57 26Q42 31 41 44Q25 44 21 60Q11 55 4 64M82 9Q72 24 75 34Q57 42 54 58Q34 60 27 76Q14 72 6 82'/%3E%3C/g%3E%3Cg stroke-width='.8' opacity='.6'%3E%3Cpath d='M160 90L112 84M160 90L122 64M160 90L146 50'/%3E%3Cpath d='M142 88Q144 83 146 82Q149 80 154 76M126 86Q130 77 135 74Q142 70 150 63'/%3E%3C/g%3E%3Cpath d='M96 0V24' stroke-width='.7' opacity='.8'/%3E%3C/g%3E%3Cg fill='%23140c1e' stroke='%23efe6ff' stroke-width='.4'%3E%3Cpath d='M92.5 25l-3-2M92 27l-4 0M92.5 29l-3 3M99.500 25l3-2M100 27l4 0M99.500 29l3 3' stroke-width='.8'/%3E%3Cellipse cx='96' cy='27.500' rx='3.600' ry='4'/%3E%3C/g%3E%3C/svg%3E") center / cover no-repeat;
+}
+
+:root[data-theme="hollow"] .ask {
+  border: 1px solid rgba(201, 182, 238, 0.3);
+  border-radius: 14px 4px 14px 4px;
+  background: #1c1228;
+}
+
+:root[data-theme="hollow"] .ask__title {
+  font-family: var(--font-display);
+  font-size: 23px;
+  font-weight: 400;
+  line-height: 1.15;
+  color: var(--he-bone);
+}
+
+:root[data-theme="hollow"] .ask__text {
+  color: #d8cbe8;
+}

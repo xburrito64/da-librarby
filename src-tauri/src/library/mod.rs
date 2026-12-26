@@ -4,8 +4,12 @@
 //! Events sent to the frontend:
 //!   `library:scan`    { running, library }   while scans run / when they finish
 //!   `library:changed` {}                     after a scan changed the database
+//!   `library:moved`   [db::Moved]            shows found again somewhere else, their history with them
 
+pub mod backup;
 pub mod db;
+pub mod drives;
+pub mod filler;
 pub mod parse;
 pub mod rating;
 pub mod scan;
@@ -39,6 +43,10 @@ impl Library {
     pub fn open(app: &AppHandle) -> Result<Self, String> {
         let dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
         std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+        // A new version may change the tables: a copy of how they are first.
+        if let Err(e) = backup::before_update(&dir.join("library.db"), &dir.join("safety-copies")) {
+            eprintln!("safety copy before updating failed: {e}");
+        }
         let conn = db::open(&dir.join("library.db")).map_err(|e| e.to_string())?;
         let images_dir = app.path().app_local_data_dir().map_err(|e| e.to_string())?.join("images");
         Ok(Self { db: Mutex::new(conn), queue: Mutex::new(ScanQueue::default()), images_dir })
@@ -77,6 +85,7 @@ pub fn request_scan(app: &AppHandle, ids: Option<Vec<i64>>) {
 
 fn run_scans(app: AppHandle) {
     let library = app.state::<Library>();
+    let mut changed = false;
     loop {
         let next = {
             let mut queue = library.queue.lock().unwrap();
@@ -88,16 +97,35 @@ fn run_scans(app: AppHandle) {
         };
         let Some(id) = next else { break };
         let Ok(Some(lib)) = library.with_db(|c| db::library(c, id)) else { continue };
+        let lib = find_again(&library, lib);
         let _ = app.emit("library:scan", json!({ "running": true, "library": lib.path }));
 
         // Reading the folders happens without holding the database, so the interface stays responsive.
-        match scan::scan_library(Path::new(&lib.path), lib.kind) {
+        let volume = drives::serial_of(&lib.path);
+        let scanned = scan::scan_library(Path::new(&lib.path), lib.kind).and_then(|titles| {
+            // Another drive that only got this one's letter: this one isn't connected. (Unless some of
+            // it is there: the drive was replaced, or its files were put back after it was wiped.)
+            let other = lib.volume.is_some() && volume.is_some() && lib.volume != volume;
+            if other && !library.with_db(|c| db::knows_any(c, id, &titles)).unwrap_or(true) {
+                return Err(std::io::Error::new(std::io::ErrorKind::NotFound, "another drive"));
+            }
+            Ok(titles)
+        });
+        match scanned {
             Ok(mut titles) => match library.with_db(|c| {
                 // Extras found to be specials stay specials.
                 scan::promote_specials(&mut titles, &db::promoted_specials(c)?);
+                if volume.is_some() && volume != lib.volume {
+                    db::set_volume(c, id, volume.as_deref())?;
+                }
                 db::apply_scan(c, id, &titles)
             }) {
                 Ok(stats) => {
+                    let told: Vec<&db::Moved> = stats.moved.iter().filter(|m| m.history).collect();
+                    if !told.is_empty() {
+                        let _ = app.emit("library:moved", &told);
+                    }
+                    changed |= stats.changed();
                     if stats.changed() {
                         let _ = app.emit("library:changed", json!({}));
                     }
@@ -113,8 +141,43 @@ fn run_scans(app: AppHandle) {
             }
         }
     }
+    refresh_filler(&library, changed);
     let _ = app.emit("library:scan", json!({ "running": false, "library": null }));
     crate::metadata::request(&app, None);
+}
+
+/// A library whose drive isn't where it was: the same drive may be there under another letter.
+fn find_again(library: &Library, lib: db::Library) -> db::Library {
+    let Some(serial) = lib.volume.clone() else { return lib };
+    if drives::serial_of(&lib.path).as_ref() == Some(&serial) {
+        return lib;
+    }
+    let Some(path) = drives::find_again(&lib.path, &serial) else { return lib };
+    match library.with_db(|c| db::move_library(c, lib.id, &path)) {
+        Ok(true) => db::Library { path, ..lib },
+        Ok(false) => lib,
+        Err(e) => {
+            eprintln!("following {} to {path} failed: {e}", lib.path);
+            lib
+        }
+    }
+}
+
+/// Bumped when the filler list or how it's matched changes, so the marks are worked out again.
+const FILLER_VERSION: &str = "1";
+
+fn refresh_filler(library: &Library, changed: bool) {
+    let known = library.with_db(|c| crate::metadata::store::setting(c, "filler_version")).ok().flatten();
+    if !changed && known.as_deref() == Some(FILLER_VERSION) {
+        return;
+    }
+    let done = library.with_db(|c| {
+        filler::refresh_all(c)?;
+        crate::metadata::store::set_setting(c, "filler_version", Some(FILLER_VERSION))
+    });
+    if let Err(e) = done {
+        eprintln!("working out filler failed: {e}");
+    }
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -133,7 +196,9 @@ pub async fn library_add(
     kind: LibraryKind,
 ) -> Result<Vec<db::Library>, String> {
     let path = normalize(&path);
-    if !Path::new(&path).is_dir() {
+    // (One set aside comes back even while its drive is away: it shows once that's connected.)
+    let aside = library.with_db(|c| db::folder_history(c, true))?.iter().any(|f| f.path.eq_ignore_ascii_case(&path));
+    if !aside && !Path::new(&path).is_dir() {
         return Err(format!("{path} is not a folder that can be opened."));
     }
     let existing = library.with_db(|c| db::libraries(c))?;
@@ -153,9 +218,53 @@ pub async fn library_remove(
     library: State<'_, Library>,
     id: i64,
 ) -> Result<Vec<db::Library>, String> {
-    library.with_db(|c| db::remove_library(c, id))?;
+    library.with_db(|c| db::set_library_aside(c, id))?;
     let _ = app.emit("library:changed", json!({}));
     library.with_db(|c| db::libraries(c))
+}
+
+/// What hangs on the folders in use, or (`aside`) on those set aside.
+#[tauri::command]
+pub async fn library_history(library: State<'_, Library>, aside: bool) -> Result<Vec<db::FolderHistory>, String> {
+    library.with_db(|c| db::folder_history(c, aside))
+}
+
+/// Forgets a folder that was set aside, for good.
+#[tauri::command]
+pub async fn library_forget(library: State<'_, Library>, id: i64) -> Result<(), String> {
+    library.with_db(|c| db::forget_library(c, id))
+}
+
+/// The answer to "is this the same show as before?".
+#[tauri::command]
+pub async fn history_answer(app: AppHandle, library: State<'_, Library>, old_title: i64, new_title: i64, yes: bool) -> Result<(), String> {
+    library.with_db(|c| db::answer_offer(c, old_title, new_title, yes))?;
+    let _ = app.emit("library:changed", json!({}));
+    Ok(())
+}
+
+/// Marks episodes as "filler" or "story" by hand (None: back to the list).
+#[tauri::command]
+pub async fn filler_mark(app: AppHandle, library: State<'_, Library>, file_ids: Vec<i64>, kind: Option<String>) -> Result<(), String> {
+    let kind = kind.filter(|k| k == "filler" || k == "story");
+    library.with_db(|c| filler::set_by_hand(c, &file_ids, kind.as_deref()))?;
+    let _ = app.emit("library:changed", json!({}));
+    Ok(())
+}
+
+/// What to do with a show's filler: "skip", "watch", or None (ask when it comes up).
+#[tauri::command]
+pub async fn filler_choose(app: AppHandle, library: State<'_, Library>, title_id: i64, mode: Option<String>) -> Result<(), String> {
+    let mode = mode.filter(|m| m == "skip" || m == "watch");
+    library.with_db(|c| filler::set_choice(c, title_id, mode.as_deref()))?;
+    let _ = app.emit("library:changed", json!({}));
+    Ok(())
+}
+
+/// The filler starting at this file, if it's worth asking about.
+#[tauri::command]
+pub async fn filler_ahead(library: State<'_, Library>, file_id: i64) -> Result<Option<watch::FillerAhead>, String> {
+    library.with_db(|c| watch::filler_ahead(c, &library.images_dir, file_id))
 }
 
 /// The app came to the front: look for new files (at most once a minute).
@@ -226,7 +335,7 @@ pub async fn watch_file(library: State<'_, Library>, file_id: i64) -> Result<wat
 #[tauri::command]
 pub async fn watch_next(library: State<'_, Library>, file_id: i64) -> Result<Option<watch::PlayItem>, String> {
     library.with_db(|c| match watch::next_file(c, file_id)? {
-        Some(next) => watch::play_item(c, &library.images_dir, next),
+        Some((next, passed)) => Ok(watch::play_item(c, &library.images_dir, next)?.map(|item| watch::PlayItem { passed, ..item })),
         None => Ok(None),
     })
 }

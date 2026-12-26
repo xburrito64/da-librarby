@@ -25,13 +25,13 @@ const { copiedText, copyForGrimoire } = await import("./grimoire");
 
 const file = (id: number, path: string, extra: Partial<FileRow> = {}): FileRow => ({
   id, path, role: "episode", extraGroup: null, extraMovie: false, seasonId: 1, episode: id, episodeEnd: null, name: `Episode ${id}`,
-  year: null, size: 1_000_000 * id, meta: null, providerEpisode: null, progress: null, isNew: false, addedAt: 0, aired: null, rating: null, ...extra,
+  year: null, size: 1_000_000 * id, meta: null, providerEpisode: null, progress: null, isNew: false, addedAt: 0, aired: null, rating: null, filler: null, fillerByHand: false, ...extra,
 });
 
 function addTitle(summary: Partial<TitleSummary>, detail: Partial<TitleDetail>) {
   const id = titles.length + 1;
   titles.push({ id, name: "?", online: true, parentId: null, ...summary } as TitleSummary);
-  details.set(id, { id, kind: "anime", name: "?", year: null, isMovie: false, folder: "", meta: null, seasons: [], files: [], listedAt: null, parentId: null, parentName: null, rating: null, ...detail });
+  details.set(id, { id, kind: "anime", name: "?", year: null, isMovie: false, folder: "", meta: null, seasons: [], files: [], listedAt: null, parentId: null, parentName: null, rating: null, upNext: null, fillerChoice: null, fillerAhead: null, historyOffer: null, ...detail });
   return id;
 }
 

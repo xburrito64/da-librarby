@@ -2,6 +2,7 @@
 // glowing jack-o'-lanterns, bats and a spider in the top bar, a ghost behind the tombstones, embers
 // and fog. Everything here (drawings, sounds, wording) is made for Da Librarby.
 import "@fontsource/creepster/400.css";
+import { areFiller } from "../../library/fillerRules";
 import "@fontsource-variable/baloo-2";
 import "./hollow.css";
 import type { Theme } from "../themes";
@@ -152,6 +153,7 @@ export const HOLLOW: Theme = {
     ],
     copy: {
       searchNone: "Nothing here but cobwebs. Try another word.",
+      fillerAhead: (a) => `Nothing but cobwebs ahead: ${areFiller(a)}.`,
       emptyTitle: "This place is empty. Spooky.",
       emptyText: "Add the folders or drives where your anime, shows and movies live, and they'll fill this place up.",
       emptyScanTitle: "Nothing has crept in yet",

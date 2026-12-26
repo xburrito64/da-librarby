@@ -14,6 +14,7 @@ import {
   timeLeft,
   fileInfo,
   episodeFrames,
+  filler,
   watch,
   reveal,
   KIND_LABELS,
@@ -25,7 +26,7 @@ import {
 } from "./api";
 import MatchPicker from "./MatchPicker";
 import BannerPicker from "./BannerPicker";
-import { BackIcon, CheckIcon, ChevronDown, EditIcon, FolderIcon, InfoIcon, PlayIcon, PlusIcon, ShuffleIcon, StarIcon, UndoIcon } from "../ui/icons";
+import { BackIcon, CheckIcon, ChevronDown, EditIcon, FolderIcon, InfoIcon, NextIcon, PlayIcon, PlusIcon, ShuffleIcon, StarIcon, UndoIcon } from "../ui/icons";
 import { openRate, RateFact, RatingChip, TabRating } from "../rating/Rating";
 import { useRatingSettings } from "../rating/settings";
 import { useShuffle } from "./shuffle";
@@ -35,6 +36,8 @@ import { formatDuration } from "./WatchStats";
 import { About, Cast, MoreLikeThis, movieDetails, useFileInfo } from "./MovieParts";
 import { Card } from "./Browse";
 import EpisodeInfo from "./EpisodeInfo";
+import { FillBar, FillOffer, FillTag, HistoryOffer } from "./filler";
+import { isSkipped } from "./fillerRules";
 import { useCopy } from "../theme/copy";
 
 type Picking = { kind: "title" } | { kind: "season"; season: SeasonRow } | { kind: "banner" };
@@ -127,7 +130,7 @@ export default function TitlePage({ id, initial, still, onBack, onPlay, onOpen, 
   const where = whereYouAre(title, up?.file ?? null, upLength);
   const seasonDone = (id: number) => {
     const eps = title.files.filter((f) => f.role === "episode" && f.seasonId === id);
-    return eps.length > 0 && eps.every((f) => f.progress?.watched);
+    return eps.some((f) => f.progress?.watched) && eps.every((f) => f.progress?.watched || isSkipped(f, title));
   };
   const close = () => setPicking(null);
   const infoFile = infoId != null ? title.files.find((f) => f.id === infoId) : undefined;
@@ -180,6 +183,14 @@ export default function TitlePage({ id, initial, still, onBack, onPlay, onOpen, 
       file.progress?.watched
         ? { label: "Mark as unwatched", icon: <UndoIcon />, onSelect: () => watch.set([file.id], false) }
         : { label: "Mark as watched", icon: <CheckIcon />, onSelect: () => watch.set([file.id], true), sfx: "save" },
+    );
+    if (file.role === "episode")
+      items.push(
+        file.filler === "filler"
+          ? { label: "This isn't filler", icon: <UndoIcon />, onSelect: () => filler.mark([file.id], "story") }
+          : { label: "Mark as filler", icon: <NextIcon />, onSelect: () => filler.mark([file.id], "filler") },
+      );
+    items.push(
       { label: "Open file location", icon: <FolderIcon />, onSelect: () => reveal(file.path) },
     );
     openMenu(e, items);
@@ -305,6 +316,8 @@ export default function TitlePage({ id, initial, still, onBack, onPlay, onOpen, 
               {upLeft} min left
             </div>
           )}
+          <HistoryOffer title={title} />
+          <FillOffer title={title} onPlay={onPlay} />
           <div className="tp__note">
             {matchNote(title)} · {title.folder}
             {meta?.banners && (
@@ -373,8 +386,7 @@ export default function TitlePage({ id, initial, still, onBack, onPlay, onOpen, 
               season && (
                 <SeasonEpisodes
                   season={season}
-                  titleName={title.name}
-                  thumb={meta?.thumb ?? null}
+                  title={title}
                   episodes={episodes}
                   next={up?.file ?? null}
                   onPlay={playFile}
@@ -532,8 +544,7 @@ function useLengths(files: FileRow[]) {
  *  show as much of the top as suits them; `note`: what it was matched to, for anime.) */
 function SeasonEpisodes({
   season,
-  titleName,
-  thumb,
+  title,
   episodes,
   next,
   note,
@@ -542,9 +553,7 @@ function SeasonEpisodes({
   onInfo,
 }: {
   season: SeasonRow;
-  titleName: string;
-  /** The show's picture, for a season that has none of its own. */
-  thumb: string | null;
+  title: TitleDetail;
   episodes: FileRow[];
   next: FileRow | null;
   note: React.ReactNode;
@@ -554,17 +563,19 @@ function SeasonEpisodes({
 }) {
   const length = useLengths(episodes);
   const copy = useCopy();
-  const allWatched = episodes.length > 0 && episodes.every((f) => f.progress?.watched);
+  // (Filler that's skipped isn't something left to watch.)
+  const story = episodes.filter((f) => !isSkipped(f, title));
+  const allWatched = story.length > 0 && story.every((f) => f.progress?.watched);
   const watched = episodes.filter((f) => f.progress?.watched).length;
-  const left = timeLeft(episodes, length);
+  const left = timeLeft(story, length);
   // Playing on in this season: where you are, if it's here, else the first one not watched yet.
-  const here = next && episodes.includes(next) ? next : (episodes.find((f) => canResume(f.progress)) ?? episodes.find((f) => !f.progress?.watched));
+  const here = next && episodes.includes(next) ? next : (story.find((f) => canResume(f.progress)) ?? story.find((f) => !f.progress?.watched));
   const facts = [
     `${episodes.length} episode${episodes.length === 1 ? "" : "s"}`,
     allWatched ? "all watched" : watched > 0 ? `${watched} watched` : null,
     !allWatched && left > 60 ? `about ${formatDuration(left)} left` : null,
   ].filter(Boolean);
-  const rateSeason = { kind: "season" as const, id: season.id, name: `${titleName} · ${season.label}`, thumb: season.meta?.thumb ?? thumb, score: season.rating };
+  const rateSeason = { kind: "season" as const, id: season.id, name: `${title.name} · ${season.label}`, thumb: season.meta?.thumb ?? title.meta?.thumb ?? null, score: season.rating };
   // A theme can say it its own way (Snowdin's text box).
   const line = copy.seasonLine?.({ episodes: episodes.length, watched, left: !allWatched && left > 60 ? formatDuration(left) : null });
   return (
@@ -583,10 +594,10 @@ function SeasonEpisodes({
           <span className="tp__seasonhp">
             <span className="tp__seasonhp-label">EP</span>
             <span className="progress tp__seasonprogress">
-              <span style={{ width: `${(watched / Math.max(1, episodes.length)) * 100}%` }} />
+              <span style={{ width: `${(watched / Math.max(1, story.length)) * 100}%` }} />
             </span>
             <span className="tp__seasoncount">
-              {watched} / {episodes.length}
+              {watched} / {story.length}
             </span>
           </span>
         </div>
@@ -598,12 +609,13 @@ function SeasonEpisodes({
               {canResume(here.progress) ? "Resume" : "Play"} {episodeCode(here, season.number)}
             </button>
           )}
-          <button className="btn tp__markall" onClick={() => watch.set(episodes.map((f) => f.id), !allWatched)} data-sfx={allWatched ? undefined : "save"}>
+          <button className="btn tp__markall" onClick={() => watch.set((allWatched ? episodes : story).map((f) => f.id), !allWatched)} data-sfx={allWatched ? undefined : "save"}>
             {allWatched ? <UndoIcon /> : <CheckIcon />}
             {allWatched ? "Mark season as unwatched" : "Mark season as watched"}
           </button>
         </span>
       </div>
+      <FillBar title={title} episodes={episodes} />
       <div className="eps">
         {episodes.map((f) => (
           <Episode
@@ -611,6 +623,7 @@ function SeasonEpisodes({
             file={f}
             code={episodeCode(f, season.number)}
             next={f === next}
+            skipped={isSkipped(f, title)}
             seconds={length(f)}
             onPlay={() => onPlay(f)}
             onMenu={(e) => onMenu(e, f)}
@@ -626,6 +639,7 @@ function Episode({
   file,
   code,
   next,
+  skipped,
   seconds,
   onPlay,
   onMenu,
@@ -635,6 +649,8 @@ function Episode({
   code: string;
   /** The one to watch next. */
   next: boolean;
+  /** Filler that's passed over. */
+  skipped: boolean;
   /** How long it runs (0: not known). */
   seconds: number;
   onPlay: () => void;
@@ -651,7 +667,8 @@ function Episode({
   const state = left ? `${left} min left` : watched ? "watched" : null;
   return (
     <div
-      className={`ep ${watched ? "is-watched" : ""} ${next ? "is-next" : ""}`}
+      className={`ep ${watched ? "is-watched" : ""} ${next ? "is-next" : ""} ${skipped ? "is-skipped" : ""}`}
+      data-fill={file.filler ?? undefined}
       role="button"
       tabIndex={0}
       onClick={onPlay}
@@ -687,6 +704,7 @@ function Episode({
           {code && <span className="ep__code">{code}</span>}
           <span className="ep__name">{episodeName(file)}</span>
           {file.isNew && <span className="ep__new">New</span>}
+          <FillTag kind={file.filler} />
         </span>
         {/* Its code, length and how far you are, for themes that show them (the code is shown on its
             own otherwise). */}
@@ -738,11 +756,12 @@ function groupExtras(extras: FileRow[]) {
 function whereYouAre(title: TitleDetail, next: FileRow | null, length: (f: FileRow) => number) {
   const episodes = title.files.filter((f) => f.role === "episode");
   if (episodes.length === 0 || !episodes.some((f) => f.progress)) return null;
-  const left = episodes.filter((f) => !f.progress?.watched);
-  if (left.length === 0) return `All ${episodes.length} episodes watched`;
+  const passed = episodes.filter((f) => isSkipped(f, title)).length;
+  const left = episodes.filter((f) => !f.progress?.watched && !isSkipped(f, title));
+  if (left.length === 0) return passed > 0 ? `All ${episodes.length - passed} episodes watched, ${passed} filler skipped` : `All ${episodes.length} episodes watched`;
   if (next?.role !== "episode") return null;
   const season = title.seasons.find((s) => s.id === next.seasonId);
-  const inSeason = episodes.filter((f) => f.seasonId === next.seasonId);
+  const inSeason = episodes.filter((f) => f.seasonId === next.seasonId && !isSkipped(f, title));
   const seasonLeft = inSeason.filter((f) => !f.progress?.watched);
   const time = timeLeft(inSeason, length);
   return [
