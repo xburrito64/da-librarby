@@ -652,8 +652,12 @@ next episode sat there paused).
   signs/forced ones. Pressing again goes further back. Never saved as the show's choice.
 - **Clear voices / Night sound** (audio menu, per show; `sound.ts`): off, soft, strong. mpv filters (`af`, labels
   `voices` and `night`), other ones for surround (centre speaker up, rest down) than for stereo (`dialoguenhance`).
-  Measured on 90 s of a 5.1 episode: voices against the rest −3 dB off, +2/+7.4 soft/strong in surround, +3/+5.5
-  in stereo; quiet-to-loud 22 dB off, 17/12 with night sound. The owner has yet to say which he likes.
+  Measured 2026-12-27 on nine real scenes through the app's own mpv: voices stand out 3/6 dB more in stereo and 5/10
+  in surround (soft/strong); overall loudness stays within about 2.5 dB, so it isn't just "louder"; stereo loses
+  5–7/9–12 dB of width (the price: more of the sides kept = less clear voices). Night sound takes about 5/7 dB off the
+  quiet-to-loud range of films. Lessons: the first version made stereo 7 dB louder and nearly mono; a quick release
+  (300 ms) made the background swell between words, 2.5 s halves that; `dialoguenhance` comes out 37 ms late, taken
+  back with `asetpts`. Switching while playing: no clicks, at most a 15 ms dip. The owner has yet to listen.
 - **Subtitle timing** (G earlier, H later, 0.1 s; also in the menu), remembered per file; a subtitle file dropped
   onto the video is used and remembered (`useSubtitleFixes`).
 - **Fallen asleep** (`useSitting`, `asleep.rs`): Windows' last mouse or key press counts (`GetLastInputInfo`), so
@@ -1222,6 +1226,8 @@ From earlier sessions (owner's wishes or postponed):
 Newest first. One line per change (or batch), dated. Version releases are described in detail in
 `docs/release-notes/`.
 
+- **2026-12-27** — Sound check of clear voices and night sound: no more jump in loudness, music stays wide, the
+  background no longer swells between words, lips fit again in stereo (§9.2).
 - **2026-12-26** — Round 2, "The player pays attention", built (§9.2, §9.7): openings found almost everywhere (by
   ear, too) and skipped by itself if wanted, "What did they say?", clear voices and night sound, falling asleep
   noticed and taken back, subtitle timing and dropped subtitle files, the countdown's length. The player's timers are

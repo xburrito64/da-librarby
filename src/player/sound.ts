@@ -11,20 +11,23 @@ const LIMIT = "alimiter=limit=0.95:level=0";
 const surround = (voice: number, rest: number, bass: number) =>
   `aformat=channel_layouts=5.1(side),pan=5.1(side)|FL=${rest}*FL|FR=${rest}*FR|FC=${voice}*FC|LFE=${bass}*LFE|SL=${rest}*SL|SR=${rest}*SR,${LIMIT}`;
 
-/** Stereo: what sounds like a voice in the middle is lifted out, and speech made crisper. */
+/** Stereo: what sounds like a voice in the middle is lifted out, and speech made a little crisper. The less of
+ *  the `rest` is kept beside the `middle`, the clearer the voices, but the flatter the music. It all comes out
+ *  37 ms late, which is taken back so lips still fit. */
 const stereo = (enhance: number, voice: number, rest: number, middle: number, crisp: number, bass: number) =>
-  `aformat=channel_layouts=stereo,dialoguenhance=original=1:enhance=${enhance}:voice=${voice},` +
+  `aformat=channel_layouts=stereo,dialoguenhance=original=1:enhance=${enhance}:voice=${voice},asetpts=PTS-0.037/TB,` +
   `pan=stereo|FL=${rest}*FL+${middle}*FC|FR=${rest}*FR+${middle}*FC,equalizer=f=2600:t=q:w=0.9:g=${crisp},bass=g=${bass}:f=140,${LIMIT}`;
 
-/** Loud scenes quieter, quiet scenes louder. */
-const night = (from: number, ratio: number, attack: number, makeup: number, level: number, limit: number) =>
-  `acompressor=threshold=${from}:ratio=${ratio}:attack=${attack}:release=300:makeup=${makeup}:knee=5,volume=${level}dB,alimiter=limit=${limit}:level=0`;
+/** Loud scenes quieter, quiet scenes louder. It lets go slowly: quicker, and the background swells up in every
+ *  pause between words. */
+const night = (ratio: number, makeup: number) =>
+  `acompressor=threshold=0.03:ratio=${ratio}:attack=30:release=2500:makeup=${makeup}:knee=6:link=maximum,alimiter=limit=0.7:level=0`;
 
 const VOICES = {
-  surround: { 1: surround(1.25, 0.7, 0.7), 2: surround(1.5, 0.45, 0.4) },
-  stereo: { 1: stereo(2, 3, 0.35, 0.45, 2.5, -2), 2: stereo(3, 4, 0.22, 0.4, 3, -4) },
+  surround: { 1: surround(1.15, 0.65, 0.65), 2: surround(1.25, 0.38, 0.35) },
+  stereo: { 1: stereo(1, 2, 0.5, 0.22, 1, -1), 2: stereo(3, 4, 0.3, 0.165, 1.5, -2) },
 };
-const NIGHT = { 1: night(0.012, 2, 15, 3.2, -5, 0.6), 2: night(0.006, 3, 10, 5, -4.5, 0.45) };
+const NIGHT = { 1: night(2, 2), 2: night(3, 2.6) };
 
 /** The filters for a track with this many channels, as mpv's `af` takes them ("" = none). */
 export function soundFilters(voices: Strength, nightly: Strength, channels: number) {
