@@ -5,7 +5,10 @@ import { mpv } from "./mpv";
 import { img, itemCode, itemName, type FillerAhead, type PlayItem } from "../library/api";
 import { areFiller, stretch } from "../library/fillerRules";
 import { CheckIcon, MuteIcon, PlayIcon, VolumeIcon, VolumeLowIcon } from "../ui/icons";
-import { trackDetail, trackLabel, type Chapter, type Track } from "./tracks";
+import type { Skip } from "../library/api";
+import { delayText } from "./rules";
+import type { Strength } from "./sound";
+import { trackDetail, trackLabel, type Chapter, type Track, type TrackPrefs } from "./tracks";
 
 const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
 const SUB_SIZES = [
@@ -100,17 +103,49 @@ function MenuItem({ active, onClick, label, detail }: { active: boolean; onClick
   );
 }
 
+const STRENGTHS: { value: Strength; label: string }[] = [
+  { value: 0, label: "Off" },
+  { value: 1, label: "Soft" },
+  { value: 2, label: "Strong" },
+];
+
+/** Off, soft or strong, side by side: easy to go back and forth between while listening. */
+function StrengthRow({ label, hint, value, onChange }: { label: string; hint: string; value: Strength; onChange: (value: Strength) => void }) {
+  return (
+    <div className="player__steps" role="radiogroup" aria-label={label} title={hint}>
+      <span className="player__steps-label">{label}</span>
+      <span className="player__steps-row">
+        {STRENGTHS.map((s) => (
+          <button key={s.value} className={`player__step ${s.value === value ? "is-active" : ""}`} role="radio" aria-checked={s.value === value} onClick={() => onChange(s.value)}>
+            {s.label}
+          </button>
+        ))}
+      </span>
+    </div>
+  );
+}
+
 /** Audio, subtitles, and how subtitles look. */
 export function TracksMenu({
   tracks,
   subStyle,
+  prefs,
+  delay,
   onTrack,
   onSubStyle,
+  onSound,
+  onDelay,
 }: {
   tracks: Track[];
   subStyle: SubStyle;
+  prefs: TrackPrefs;
+  /** Seconds the subtitles come later. */
+  delay: number;
   onTrack: (type: "audio" | "sub", track: Track | null) => void;
   onSubStyle: (change: Partial<SubStyle>) => void;
+  onSound: (change: Pick<TrackPrefs, "voices" | "night">) => void;
+  /** Steps later (or earlier); 0: back to how they are. */
+  onDelay: (steps: number) => void;
 }) {
   const audio = tracks.filter((t) => t.type === "audio");
   const subs = tracks.filter((t) => t.type === "sub");
@@ -122,6 +157,23 @@ export function TracksMenu({
         {audio.map((t) => (
           <MenuItem key={t.id} active={!!t.selected} onClick={() => onTrack("audio", t)} label={trackLabel(t)} detail={trackDetail(t)} />
         ))}
+        {audio.length > 0 && (
+          <>
+            <div className="player__menu-title player__menu-title--gap">Sound, for this show</div>
+            <StrengthRow
+              label="Clear voices"
+              hint="Voices stand out more from music and effects"
+              value={prefs.voices ?? 0}
+              onChange={(v) => onSound({ voices: v || undefined })}
+            />
+            <StrengthRow
+              label="Night sound"
+              hint="Loud scenes quieter, quiet scenes louder"
+              value={prefs.night ?? 0}
+              onChange={(v) => onSound({ night: v || undefined })}
+            />
+          </>
+        )}
       </div>
       <div className="player__menu-col">
         <div className="player__menu-title">Subtitles</div>
@@ -132,24 +184,66 @@ export function TracksMenu({
       </div>
       <div className="player__menu-col player__menu-col--style">
         <div className="player__menu-title">Subtitle size</div>
-        {SUB_SIZES.map((o) => (
-          <MenuItem key={o.scale} active={subStyle.scale === o.scale} onClick={() => onSubStyle({ scale: o.scale })} label={o.label} />
-        ))}
+        <div className="player__timing" role="radiogroup" aria-label="Subtitle size">
+          {SUB_SIZES.map((o) => (
+            <button
+              key={o.scale}
+              className={`player__step ${subStyle.scale === o.scale ? "is-active" : ""}`}
+              role="radio"
+              aria-checked={subStyle.scale === o.scale}
+              onClick={() => onSubStyle({ scale: o.scale })}
+            >
+              {o.label}
+            </button>
+          ))}
+        </div>
         <div className="player__menu-title player__menu-title--gap">Position</div>
         {SUB_POSITIONS.map((o) => (
           <MenuItem key={o.pos} active={subStyle.pos === o.pos} onClick={() => onSubStyle({ pos: o.pos })} label={o.label} />
         ))}
         <MenuItem active={subStyle.lift} onClick={() => onSubStyle({ lift: !subStyle.lift })} label="Move up while controls show" />
+        <div className="player__menu-title player__menu-title--gap">Timing, for this file</div>
+        <div className="player__timing">
+          <button className="player__step" onClick={() => onDelay(-1)} title="Earlier (G)">
+            −
+          </button>
+          <button className="player__timing-now" onClick={() => onDelay(0)} disabled={delay === 0} title="Back to how they are">
+            {delayText(delay)}
+          </button>
+          <button className="player__step" onClick={() => onDelay(1)} title="Later (H)">
+            +
+          </button>
+        </div>
       </div>
     </div>
   );
 }
 
-export function ChaptersMenu({ chapters, chapter }: { chapters: Chapter[]; chapter: number }) {
+/** The chapters, and whether the show's opening is skipped by itself. */
+export function ChaptersMenu({
+  chapters,
+  chapter,
+  opening,
+  always,
+  onAlways,
+}: {
+  chapters: Chapter[];
+  chapter: number;
+  /** The opening, when there is one. */
+  opening: Skip | null;
+  always: boolean;
+  onAlways: (on: boolean) => void;
+}) {
   return (
     <div className="player__menu">
       <div className="player__menu-col">
-        <div className="player__menu-title">Chapters</div>
+        {(opening || always) && (
+          <>
+            <div className="player__menu-title">Opening{opening ? ` · ${formatTime(opening.from)} to ${formatTime(opening.to)}` : ""}</div>
+            <MenuItem active={always} onClick={() => onAlways(!always)} label="Skip it in every episode" />
+          </>
+        )}
+        {chapters.length > 1 && <div className={`player__menu-title ${opening || always ? "player__menu-title--gap" : ""}`}>Chapters</div>}
         {chapters.map((c, i) => (
           <MenuItem
             key={i}
@@ -202,6 +296,7 @@ export function UpNextCard({
   onPlay,
   onSkip,
   onAlwaysSkip,
+  onSkipCredits,
   onClose,
 }: {
   next: PlayItem;
@@ -213,6 +308,8 @@ export function UpNextCard({
   /** Past the filler: this once, or from now on in this show. */
   onSkip: () => void;
   onAlwaysSkip: () => void;
+  /** Something still comes after the ending playing now. */
+  onSkipCredits?: () => void;
   onClose: () => void;
 }) {
   const which = ahead && stretch(ahead);
@@ -246,9 +343,29 @@ export function UpNextCard({
           </button>
         </div>
       )}
-      <button className="upnext__dismiss" onClick={onClose}>
-        {countdown != null ? "Cancel" : "Hide"}
-      </button>
+      <div className="upnext__end">
+        {onSkipCredits && (
+          <button className="upnext__dismiss" onClick={onSkipCredits} title="To what comes after the ending">
+            Skip credits
+          </button>
+        )}
+        <button className="upnext__dismiss" onClick={onClose}>
+          {countdown != null ? "Cancel" : "Hide"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** A question in the next-episode card's place: is anyone there, or back to where they fell asleep? */
+export function AskCard({ title, text, children }: { title: string; text?: string; children?: React.ReactNode }) {
+  return (
+    <div className="upnext upnext--ask" role="status">
+      <div className="upnext__ask">
+        <span className="upnext__ask-title">{title}</span>
+        {text && <span className="upnext__ask-text">{text}</span>}
+        {children && <span className="upnext__ask-buttons">{children}</span>}
+      </div>
     </div>
   );
 }

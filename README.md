@@ -23,8 +23,9 @@ Windows only for now.
   its corner. Movies kept in a show's folder get a page of their own too.
 - **A proper player.** Built on [mpv](https://mpv.io), so it plays practically anything without
   converting. Pictures on the seek bar show where you'll land. Chapters, audio and subtitle tracks
-  (remembered per show), subtitle size and position, playback speed, skip intro/credits, frame by
-  frame, screenshots, a sleep timer, and the next episode plays on its own (or a random one, when
+  (remembered per show), subtitle size and position, playback speed, skip intro/credits (also in videos
+  without chapters: it finds the opening by listening), "what did they say?" (a few seconds back, with
+  subtitles), clearer voices and a calmer night sound, frame by frame, screenshots, a sleep timer, and the next episode plays on its own (or a random one, when
   shuffling a show). Going back to the library keeps it playing in a small, resizable box in the
   corner while you browse; a mini player keeps the video small and on top of other windows while you
   do other things, and moving the mouse to another screen leaves just the picture.
@@ -98,7 +99,8 @@ hand.
 
 ## Privacy
 
-Your library stays on your computer. The app only talks to AniList, TMDB and their image servers
+Your library stays on your computer. The app only talks to AniList, TMDB, AniSkip (where an
+anime's opening is; can be turned off) and their image servers
 (for info and pictures) and to GitHub (for the One Pace episode guide, and to see whether there's a
 newer version; that can be turned off in Settings → About). There's no account, no
 tracking and no telemetry. Your TMDB key is stored only on your computer.
@@ -136,6 +138,7 @@ Da Librarby is free software under the [GNU GPL v3](LICENSE) (or later).
   [shinchiro/mpv-winbuild-cmake](https://github.com/shinchiro/mpv-winbuild-cmake). mpv's source code
   is available at [github.com/mpv-player/mpv](https://github.com/mpv-player/mpv).
 - Anime info from [AniList](https://anilist.co).
+- Opening times of anime from [AniSkip](https://api.aniskip.com), a list made by viewers.
 - Show and movie info from [TMDB](https://www.themoviedb.org). This product uses the TMDB API but is
   not endorsed or certified by TMDB.
 - One Pace episode titles and descriptions from the One Pace team's episode guide, gathered by

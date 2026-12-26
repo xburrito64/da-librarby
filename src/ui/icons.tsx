@@ -55,6 +55,8 @@ export const MuteIcon = themed("mute", () => <Icon d="M4 9.5h3.5L12 5.5v13l-4.5-
 export const SubtitlesIcon = themed("subtitles", () => (
   <Icon d="M4.5 5.5h15a1.5 1.5 0 0 1 1.5 1.5v10a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17V7a1.5 1.5 0 0 1 1.5-1.5zM7 11.5h3M12.5 11.5H17M7 14.5h6.5M15.5 14.5H17" />
 ));
+/** A speech bubble with a question mark: "what did they say?" */
+export const SaidIcon = themed("said", () => <Icon d="M5 4.5h14A1.5 1.5 0 0 1 20.5 6v9a1.5 1.5 0 0 1-1.5 1.5h-7L7.5 20v-3.5H5A1.5 1.5 0 0 1 3.5 15V6A1.5 1.5 0 0 1 5 4.5zM10 8.6a2 2 0 1 1 2.9 1.8c-.6.3-.9.7-.9 1.3M12 13.9v.2" />);
 export const ChaptersIcon = themed("chapters", () => <Icon d="M9 6h11M9 12h11M9 18h11M4.5 6h.5M4.5 12h.5M4.5 18h.5" />);
 export const SpeedIcon = themed("speed", () => <Icon d="M5 18.5a8.5 8.5 0 1 1 14 0M12 13.5l4-4.5" />);
 export const FullscreenIcon = themed("fullscreen", () => <Icon d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />);

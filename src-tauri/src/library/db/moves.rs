@@ -218,6 +218,12 @@ pub(super) fn merge_file(conn: &Connection, old: i64, new: i64, gone: bool) -> r
         [old, new],
     )?;
     merge_rating(conn, "file", old, new)?;
+    // Its subtitle timing, and a subtitle file given to it.
+    conn.execute(
+        "INSERT OR IGNORE INTO settings (key, value) SELECT 'ui.file.' || ?2, value FROM settings WHERE key = 'ui.file.' || ?1",
+        [old, new],
+    )?;
+    conn.execute("DELETE FROM settings WHERE key = 'ui.file.' || ?1", [old])?;
     copy_row(conn, "filler", "file_id", old, new, "AND hand IS NOT NULL", true)?;
     // What was looked up for it still fits while it's the same episode of the same kind of show;
     // what was picked by hand always does.

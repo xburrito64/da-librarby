@@ -17,6 +17,7 @@ import {
   type TitleDetail,
   type TitleSummary,
 } from "./api";
+import AwakeNote from "./AwakeNote";
 import Browse from "./Browse";
 import UpdateNote from "../ui/UpdateNote";
 import { RateHost, RatingNotes } from "../rating/Rating";
@@ -381,8 +382,11 @@ export default function LibraryView({
       )}
 
       <UpdateNote />
-      {/* "How was it?" for things just finished, on the home screen (or, once, about a second copy). */}
-      {active && tab === "home" && openTitle == null && !query.trim() && !settings && <RatingNotes otherwise={<SecondPlaceNote />} />}
+      {/* "How was it?" for things just finished, on the home screen (or, once, about a second copy);
+          before that, "you were last awake around...". */}
+      {active && tab === "home" && openTitle == null && !query.trim() && !settings && (
+        <AwakeNote onPlay={onPlay} otherwise={<RatingNotes otherwise={<SecondPlaceNote />} />} />
+      )}
       <RateHost />
       {settings && (
         <Settings

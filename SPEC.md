@@ -86,6 +86,7 @@ solves problems before asking (see `CLAUDE.md`).
 │ library/   folders → scan → SQLite; watch history; ratings; drives   │
 │ metadata/  AniList + TMDB + One Pace → SQLite + images folder        │
 │ player.rs + mpv.rs   the visible mpv                                 │
+│ skips.rs + openings.rs   where openings and endings are              │
 │ thumbnails.rs + fileinfo.rs   a second, hidden mpv (seek pictures,   │
 │                               episode frames, file details)          │
 │ mini_player.rs, update.rs, grimoire.rs, theme_files.rs, perf.rs      │
@@ -106,6 +107,7 @@ library can show over the video too (the corner player cuts a hole in the page, 
 | `drive-watcher` | `library::watcher::start` | Every 20 s checks drive letters |
 | `mpv-events` | `player::player_init` | Forwards mpv events to the page |
 | thumbnails worker | `thumbnails::Thumbs` | Hidden mpv: seek pictures, episode frames, file probes |
+| `openings` | `openings::player_listen` | Listens for the opening of what's playing and of the next episode, then ends |
 
 **Events sent to the page** (Rust → frontend):
 
@@ -118,6 +120,7 @@ library can show over the video too (the corner player cuts a hole in the page, 
 | `mpv:property` | `{name, value}` | Observed mpv property changed (`time-pos` throttled to ~4/s) |
 | `mpv:event` | `{event, …}` | start-file, file-loaded, seek, playback-restart, end-file, shutdown |
 | `thumbs:info`, `thumbs:ready` | | Seek pictures ready |
+| `player:heard` | `{fileId}` | An opening was found by ear |
 | `frame:ready` | `{path, file}` | An episode picture taken from the video is ready |
 | `fileinfo:ready` | `{path, info}` | A file's details were read |
 
@@ -172,12 +175,14 @@ src-tauri/
                           libraries.rs, apply.rs (applying a scan), moves.rs (history follows), read.rs (grids, title pages),
                           search.rs), scan.rs (walk folders), parse.rs (name reading), watch.rs (history),
                           rating.rs, watcher.rs (drives, focus rescans), drives.rs (drive numbers), backup.rs (safety
-                          copies), filler.rs + filler.json
+                          copies), filler.rs + filler.json, asleep.rs (takes back what played to nobody)
   src/metadata/           mod.rs (job runner, commands), store/ (all its DB reads/writes; mod.rs:
                           what needs looking up, AniList cache, settings; saving.rs, versions.rs
                           (re-match markers), tmdb_info.rs, one_pace.rs), anilist.rs,
                           anime_match.rs, tmdb.rs, tmdb_match.rs, onepace.rs, images.rs
   src/player.rs, mpv.rs   visible player; libmpv binding
+  src/skips.rs            where the opening and ending are (chapters, sound, AniSkip; §9.7)
+  src/openings.rs         finds an opening by comparing how two episodes sound
   src/thumbnails.rs       hidden mpv worker: seek pictures, episode frames, file probes
   src/fileinfo.rs         what's in a video file (codec, HDR, tracks…), cached as JSON
   src/mini_player.rs      window → small always-on-top video and back
@@ -191,10 +196,12 @@ src/
                           nav, search, settings, messages), Browse.tsx (home, grids, search, cards),
                           TitlePage.tsx (show/movie page), MovieParts.tsx, EpisodeInfo.tsx,
                           details.tsx, Settings.tsx, WatchStats.tsx, MatchPicker.tsx,
-                          BannerPicker.tsx, SafetyCopies.tsx, filler.tsx, fillerRules.ts, shuffle.ts, grimoire.ts
+                          BannerPicker.tsx, SafetyCopies.tsx, AwakeNote.tsx, filler.tsx, fillerRules.ts, shuffle.ts, grimoire.ts
   player/                 PlayerView.tsx (state and layout, + .css), controls.tsx (volume, menus,
-                          next-episode card), tracks.ts (track names, remembered choices), mpv.ts,
-                          corner.ts, thumbs.ts
+                          next-episode card, questions), rules.ts (its decisions, without a screen), sound.ts
+                          (clear voices, night sound), tracks.ts (track names, remembered choices), mpv.ts,
+                          corner.ts, thumbs.ts, sitting.ts; one hook per habit: useProgress, useSleepTimer,
+                          useUpNext, useSkips, useSaidAgain, useSitting, useSubtitleFixes
   rating/                 Rating.tsx, art.ts, scale.ts, settings.ts
   theme/                  README.md (how themes work), base.css (shared layout: a list of the parts
                           in base/, by screen), velvet/paper/neon/
@@ -266,7 +273,7 @@ their history along (§6.6). Only "Forget for good" on a folder that was set asi
 | `seasons` | id; unique (title_id, key) | A tab on a show page. `key`: `s<N>` (season N, `s0` = Specials) or `g:<folder name>` (arc/group). `number` (null for groups without a season), `label`, `sort` |
 | `files` | id; unique path | A video. `role` `episode`/`movie`/`extra`, `season_id`, `episode`/`episode_end` (REAL: 14.5 allowed), `name`, `year`, `sort`, `size`, `mtime`, `present`, `added_at`, `extra_group` (heading), `extra_movie` |
 | `settings` | key | Key/value. See list below |
-| `provider_cache` | (provider, id) | Raw AniList entries as JSON (`anilist`), One Pace guide (`onepace`/`guide`) |
+| `provider_cache` | (provider, id) | Raw AniList entries as JSON (`anilist`), One Pace guide (`onepace`/`guide`), MyAnimeList numbers (`mal`, by AniList id), AniSkip's answers (`aniskip`, `<mal id>/<episode>`), openings found by ear (`sound`, by file id, with the file's size) |
 | `title_meta` | title_id | Matched info: `provider` (`anilist`/`tmdb`), `provider_id` (NULL = looked, nothing found), `locked` (hand-made), name, description, year, genres (JSON), score, status, studio, color, cover, thumb, banner, `tmdb_id` (TMDB show used for an anime's episodes), `extra` (movie details JSON, `MovieExtra`), `extras_at`, `fallback` (anime matched on TMDB while AniList was down), `banner_tmdb`, `banners_at` |
 | `season_meta` | season_id | `provider_ids` (JSON list: AniList entries a season spans, or `[tmdb season number]`), `locked`, name, description, year, score, cover, thumb |
 | `file_meta` | file_id | `provider_id`, `provider_episode` (episode number within that AniList entry), `locked`, name, description, year, `air_date`, cover, thumb, `details_at` (when TMDB details were last looked up) |
@@ -304,7 +311,11 @@ never read the TMDB key. Values written by the page are JSON.
 | `ui.sort` | Browse.tsx | Cover grid sort |
 | `ui.volume` | PlayerView | Player volume |
 | `ui.subs` | PlayerView | Subtitle size/position/lift |
-| `ui.tracks.<titleId>` | PlayerView | Per show: audio/subtitle choice (by language+name) and speed |
+| `ui.tracks.<titleId>` | PlayerView | Per show: audio/subtitle choice (by language+name), speed, clear voices, night sound, whether its opening is skipped by itself and how often it was skipped by hand |
+| `ui.file.<fileId>` | useSubtitleFixes | Subtitle timing of a file, and a subtitle file dropped onto it (follows a moved file) |
+| `ui.autoplay` | useUpNext | Seconds before the next episode starts (10 when not set, 0 = off) |
+| `ui.stillThere`, `ui.sitting` | useSitting, sitting.ts | "Notice when I fall asleep" on/off; what played to nobody, until answered |
+| `ui.aniskip` | skips.rs | Whether AniSkip may be asked |
 | `ui.cornerPlayer`, `ui.cornerWidth` | player/corner.ts | Corner player on/off, its width |
 | `ui.mini` | mini_player.rs | Mini player position and width |
 | `ui.rating` | rating/settings.ts | Rating style and where ratings show |
@@ -604,7 +615,8 @@ Code: `library/watch.rs` (`up_next` decides what plays), `src/library/api.ts` (`
 ## 9. The player
 
 Code: `src/player/PlayerView.tsx` (+ `.css`), `controls.tsx`, `tracks.ts`, `mpv.ts`, `corner.ts`, `thumbs.ts`;
-`src-tauri/src/player.rs`, `mpv.rs`, `mini_player.rs`, `thumbnails.rs`, `fileinfo.rs`.
+the habits as hooks (`use*.ts`) with their decisions in `rules.ts`; `src-tauri/src/player.rs`, `mpv.rs`,
+`mini_player.rs`, `thumbnails.rs`, `fileinfo.rs`, `skips.rs`, `openings.rs`.
 
 ### 9.1 mpv setup
 
@@ -619,6 +631,11 @@ The page talks to mpv only through `player_command` / `player_set_property` / `p
 and observed properties (`App.tsx` `OBSERVED`: pause, time-pos, duration, track-list, chapter-list,
 chapter, volume, mute, speed, eof-reached).
 
+Files are opened with `aid=auto,sid=auto` as options of their own, so a track picked in one show doesn't
+carry over to the next. **Order matters at the end of a file:** `keep-open` pauses there, and pauses again
+right after `pause=no`; so "play on" is said after `loadfile` and once more at `start-file` (without that the
+next episode sat there paused).
+
 ### 9.2 Controls and features
 
 - Controls hide after 2.8 s of no movement; when the mouse leaves for another screen only the
@@ -629,9 +646,24 @@ chapter, volume, mute, speed, eof-reached).
 - **Volume** remembered globally (`ui.volume`).
 - **Subtitles:** size and position (same for everything, `ui.subs`); they move up while the controls
   show (by 9 %).
-- **Skip intro / Skip credits** buttons while in a chapter named like an opening/ending.
-- **Next episode card** in the last 40 s (`UP_NEXT_SECONDS`), then autoplay after a 10 s countdown
-  once the file ends (`AUTOPLAY_SECONDS`). Shuffle mode plays the next shuffled one.
+- **Skip intro / Skip credits** (§9.7), also inside the next-episode card when something follows the ending.
+- **What did they say?** (W, or the speech bubble; `useSaidAgain`): 8 seconds back, with full subtitles until
+  where it was pressed, then they go again. Prefers the language spoken, then the show's own, then English; never
+  signs/forced ones. Pressing again goes further back. Never saved as the show's choice.
+- **Clear voices / Night sound** (audio menu, per show; `sound.ts`): off, soft, strong. mpv filters (`af`, labels
+  `voices` and `night`), other ones for surround (centre speaker up, rest down) than for stereo (`dialoguenhance`).
+  Measured on 90 s of a 5.1 episode: voices against the rest −3 dB off, +2/+7.4 soft/strong in surround, +3/+5.5
+  in stereo; quiet-to-loud 22 dB off, 17/12 with night sound. The owner has yet to say which he likes.
+- **Subtitle timing** (G earlier, H later, 0.1 s; also in the menu), remembered per file; a subtitle file dropped
+  onto the video is used and remembered (`useSubtitleFixes`).
+- **Fallen asleep** (`useSitting`, `asleep.rs`): Windows' last mouse or key press counts (`GetLastInputInfo`), so
+  working with the mini player on is being awake. After 3 episodes and an hour without one, the next episode waits
+  and the theme asks if anyone's there; any touch plays it. Back more than 2 minutes later (or after a sleep timer
+  that ran out 25+ minutes after the last touch, with another episode begun): "You were last awake around...", in the
+  player or on Home (`AwakeNote`). Going back deletes those viewings, takes their time out of `watch_log`, puts
+  `watch` back to how it was (unless watched again since), and starts 10 s before the last touch.
+- **Next episode card** in the last 40 s (`UP_NEXT_SECONDS`), then autoplay after a countdown
+  once the file ends (10 s; 5, 20 or off in Settings → General). Shuffle mode plays the next shuffled one.
 - **Sleep timer:** end of this episode, or 15/30/45/60/90 min; the sound fades over 8 s then pauses.
 - **Screenshots** (S) to `Pictures\Da Librarby`.
 - **Frame step** (`,` / `.`), pausing.
@@ -641,7 +673,7 @@ chapter, volume, mute, speed, eof-reached).
   the video starts underneath once the screen is covered (`App.tsx` `start`).
 
 Shortcuts (also listed in Settings → Shortcuts): Space/K pause, ←/→ 5 s (Shift 30 s), J/L 10 s,
-`,`/`.` frame, ↑/↓ volume, M mute, N next, S screenshot, F fullscreen, P mini player, Esc leaves
+`,`/`.` frame, ↑/↓ volume, M mute, N next, S screenshot, W what did they say, G/H subtitles earlier/later, F fullscreen, P mini player, Esc leaves
 fullscreen/mini player then goes back to the library, mouse back button = back.
 
 ### 9.3 Corner player
@@ -678,6 +710,30 @@ mpv closes the file when idle so it doesn't keep a drive busy.
   audio/subtitle tracks (language, codec, channels/layout, profile, bitrate, default/forced/SDH),
   chapters. Read once, saved as JSON. Used by movie pages, episode cards, season "time left", and
   the Grimoire copy.
+
+### 9.7 Openings and endings (`skips.rs`, `openings.rs`, `useSkips.ts`)
+
+Where they are, most trusted first (`skips::find`):
+
+1. **Named chapters** ("Opening", "ED1", "OP Song 5"), if at most 200 s long (one Gurren Lagann episode has an
+   "Opening" of 8 minutes). "Intro" doesn't count: that's often a scene.
+2. **By ear** (openings only): the longest stretch that sounds the same in two neighbouring episodes. A hidden mpv
+   writes the first 7 minutes as small mono sound, faster than real time (1–10 s); that becomes a "sound print"
+   (24 pitch bands, 5 a second, kept in `%LOCALAPPDATA%\<app id>\sound-prints`, newest 80), and two prints are
+   compared at every shift. Silence is neither for nor against (Lord of Mysteries' opening has 8 s of it in the
+   middle). At least 20 s; under 45 s only near the start. Under 60 s more neighbours (±1, ±2) are asked. The end
+   snaps back to a chapter mark up to 12 s before (a title card that follows sounds the same too).
+3. **Nameless chapters** 84–96 s long, starting in the first 35 % (opening) or last 40 % (ending).
+4. **AniSkip** (`api.aniskip.com`, for anime matched on AniList, through the MyAnimeList number AniList knows): only
+   for a video as long as the one it was taken from (±2.5 s), or when a chapter here agrees. Answers are kept (180
+   days, "nothing" 14 days); the next episode's is asked ahead. Off with `ui.aniskip`.
+
+**Sure** = a name, two sources agreeing, or 60+ s heard. Measured on 78 episodes of the owner's 13 anime: a button
+on 68; six of the other ten are Sonny Boy, which has no opening. Chapters alone: 44–53.
+
+Pressing "Skip intro" three times in a show offers once to always do it (also: chapters menu → "Skip it in every
+episode"). By itself only when sure, when played into (not after jumping or resuming into it), and never in the first
+episode of a season, which often has a new one. A note with "Watch it" goes back.
 
 ---
 
@@ -749,8 +805,8 @@ theme's** (§12).
 
 Sections: **Appearance** (interface size 70–160 % + grow with window; theme cards with live
 previews; Hollow's Eve in October switch; the current theme's options; its own-files folder),
-**Ratings** (§11), **General** (Start with Windows, Keep playing in the corner, note on automatic
-finding), **Library folders** (list/add/set aside/bring back/forget, Look for new files, safety copies,
+**Ratings** (§11), **General** (Start with Windows, Keep playing in the corner, the next episode's countdown, Notice when I
+fall asleep, Look up openings online, note on automatic finding), **Library folders** (list/add/set aside/bring back/forget, Look for new files, safety copies,
 Copy everything for Grimoire),
 **Online info** (TMDB key with a step-by-step guide, shown only by its last 4 characters),
 **Shortcuts**, **About** (version, check for updates, auto-check switch, credits).
@@ -1004,12 +1060,16 @@ this is fine even while the owner watches something.
   F:\Anime, F:\Cartoons, H:\Cartoons, F:\Mobies, D:\Anime, D:\Cartoons, D:\Mobies, D:\Shows) and
   `cargo test live_anime_matching -- --ignored --nocapture` (matches the real anime folders against
   live AniList). **Run these after any parsing/matching change.**
+- **Openings in the real library** (after changing `skips.rs`/`openings.rs`): with `SKIPS_DB` = a *copy* of
+  library.db, `cargo test skips_in_a_real_library -- --ignored --nocapture` (`SKIPS_EACH` episodes a show, asks AniSkip)
+  and `openings_in_a_real_library` (by ear only, `SKIPS_SHOW` picks a show). Quicker with
+  `--config 'profile.dev.package.da-librarby.opt-level=2'`. Needs ffprobe.
 - `npx tsc --noEmit` type-checks the frontend (clean on 2026-12-05; strict, no unused locals/params).
-- `npm test` runs the interface checks (Vitest, 35 on 2026-12-26, about a second), kept beside the
+- `npm test` runs the interface checks (Vitest, 44 on 2026-12-26, about a second), kept beside the
   code they check: `library/watching.test.ts` (`canResume`, `timeLeft`, filler,
   episode codes and names, cover descriptions), `rating/scale.test.ts` (every rating style turns a
   choice into the same 10–100 score and back), `player/tracks.test.ts` (track names, remembered
-  audio/subtitle choices, times) and `library/grimoire.test.ts` (the exact text "Copy for Grimoire"
+  audio/subtitle choices, times), `player/rules.test.ts` (which subtitles, skipping by itself, nobody there) and `library/grimoire.test.ts` (the exact text "Copy for Grimoire"
   makes, which Grimoire depends on). They run in Node with the backend faked (`vi.mock`); a check
   that needs a page uses `// @vitest-environment happy-dom`. Screens themselves are still checked by
   looking at them (§15.4 screenshots).
@@ -1040,7 +1100,8 @@ the stop script follows the process tree instead.
 
 **Screenshots:** with the dev copy running, `node scripts/shot.mjs --themes all --name home --size 1440x900`
 saves `.debug/shots/home-<theme>.png` for every theme (themes shown with the dev-only hook
-`window.__da.forceTheme`, never saved). `--do "<js>"` runs something in the page first (e.g.
+`window.__da.forceTheme`, never saved; `window.__da.play(fileId, {resume})` opens the player, and
+`__da.watch.idle` can be replaced to fake being away). `--do "<js>"` runs something in the page first (e.g.
 `document.querySelector('.row .card')?.click()` opens a show page), `--wait` gives it time.
 Use this to check every interface change in all six themes (and Settings → Appearance previews).
 Claude reads the PNGs directly.
@@ -1102,9 +1163,8 @@ left" mismatch, credits, user agents, stale notes, dead code, helper duplication
 exports, clippy) was done on 2026-12-05.
 
 **Structure (bigger, only if worth it)**
-1. `PlayerView.tsx` is still one component with ~40 state hooks (its menus and helpers moved out on
-   2026-12-06); its timers (sleep, up next, saving) could become hooks of their own. Riskier than
-   the moves so far: only with the player checked by hand afterwards.
+1. `PlayerView.tsx` still holds a lot of state (its timers moved into hooks on 2026-12-26); the corner box and the
+   seek bar could follow.
 
 **Gaps in behaviour (read in the code on 2026-12-26, not tried out)**
 3. **A second round of a finished show isn't offered on Home:** `watch::up_next` skips watched episodes,
@@ -1116,8 +1176,9 @@ exports, clippy) was done on 2026-12-05.
 
 **The plan:** `docs/plans/next-rounds.md` (2026-12-26) turns the researched ideas into six rounds: 1 nothing
 gets lost (+ filler marks), 2 the player, 3 spoilers and coming back, 4 choosing, 5 channels, 6 memories.
-It has a verdict on all 26 ideas, open questions for the owner and technical notes per round. **Round 1
-is built and installed** (2026-12-26; not released on GitHub yet). "Pick together" is
+It has a verdict on all 26 ideas, open questions for the owner and technical notes per round. **Rounds 1
+and 2 are built and installed** (2026-12-26; not released on GitHub yet: the owner wants one release after all six).
+Still to hear from him: which clear-voices and night-sound strengths he likes. "Pick together" is
 talked through with the owner before it's built. Keep it current: tick rounds off there as they're released.
 
 **Researched ideas:** `docs/research/other-apps.md` (2026-12-26) compares streaming services, home library
@@ -1161,6 +1222,10 @@ From earlier sessions (owner's wishes or postponed):
 Newest first. One line per change (or batch), dated. Version releases are described in detail in
 `docs/release-notes/`.
 
+- **2026-12-26** — Round 2, "The player pays attention", built (§9.2, §9.7): openings found almost everywhere (by
+  ear, too) and skipped by itself if wanted, "What did they say?", clear voices and night sound, falling asleep
+  noticed and taken back, subtitle timing and dropped subtitle files, the countdown's length. The player's timers are
+  hooks now. A track picked in one show no longer carries over to the next.
 - **2026-12-26** — Round 1, "Nothing gets lost", built (§6.6): safety copies, history that follows moved and
   renamed shows and drives with a new letter, folders set aside instead of erased, filler marks with skipping, one
   rule for what plays next (schema 18). Hollow's Eve: three-digit episode numbers no longer slide under the

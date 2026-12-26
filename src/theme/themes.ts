@@ -83,28 +83,58 @@ export const THEMES: Theme[] = [
     name: "Velvet",
     description: "Cinematic and dark. Deep blacks, soft glass, and colour that glows out of the artwork.",
     dark: true,
-    extras: { copy: { fillerAhead: (a) => `An intermission: ${areFiller(a)}.` } },
+    extras: {
+      copy: {
+        fillerAhead: (a) => `An intermission: ${areFiller(a)}.`,
+        stillThere: "Anyone left in the seats?",
+        stillThereHow: (n) => `${n} episodes without a stir. Move the mouse and the curtain stays up.`,
+        lastAwake: (where) => `The usher last saw you awake around ${where}.`,
+      },
+    },
   },
   {
     id: "paper",
     name: "Paper",
     description: "A film magazine. Warm paper, ink-black serif headlines, thin rules and a red spot colour.",
     dark: false,
-    extras: { copy: { fillerAhead: (a) => `Editor's note: ${areFiller(a)}.` } },
+    extras: {
+      copy: {
+        fillerAhead: (a) => `Editor's note: ${areFiller(a)}.`,
+        stillThere: "Dear reader, still with us?",
+        stillThereHow: (n) => `${n} episodes and not a page turned. Move the mouse to read on.`,
+        lastAwake: (where) => `Your bookmark slipped. It was last around ${where}.`,
+      },
+    },
   },
   {
     id: "neon",
     name: "Neon",
     description: "Synthwave arcade. Midnight purple, glowing magenta and cyan, sharp corners and readouts.",
     dark: true,
-    extras: { copy: { fillerTag: "Side quest", fillerPartTag: "Part side quest", fillerAhead: (a) => `Side quest detected: ${areFiller(a)}.` } },
+    extras: {
+      copy: {
+        fillerTag: "Side quest",
+        fillerPartTag: "Part side quest",
+        fillerAhead: (a) => `Side quest detected: ${areFiller(a)}.`,
+        stillThere: "Player 1, still there?",
+        stillThereHow: (n) => `No input for ${n} episodes. Move the mouse to continue.`,
+        lastAwake: (where) => `Last checkpoint: ${where}.`,
+      },
+    },
   },
   {
     id: "mochi",
     name: "Mochi",
     description: "Soft and cosy. Pastel lavender and peach, rounded everything, bouncy little covers.",
     dark: false,
-    extras: { copy: { fillerAhead: (a) => `Little side snacks! ${areFiller(a)}.` } },
+    extras: {
+      copy: {
+        fillerAhead: (a) => `Little side snacks! ${areFiller(a)}.`,
+        stillThere: "Did you doze off?",
+        stillThereHow: (n) => `${n} episodes, all cosy and quiet. A little wiggle of the mouse and the next one plays.`,
+        lastAwake: (where) => `Good morning! Your eyes were last open around ${where}.`,
+      },
+    },
   },
   SNOWDIN,
   HOLLOW,

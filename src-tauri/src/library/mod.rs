@@ -6,6 +6,7 @@
 //!   `library:changed` {}                     after a scan changed the database
 //!   `library:moved`   [db::Moved]            shows found again somewhere else, their history with them
 
+pub mod asleep;
 pub mod backup;
 pub mod db;
 pub mod drives;
@@ -363,6 +364,20 @@ pub async fn watch_save(
         let _ = app.emit("library:changed", json!({}));
     }
     Ok(())
+}
+
+/// Takes back what played while nobody was watching.
+#[tauri::command]
+pub async fn watch_undo(app: AppHandle, library: State<'_, Library>, slept: Vec<asleep::Slept>) -> Result<(), String> {
+    library.with_db(|c| asleep::undo(c, &slept))?;
+    let _ = app.emit("library:changed", json!({}));
+    Ok(())
+}
+
+/// Seconds since the mouse or keyboard was last touched.
+#[tauri::command]
+pub fn idle_seconds() -> f64 {
+    asleep::idle_seconds()
 }
 
 #[tauri::command]

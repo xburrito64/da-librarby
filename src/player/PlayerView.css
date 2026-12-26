@@ -959,3 +959,165 @@
     bottom: 34px;
   }
 }
+
+/* "Clear voices", "Night sound" and the subtitle timing: small steps side by side. */
+.player__steps {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 6px 10px;
+  font-size: 14px;
+}
+
+.player__steps-row,
+.player__timing {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.player__step {
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: none;
+  color: var(--muted) !important;
+  font-size: 12.5px !important;
+  font-weight: 650 !important;
+}
+
+.player__step:hover {
+  background: var(--surface-hover);
+  color: var(--text) !important;
+}
+
+.player__step.is-active {
+  border-color: transparent;
+  background: var(--accent);
+  color: var(--on-accent) !important;
+}
+
+.player__timing {
+  padding: 2px 10px;
+}
+
+.player__timing .player__step {
+  min-width: 34px;
+}
+
+.player__timing-now {
+  flex: 1;
+  padding: 5px 6px;
+  border: 0;
+  background: none;
+  text-align: center;
+  font-size: 13px !important;
+  font-variant-numeric: tabular-nums;
+}
+
+.player__notice--said {
+  gap: 10px;
+  padding-right: 16px;
+}
+
+.player__notice--said .icon {
+  width: 18px;
+  height: 18px;
+}
+
+/* A file held over the video. */
+.player__drop {
+  position: absolute;
+  inset: 18px;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  border: 2px dashed var(--accent);
+  border-radius: var(--radius-panel);
+  background: rgba(10, 10, 12, 0.55);
+  pointer-events: none;
+  animation: fade 0.15s ease backwards;
+}
+
+.player__drop.is-no {
+  border-color: rgba(255, 255, 255, 0.35);
+}
+
+.player__drop-text {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-family: var(--font-display);
+  font-size: 24px;
+}
+
+.player__drop-text .icon {
+  width: 30px;
+  height: 30px;
+}
+
+.upnext__end {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* A question in the next-episode card's place. */
+.upnext__ask {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  background: color-mix(in srgb, var(--bg-elev) 96%, transparent);
+  color: var(--text);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+  white-space: pre-line;
+}
+
+.upnext__ask-title {
+  font-family: var(--font-display);
+  font-size: 19px;
+  line-height: 1.25;
+}
+
+.upnext__ask-text {
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.upnext__ask-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.player--mini .upnext__ask {
+  gap: 4px;
+  padding: 9px 12px;
+}
+
+.player--mini .upnext__ask-title {
+  font-size: 14px;
+}
+
+.player--mini .upnext__ask-text {
+  font-size: 12px;
+}
+
+/* Too small for more than the question itself. */
+@container (max-height: 260px) {
+  .player--corner .upnext__ask-text {
+    display: none;
+  }
+}
+
+@media (max-height: 260px) {
+  .player--mini .upnext__ask-text {
+    display: none;
+  }
+}

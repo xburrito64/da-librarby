@@ -31,6 +31,16 @@ export interface Copy {
   showDone: (show: string) => string;
   /** Said in the player when the sleep timer has paused the video. */
   sleepDone: string;
+  /** Said when a show's opening was skipped by itself, and when that's offered. */
+  openingSkipped: string;
+  openingOffer: string;
+  /** Several episodes played without a touch: is anyone there? The second line says how to answer. */
+  stillThere: string;
+  stillThereHow: (episodes: number) => string;
+  /** Someone's back after sleeping through episodes. `where`: "S1E12, at 14:05". */
+  lastAwake: (where: string) => string;
+  /** A subtitle file is held over the video. */
+  dropSubtitles: string;
   /** The watch-time page: its name in the navigation and as its title, and what it says while empty. */
   statsTab: string;
   statsEmpty: string;
@@ -79,6 +89,12 @@ const COPY: Copy = {
   seasonDone: (show, season) => `${season} of ${show} finished. On to the next one!`,
   showDone: (show) => `You've finished ${show}. Every episode watched!`,
   sleepDone: "Sleep timer: paused. Good night!",
+  openingSkipped: "Opening skipped",
+  openingOffer: "Always skip this show's opening?",
+  stillThere: "Still there?",
+  stillThereHow: (n) => `${n} episodes went by on their own. Move the mouse and the next one plays.`,
+  lastAwake: (where) => `You were last awake around ${where}.`,
+  dropSubtitles: "Drop it to use these subtitles",
   fillerTag: "Filler",
   fillerPartTag: "Part filler",
   fillerAhead: (a) => `${areFiller(a)}. Skip ${a.count === 1 ? "it" : "them"}?`,

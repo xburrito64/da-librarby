@@ -31,6 +31,13 @@ export interface TrackPrefs {
   sub?: TrackChoice | "off";
   /** Playback speed for this show. */
   speed?: number;
+  /** "Clear voices" and "Night sound": 1 = soft, 2 = strong. */
+  voices?: 1 | 2;
+  night?: 1 | 2;
+  /** Skip its opening by itself. */
+  openings?: "always";
+  /** How often its opening was skipped by hand (counted until it's offered to always do it). */
+  skipped?: number;
 }
 
 const languageNames = (() => {

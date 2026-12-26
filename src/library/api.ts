@@ -480,6 +480,31 @@ export interface PlayItem {
   filler: Filler | null;
   /** As what plays next: how many episodes of filler were passed over to get here. */
   passed: number;
+  /** The first episode of its season. */
+  seasonStart: boolean;
+  /** How far it was watched before. */
+  before: Progress | null;
+}
+
+/** A file that played with nobody watching (`until`: seen up to there), and how it stood before. */
+export interface Slept {
+  fileId: number;
+  session: number;
+  until: number | null;
+  before: Progress | null;
+}
+
+/** Where an opening or ending is, and whether that's sure enough to skip it without asking. */
+export interface Skip {
+  from: number;
+  to: number;
+  sure: boolean;
+  source: "named" | "length" | "sound" | "community" | "both";
+}
+
+export interface Skips {
+  intro: Skip | null;
+  credits: Skip | null;
 }
 
 export interface ContinueItem extends PlayItem {
@@ -495,6 +520,10 @@ export const watch = {
   save: (fileId: number, position: number, duration: number, done: boolean, session?: number) =>
     invoke<void>("watch_save", { fileId, position, duration, done, session: session ?? null }),
   set: (fileIds: number[], watched: boolean) => invoke<void>("watch_set", { fileIds, watched }),
+  /** Takes back what played while nobody was there. */
+  undo: (slept: Slept[]) => invoke<void>("watch_undo", { slept }),
+  /** Seconds since the mouse or keyboard was last touched, anywhere in Windows. */
+  idle: () => invoke<number>("idle_seconds"),
   continueList: () => invoke<ContinueItem[]>("watch_continue"),
   /** Removes a show from "continue watching" until something of it is watched again. */
   hide: (titleId: number) => invoke<void>("watch_hide", { titleId }),
@@ -503,6 +532,16 @@ export const watch = {
   answerOffer: (oldTitle: number, newTitle: number, yes: boolean) => invoke<void>("history_answer", { oldTitle, newTitle, yes }),
   /** How much and when a file was watched. */
   file: (fileId: number) => invoke<FileWatch>("watch_file", { fileId }),
+};
+
+export const skips = {
+  /** Without `ask`, only from what's known already. */
+  find: (fileId: number, duration: number, chapters: { title?: string; time: number }[], ask: boolean) =>
+    invoke<Skips>("player_skips", { fileId, duration, chapters: chapters.map((c) => ({ title: c.title ?? null, time: c.time })), ask }),
+  /** Asks about the next episode ahead of time. */
+  ahead: (fileId: number) => invoke<void>("player_skips_ahead", { fileId }),
+  /** Compares the sound with other episodes, in the background ("player:heard" when it finds something). */
+  listen: (fileId: number) => invoke<void>("player_listen", { fileId }),
 };
 
 export const filler = {

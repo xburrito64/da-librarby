@@ -108,6 +108,14 @@ export default function App() {
     [start],
   );
 
+  // For looking at the player in the dev copy (scripts/shot.mjs).
+  useEffect(() => {
+    const dev = (window as { __da?: Record<string, unknown> }).__da;
+    if (!dev) return;
+    dev.watch = watch;
+    dev.play = (fileId: number, extra?: Partial<PlayItem>) => watch.item(fileId).then((item) => item && show({ ...item, ...extra }));
+  }, [show]);
+
   /** Plays a show's episodes in a random order. */
   const shuffle = useCallback(
     (titleId: number) => {

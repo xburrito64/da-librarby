@@ -1,11 +1,12 @@
 // The player: mpv draws the video underneath the page; these are the controls on top.
-// Saves watch progress, remembers volume and each show's audio/subtitle choice, and offers
-// the next episode near the end.
+// Its habits live in hooks beside it: saving progress (useProgress), the sleep timer (useSleepTimer), the next
+// episode (useUpNext), openings (useSkips), "what did they say?" (useSaidAgain), falling asleep (useSitting)
+// and subtitle fixes (useSubtitleFixes).
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { invoke } from "@tauri-apps/api/core";
 import { mpv } from "./mpv";
-import { filler, watch, itemCode, itemName, reveal, type FillerAhead, type PlayItem } from "../library/api";
+import { filler, watch, itemCode, itemName, reveal, type PlayItem } from "../library/api";
 import { getSetting, setSetting } from "../ui/settings";
 import { useCopy } from "../theme/copy";
 import {
@@ -22,6 +23,7 @@ import {
   NextIcon,
   PauseIcon,
   PlayIcon,
+  SaidIcon,
   Skip10Icon,
   SpeedIcon,
   SubtitlesIcon,
@@ -30,7 +32,17 @@ import {
 } from "../ui/icons";
 import { useSeekPictures } from "./thumbs";
 import { applyTrackPrefs, type Chapter, type Track, type TrackChoice, type TrackPrefs } from "./tracks";
+import { isForgotten } from "./sitting";
+import { applySound } from "./sound";
+import { useProgress } from "./useProgress";
+import { useSaidAgain } from "./useSaidAgain";
+import { useSitting } from "./useSitting";
+import { useSkips } from "./useSkips";
+import { useSleepTimer } from "./useSleepTimer";
+import { useSubtitleFixes } from "./useSubtitleFixes";
+import { useUpNext } from "./useUpNext";
 import {
+  AskCard,
   ChaptersMenu,
   DEFAULT_SUB_STYLE,
   formatTime,
@@ -41,28 +53,19 @@ import {
   UpNextCard,
   VolumeControl,
   type Menu,
-  type Sleep,
   type SubStyle,
 } from "./controls";
 import { CORNER_DEFAULT_WIDTH, CORNER_SETTING, CORNER_WIDTH_SETTING, cornerRect, type CornerRect } from "./corner";
 import "./PlayerView.css";
 
 const HIDE_CONTROLS_AFTER_MS = 2800;
-const SAVE_EVERY_MS = 5000;
 /** The "next episode" card shows up this close to the end. */
 const UP_NEXT_SECONDS = 40;
-const AUTOPLAY_SECONDS = 10;
 const ENDING_CHAPTER = /\b(ed|ending|outro|credits|preview|next episode)\b/i;
-/** Chapters worth a "Skip intro" / "Skip credits" button. */
-const OPENING_CHAPTER = /^(op|opening|op song|opening song|opening theme|theme song)\b/i;
-const CREDITS_CHAPTER = /^(ed|ending|ending song|ending theme|end credits|credits|outro)\b/i;
 /** How far subtitles move up while the controls are showing (percent of the picture). */
 const SUB_LIFT = 9;
 /** How far the mouse moves on the mini player before it counts as dragging the window. */
 const DRAG_THRESHOLD = 4;
-
-/** The sound fades out over this long before the video pauses. */
-const SLEEP_FADE_MS = 8000;
 
 interface Props {
   item: PlayItem;
@@ -94,19 +97,12 @@ export default function PlayerView({ item, onNext, onBack, corner, onCorner, onC
   // The mouse has left the window (onto another screen): only the picture shows, paused or not.
   const [away, setAway] = useState(false);
   const [menu, setMenu] = useState<Menu>(null);
-  const [next, setNext] = useState<PlayItem | null>(null);
-  /** Filler starting with the next episode, when nothing was decided about it. */
-  const [ahead, setAhead] = useState<FillerAhead | null>(null);
-  const [upNextClosed, setUpNextClosed] = useState(false);
-  const [countdown, setCountdown] = useState<number | null>(null);
   const [resumedAt, setResumedAt] = useState<number | null>(null);
   const [hover, setHover] = useState<{ x: number; time: number } | null>(null);
   const [subStyle, setSubStyle] = useState<SubStyle>(DEFAULT_SUB_STYLE);
   const [showRemaining, setShowRemaining] = useState(false);
   const [now, setNow] = useState(() => new Date());
   const [notice, setNotice] = useState<{ text: string; path?: string } | null>(null);
-  const [sleep, setSleep] = useState<Sleep>(null);
-  const [sleepNow, setSleepNow] = useState(() => Date.now());
   const [cornerWidth, setCornerWidth] = useState(CORNER_DEFAULT_WIDTH);
   const [aspect, setAspect] = useState(16 / 9);
   const [view, setView] = useState({ w: window.innerWidth, h: window.innerHeight });
@@ -116,6 +112,8 @@ export default function PlayerView({ item, onNext, onBack, corner, onCorner, onC
   const durationRef = useRef(item.duration ?? 0);
   const pausedRef = useRef(false);
   const draggingRef = useRef(false);
+  /** This show's own choices; the ref for what happens right as a file opens. */
+  const [prefs, setPrefs] = useState<TrackPrefs>({});
   const prefsRef = useRef<TrackPrefs>({});
   const hideTimer = useRef<number | undefined>(undefined);
   const clickTimer = useRef<number | undefined>(undefined);
@@ -140,44 +138,26 @@ export default function PlayerView({ item, onNext, onBack, corner, onCorner, onC
     setLoading(true);
     setEnded(false);
     setError(null);
-    setNext(null);
-    setAhead(null);
-    setUpNextClosed(false);
-    setCountdown(null);
     setChapters([]);
     setChapter(-1);
     setResumedAt(item.resume);
 
-    const start = item.resume ? `start=${item.resume.toFixed(2)}` : "start=none";
+    // (The tracks belong to this file only: what was picked in the one before doesn't carry over.)
+    const start = `start=${item.resume ? item.resume.toFixed(2) : "none"},aid=auto,sid=auto`;
     getSetting<TrackPrefs>(`ui.tracks.${titleId}`).then((p) => {
       prefsRef.current = p ?? {};
+      setPrefs(prefsRef.current);
       // Each show keeps its own speed (normal unless changed for it).
       mpv.setProperty("speed", p?.speed ?? 1);
     });
+    // (Playing on is asked for after it: at the end of a file mpv pauses again right after being told not to.)
     mpv
-      .setProperty("pause", false)
-      .then(() => mpv.command("loadfile", item.path, "replace", -1, start))
+      .command("loadfile", item.path, "replace", -1, start)
+      .then(() => mpv.setProperty("pause", false))
       .catch((e) => setError(String(e)));
-    // Shuffled: the next episode is the next one in the shuffled order.
-    const queue = item.shuffle;
-    const upcoming = queue
-      ? queue.length > 0
-        ? watch.item(queue[0]).then((n) => (n ? { ...n, shuffle: queue.slice(1) } : null))
-        : Promise.resolve(null)
-      : watch.next(fileId);
-    let here = true;
-    upcoming
-      .then((n) => {
-        if (!here) return;
-        setNext(n);
-        if (n?.filler === "filler" && !queue) return filler.ahead(n.fileId).then((a) => here && setAhead(a));
-      })
-      .catch(() => {});
-
     return () => {
-      here = false;
       // Leaving this file (back, next episode or closing): remember where it stopped.
-      if (durationRef.current > 0) watch.save(fileId, timeRef.current, durationRef.current, true, session);
+      if (durationRef.current > 0 && !isForgotten(session)) watch.save(fileId, timeRef.current, durationRef.current, true, session);
     };
   }, [item]);
 
@@ -227,11 +207,14 @@ export default function PlayerView({ item, onNext, onBack, corner, onCorner, onC
         }
       }),
       mpv.onEvent((e) => {
-        if (e.event === "start-file") setLoading(true);
-        else if (e.event === "playback-restart") setLoading(false);
+        if (e.event === "start-file") {
+          setLoading(true);
+          // (At the end of a file mpv pauses, also right after being told not to: only now does it stick.)
+          mpv.setProperty("pause", false).catch(() => {});
+        } else if (e.event === "playback-restart") setLoading(false);
         else if (e.event === "file-loaded") {
           setError(null);
-          mpv.getProperty<Track[]>("track-list").then((list) => applyTrackPrefs(list, prefsRef.current)).catch(() => {});
+          mpv.getProperty<Track[]>("track-list").then((list) => applyTrackPrefs(list, prefsRef.current)).then(() => fileLoadedRef.current()).catch(() => {});
         } else if (e.event === "end-file" && e.reason === "error") {
           setLoading(false);
           setError(e.error ?? "This file could not be played.");
@@ -256,31 +239,50 @@ export default function PlayerView({ item, onNext, onBack, corner, onCorner, onC
     return () => window.clearTimeout(timer);
   }, [volume]);
 
-  // Save progress regularly while playing, and whenever playback pauses.
-  useEffect(() => {
-    const timer = window.setInterval(() => {
-      if (!pausedRef.current && durationRef.current > 0) watch.save(item.fileId, timeRef.current, durationRef.current, false, sessionRef.current);
-    }, SAVE_EVERY_MS);
-    return () => window.clearInterval(timer);
-  }, [item.fileId]);
-  useEffect(() => {
-    if (paused && durationRef.current > 0) watch.save(item.fileId, timeRef.current, durationRef.current, false, sessionRef.current);
-  }, [paused, item.fileId]);
+  useProgress(item.fileId, paused, { time: timeRef, duration: durationRef, paused: pausedRef, session: sessionRef });
 
   // ----- Tracks -----
+
+  const changePrefs = useCallback(
+    (change: Partial<TrackPrefs>) => {
+      prefsRef.current = { ...prefsRef.current, ...change };
+      setPrefs(prefsRef.current);
+      setSetting(`ui.tracks.${item.titleId}`, prefsRef.current);
+    },
+    [item.titleId],
+  );
+
+  const said = useSaidAgain(item.fileId, time, timeRef, tracks, prefs);
+  const subs = useSubtitleFixes(
+    item.fileId,
+    useCallback((text: string) => setNotice({ text }), []),
+  );
+  const fileLoadedRef = useRef(subs.onLoaded);
+  fileLoadedRef.current = subs.onLoaded;
 
   const chooseTrack = (type: "audio" | "sub", track: Track | null) => {
     mpv.setProperty(type === "audio" ? "aid" : "sid", track ? track.id : "no");
     const choice: TrackChoice | "off" = track ? { lang: track.lang, title: track.title } : "off";
-    prefsRef.current = { ...prefsRef.current, [type]: choice };
-    setSetting(`ui.tracks.${item.titleId}`, prefsRef.current);
+    if (type === "sub") said.keep();
+    changePrefs({ [type]: choice });
   };
 
   const chooseSpeed = (value: number) => {
     mpv.setProperty("speed", value);
-    prefsRef.current = { ...prefsRef.current, speed: value === 1 ? undefined : value };
-    setSetting(`ui.tracks.${item.titleId}`, prefsRef.current);
+    changePrefs({ speed: value === 1 ? undefined : value });
   };
+
+  // "Clear voices" and "Night sound", made for the kind of sound that's playing.
+  const channels = tracks.find((t) => t.type === "audio" && t.selected)?.["demux-channel-count"];
+  useEffect(() => {
+    if (!loading) applySound(prefs.voices ?? 0, prefs.night ?? 0, channels);
+  }, [loading, prefs.voices, prefs.night, channels]);
+  useEffect(
+    () => () => {
+      applySound(0, 0, undefined);
+    },
+    [],
+  );
 
   // ----- Subtitle look (the same for everything) -----
 
@@ -388,9 +390,27 @@ export default function PlayerView({ item, onNext, onBack, corner, onCorner, onC
     if (muted && delta > 0) mpv.setProperty("mute", false);
   };
 
+  // ----- Near the end: the next episode, or nobody there any more -----
+
+  const remaining = duration > 0 ? duration - time : Infinity;
+  const nearEnd = ended || remaining < UP_NEXT_SECONDS;
+  const sitting = useSitting(item, sessionRef, timeRef, nearEnd, ended);
+  const { next, ahead, closed: upNextClosed, close: closeUpNext, countdown, seconds: autoplaySeconds } = useUpNext(
+    item,
+    ended,
+    sitting.asking || sitting.offer != null,
+    onNext,
+  );
   const playNext = useCallback(() => {
     if (next) onNext(next);
   }, [next, onNext]);
+  const skips = useSkips({ item, next, loading, duration, chapters, time, prefs, onPrefs: changePrefs });
+  const { sleep, minutes: sleepMinutes, choose } = useSleepTimer(ended, (atEnd) => {
+    if (atEnd) closeUpNext();
+    setMenu(null);
+    sitting.timerRanOut();
+    setNotice({ text: copy.sleepDone });
+  });
 
   const showControls = useCallback(() => {
     setAway(false);
@@ -431,6 +451,9 @@ export default function PlayerView({ item, onNext, onBack, corner, onCorner, onC
       else if (k === "m") mpv.command("cycle", "mute");
       else if (k === "n") playNext();
       else if (k === "s") screenshot();
+      else if (k === "w") said.again();
+      else if (k === "g") subs.move(-1);
+      else if (k === "h") subs.move(1);
       else return;
       e.preventDefault();
     };
@@ -509,73 +532,18 @@ export default function PlayerView({ item, onNext, onBack, corner, onCorner, onC
     setSetting(CORNER_WIDTH_SETTING, cornerWidth);
   };
 
-  // ----- Next episode -----
+  // ----- What's on screen -----
 
-  const remaining = duration > 0 ? duration - time : Infinity;
   const clock = (d: Date) => d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
   const endsAt = duration > 0 && !ended ? clock(new Date(now.getTime() + (remaining / (speed || 1)) * 1000)) : null;
 
-  // "Skip intro" / "Skip credits" while in such a chapter (not when the next-episode card covers it).
-  const chapterNow = chapter >= 0 ? chapters[chapter] : undefined;
-  const chapterTitle = chapterNow?.title ?? "";
-  const skipKind = OPENING_CHAPTER.test(chapterTitle) ? "intro" : CREDITS_CHAPTER.test(chapterTitle) ? "credits" : null;
-  const skipTo = chapter >= 0 && chapter + 1 < chapters.length ? chapters[chapter + 1].time : null;
-  const inEnding = chapter >= 0 && chapter >= chapters.length - 3 && ENDING_CHAPTER.test(chapters[chapter]?.title ?? "");
-  const showUpNext = !!next && !upNextClosed && !error && (ended || remaining < UP_NEXT_SECONDS || inEnding);
-
-  // ----- Sleep timer -----
-
-  /** Fades the sound out, pauses, and puts the volume back for next time. */
-  const fallAsleep = useCallback(async () => {
-    setSleep(null);
-    setMenu(null);
-    const start = await mpv.getProperty<number>("volume").catch(() => 100);
-    const steps = 40;
-    for (let i = 1; i <= steps; i++) {
-      await new Promise((r) => window.setTimeout(r, SLEEP_FADE_MS / steps));
-      await mpv.setProperty("volume", Math.round(start * (1 - i / steps))).catch(() => {});
-    }
-    await mpv.setProperty("pause", true).catch(() => {});
-    await mpv.setProperty("volume", start).catch(() => {});
-    setNotice({ text: copy.sleepDone });
-  }, [copy.sleepDone]);
-
-  useEffect(() => {
-    if (sleep == null || sleep.at === "episode") return;
-    const timer = window.setInterval(() => setSleepNow(Date.now()), 1000);
-    return () => window.clearInterval(timer);
-  }, [sleep]);
-  useEffect(() => {
-    if (sleep != null && sleep.at !== "episode" && sleepNow >= sleep.at) fallAsleep();
-  }, [sleep, sleepNow, fallAsleep]);
-  // "End of this episode": no next one, just a note.
-  useEffect(() => {
-    if (ended && sleep?.at === "episode") {
-      setSleep(null);
-      setUpNextClosed(true);
-      setNotice({ text: copy.sleepDone });
-    }
-  }, [ended, sleep, copy.sleepDone]);
-  const sleepMinutes = sleep != null && sleep.at !== "episode" ? Math.max(1, Math.ceil((sleep.at - sleepNow) / 60000)) : null;
-  const chooseSleep = (choice: Sleep) => {
-    setSleep(choice);
-    setSleepNow(Date.now());
-    setMenu(null);
-  };
-
-  // When the file ends, count down and move on.
-  useEffect(() => {
-    if (!ended || !next || upNextClosed) {
-      setCountdown(null);
-      return;
-    }
-    setCountdown(AUTOPLAY_SECONDS);
-    const timer = window.setInterval(() => setCountdown((c) => (c == null ? null : c - 1)), 1000);
-    return () => window.clearInterval(timer);
-  }, [ended, next, upNextClosed]);
-  useEffect(() => {
-    if (countdown != null && countdown <= 0) playNext();
-  }, [countdown, playNext]);
+  // The card comes with the ending, and stays for what follows it (a preview).
+  const inEnding =
+    (chapter >= 0 && chapter >= chapters.length - 3 && ENDING_CHAPTER.test(chapters[chapter]?.title ?? "")) ||
+    (skips.found.credits != null && time >= skips.found.credits.from);
+  const showOffer = sitting.offer != null && !corner;
+  const showAsking = sitting.asking && !!next && !upNextClosed && !error && !showOffer;
+  const showUpNext = !!next && !upNextClosed && !error && !showOffer && !showAsking && (nearEnd || inEnding);
 
   // The "resumed at" note disappears after a few seconds.
   useEffect(() => {
@@ -769,14 +737,49 @@ export default function PlayerView({ item, onNext, onBack, corner, onCorner, onC
         </div>
       )}
 
-      {skipKind && skipTo != null && !showUpNext && (
-        <button className="player__skip" onClick={() => mpv.command("seek", skipTo.toFixed(2), "absolute")}>
-          {skipKind === "intro" ? "Skip intro" : "Skip credits"}
+      {said.showing && !notice && !small && (
+        <div className="player__notice player__notice--said">
+          <SaidIcon />
+          {said.showing === "none" ? "No subtitles in this one, so just a step back" : "What did they say?"}
+        </div>
+      )}
+      {subs.dropping && !small && (
+        <div className={`player__drop ${subs.dropping === "no" ? "is-no" : ""}`}>
+          <span className="player__drop-text">
+            <SubtitlesIcon />
+            {subs.dropping === "yes" ? copy.dropSubtitles : "Only subtitle files can go here"}
+          </span>
+        </div>
+      )}
+
+      {skips.kind && !showUpNext && !showOffer && !showAsking && (
+        <button className="player__skip" onClick={skips.skip}>
+          {skips.kind === "intro" ? "Skip intro" : "Skip credits"}
           <NextIcon />
         </button>
       )}
 
-      {resumedAt != null && !small && (
+      {skips.note && !small && (
+        <div className="player__toast">
+          {skips.note === "skipped" ? copy.openingSkipped : copy.openingOffer}
+          {skips.note === "skipped" ? (
+            <button className="player__toast-btn" onClick={skips.watchIt}>
+              Watch it
+            </button>
+          ) : (
+            <>
+              <button className="player__toast-btn" onClick={() => skips.always(true)}>
+                Always
+              </button>
+              <button className="player__toast-btn" onClick={skips.closeNote}>
+                No thanks
+              </button>
+            </>
+          )}
+        </div>
+      )}
+
+      {resumedAt != null && !small && !skips.note && (
         <div className="player__toast">
           Picked up where you left off ({formatTime(resumedAt)})
           <button
@@ -791,11 +794,22 @@ export default function PlayerView({ item, onNext, onBack, corner, onCorner, onC
         </div>
       )}
 
+      {showOffer && sitting.offer && (
+        <AskCard title={copy.lastAwake(`${sitting.offer.where}, at ${formatTime(sitting.offer.time)}`)} text="Going back makes what played since unwatched again.">
+          <button className="upnext__filler-btn is-main" onClick={() => sitting.goBack().then((i) => i && onNext(i))}>
+            Go back there
+          </button>
+          <button className="upnext__filler-btn" onClick={sitting.sawIt}>
+            I was awake
+          </button>
+        </AskCard>
+      )}
+      {showAsking && <AskCard title={copy.stillThere} text={copy.stillThereHow(sitting.episodes)} />}
       {showUpNext && next && (
         <UpNextCard
           next={next}
           countdown={countdown}
-          autoplaySeconds={AUTOPLAY_SECONDS}
+          autoplaySeconds={autoplaySeconds}
           ahead={ahead}
           onPlay={playNext}
           onSkip={() => ahead && onNext(ahead.then)}
@@ -804,7 +818,8 @@ export default function PlayerView({ item, onNext, onBack, corner, onCorner, onC
             void filler.choose(item.titleId, "skip");
             onNext(ahead.then);
           }}
-          onClose={() => setUpNextClosed(true)}
+          onSkipCredits={skips.kind === "credits" ? skips.skip : undefined}
+          onClose={closeUpNext}
         />
       )}
 
@@ -874,8 +889,11 @@ export default function PlayerView({ item, onNext, onBack, corner, onCorner, onC
               {showRemaining && duration > 0 ? `-${formatTime(duration - time)}` : formatTime(duration)}
             </button>
             <span className="player__spacer" />
-            {chapters.length > 1 && (
-              <MenuButton menu={menu} id="chapters" onMenu={setMenu} title="Chapters">
+            <button className={`player__btn ${said.showing ? "is-on" : ""}`} onClick={said.again} title="What did they say? Back a few seconds, with subtitles (W)">
+              <SaidIcon />
+            </button>
+            {(chapters.length > 1 || skips.found.intro) && (
+              <MenuButton menu={menu} id="chapters" onMenu={setMenu} title={chapters.length > 1 ? "Chapters" : "Opening"}>
                 <ChaptersIcon />
               </MenuButton>
             )}
@@ -906,9 +924,32 @@ export default function PlayerView({ item, onNext, onBack, corner, onCorner, onC
           </div>
         )}
 
-        {menu === "tracks" && <TracksMenu tracks={tracks} subStyle={subStyle} onTrack={chooseTrack} onSubStyle={changeSubStyle} />}
-        {menu === "chapters" && <ChaptersMenu chapters={chapters} chapter={chapter} />}
-        {menu === "sleep" && <SleepMenu sleep={sleep} minutesLeft={sleepMinutes} onSleep={chooseSleep} />}
+        {menu === "tracks" && (
+          <TracksMenu
+            tracks={tracks}
+            subStyle={subStyle}
+            prefs={prefs}
+            delay={subs.delay}
+            onTrack={chooseTrack}
+            onSubStyle={changeSubStyle}
+            onSound={changePrefs}
+            onDelay={subs.move}
+          />
+        )}
+        {menu === "chapters" && (
+          <ChaptersMenu
+            chapters={chapters}
+            chapter={chapter}
+            opening={skips.found.intro}
+            always={prefs.openings === "always"}
+            onAlways={skips.always}
+          />
+        )}
+        {menu === "sleep" && <SleepMenu sleep={sleep} minutesLeft={sleepMinutes} onSleep={(choice) => {
+              choose(choice);
+              setMenu(null);
+            }}
+          />}
         {menu === "speed" && <SpeedMenu speed={speed} onSpeed={chooseSpeed} />}
       </div>
     </div>

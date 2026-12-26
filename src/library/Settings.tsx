@@ -8,6 +8,8 @@ import { copiedText, copyForGrimoire, grimoireCopy, type Progress } from "./grim
 import { library, metadata, guessKind, img, updates, KIND_LABELS, type FolderHistory, type Library, type LibraryKind, type TitleSummary, type Update } from "./api";
 import { SafetyCopies } from "./SafetyCopies";
 import { getSetting, setSetting } from "../ui/settings";
+import { AUTOPLAY_SECONDS, AUTOPLAY_SETTING } from "../player/useUpNext";
+import { STILL_THERE_SETTING } from "../player/useSitting";
 import { useCornerPlayerSetting } from "../player/corner";
 import { UPDATES_SETTING } from "../ui/UpdateNote";
 import { scaleSettings, setScale } from "../ui/scale";
@@ -433,6 +435,77 @@ function Ratings() {
   );
 }
 
+/** A setting that's on unless it was turned off. */
+function useSwitch(key: string): [boolean, (on: boolean) => void] {
+  const [on, setOn] = useState(true);
+  useEffect(() => {
+    getSetting<boolean>(key).then((v) => setOn(v !== false));
+  }, [key]);
+  const set = (next: boolean) => {
+    setOn(next);
+    setSetting(key, next ? null : false);
+  };
+  return [on, set];
+}
+
+const COUNTDOWNS = [5, 10, 20, 0];
+
+/** What the player does by itself: the next episode, asking whether anyone's there, and openings. */
+function Playing() {
+  const [countdown, setCountdown] = useState(AUTOPLAY_SECONDS);
+  const [stillThere, setStillThere] = useSwitch(STILL_THERE_SETTING);
+  const [online, setOnline] = useSwitch("ui.aniskip");
+  useEffect(() => {
+    getSetting<number>(AUTOPLAY_SETTING).then((s) => typeof s === "number" && setCountdown(s));
+  }, []);
+  return (
+    <>
+      <div className="toggle-row choice-row">
+        <span className="toggle-row__text">
+          <span className="toggle-row__label">Next episode starts by itself</span>
+          <span className="toggle-row__hint">How long its card counts down once an episode is over.</span>
+        </span>
+        <span className="choice-row__choices" role="radiogroup" aria-label="Next episode starts by itself">
+          {COUNTDOWNS.map((s) => (
+            <button
+              key={s}
+              className={`choice ${countdown === s ? "is-on" : ""}`}
+              role="radio"
+              aria-checked={countdown === s}
+              onClick={() => {
+                setCountdown(s);
+                setSetting(AUTOPLAY_SETTING, s === AUTOPLAY_SECONDS ? null : s);
+              }}
+            >
+              {s === 0 ? "Off" : `${s} s`}
+            </button>
+          ))}
+        </span>
+      </div>
+      <button className="toggle-row" onClick={() => setStillThere(!stillThere)} role="switch" aria-checked={stillThere}>
+        <span className="toggle-row__text">
+          <span className="toggle-row__label">Notice when I fall asleep</span>
+          <span className="toggle-row__hint">
+            When three episodes went by without a touch of the mouse or keyboard, the next one waits. When you're back, one press
+            takes you to where you were last awake, and what played since is unwatched again.
+          </span>
+        </span>
+        <span className={`toggle ${stillThere ? "is-on" : ""}`} />
+      </button>
+      <button className="toggle-row" onClick={() => setOnline(!online)} role="switch" aria-checked={online}>
+        <span className="toggle-row__text">
+          <span className="toggle-row__label">Look up openings online</span>
+          <span className="toggle-row__hint">
+            "Skip intro" comes from the video's chapters and from comparing how episodes sound. For anime, AniSkip (a list made by
+            viewers) fills in what's left: it's sent the show's number and the episode, nothing else.
+          </span>
+        </span>
+        <span className={`toggle ${online ? "is-on" : ""}`} />
+      </button>
+    </>
+  );
+}
+
 function General({ onError }: { onError: (message: string) => void }) {
   const [autostart, setAutostart] = useState<boolean | null>(null);
   const [corner, setCorner] = useCornerPlayerSetting();
@@ -469,6 +542,7 @@ function General({ onError }: { onError: (message: string) => void }) {
         </span>
         <span className={`toggle ${corner ? "is-on" : ""}`} />
       </button>
+      <Playing />
       <div className="toggle-row toggle-row--info">
         <span className="toggle-row__text">
           <span className="toggle-row__label">Finds new files by itself</span>
@@ -493,6 +567,9 @@ const SHORTCUTS: { group: string; keys: [string, string][] }[] = [
       ["↑ / ↓", "Volume up / down"],
       ["M", "Mute"],
       ["N", "Next episode"],
+      ["W", "What did they say? Back 8 seconds, with subtitles until you're where you were"],
+      ["G / H", "Subtitles earlier / later (remembered for the file)"],
+      ["Drop a subtitle file", "Use it for this video from now on"],
       ["S", "Screenshot (saved to Pictures › Da Librarby)"],
       ["F", "Fullscreen"],
       ["P", "Mini player: a small video on top of other windows"],

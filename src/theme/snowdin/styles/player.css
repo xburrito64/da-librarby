@@ -327,3 +327,46 @@
 :root[data-theme="snowdin"] .player--mini .player__center .player__btn:hover {
   border-color: var(--accent);
 }
+
+/* Small steps (sound, subtitle timing) are menu buttons; questions are text boxes. */
+:root[data-theme="snowdin"] .player__steps {
+  font-size: 16px;
+}
+
+:root[data-theme="snowdin"] .player__step {
+  border: 2px solid currentColor;
+  border-radius: 0;
+  color: var(--sd-orange) !important;
+  font-size: 14px !important;
+}
+
+:root[data-theme="snowdin"] .player__step:is(:hover, .is-active) {
+  border-color: currentColor;
+  background: none;
+  color: var(--accent) !important;
+}
+
+:root[data-theme="snowdin"] .player__timing-now {
+  font-size: 15px !important;
+}
+
+:root[data-theme="snowdin"] .player__drop {
+  border: 4px solid #fff;
+  border-radius: 0;
+  background: rgba(0, 0, 0, 0.7);
+}
+
+:root[data-theme="snowdin"] .upnext__ask {
+  border: 4px solid var(--line);
+  border-radius: 0;
+  background: var(--sd-box);
+  box-shadow: 6px 6px 0 rgba(0, 0, 0, 0.5);
+}
+
+:root[data-theme="snowdin"] .upnext__ask-title {
+  font-size: 18px;
+}
+
+:root[data-theme="snowdin"] .upnext__ask-text {
+  font-size: 15px;
+}

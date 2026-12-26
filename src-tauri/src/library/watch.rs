@@ -5,7 +5,7 @@ use std::collections::HashMap;
 use std::path::Path;
 
 use rusqlite::{params, Connection, OptionalExtension};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use super::db::{image_path, now};
 use super::filler::{self, Filler};
@@ -111,7 +111,7 @@ pub fn fill_viewings(conn: &Connection) -> rusqlite::Result<()> {
 /// saves was a jump, not watching, and isn't counted.
 const MAX_SPEED: f64 = 4.0;
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Progress {
     pub position: f64,
@@ -150,6 +150,10 @@ pub struct PlayItem {
     pub filler: Option<Filler>,
     /// As what plays next: how many episodes of filler were passed over to get here.
     pub passed: i64,
+    /// The first episode of its season (which often has a new opening).
+    pub season_start: bool,
+    /// How far it was watched before.
+    pub before: Option<Progress>,
 }
 
 #[derive(Debug, Serialize)]
@@ -392,7 +396,9 @@ pub fn play_item(conn: &Connection, images: &Path, file_id: i64) -> rusqlite::Re
         .query_row(
             "SELECT f.id, f.title_id, t.name, f.path, f.role, s.number, f.episode, f.episode_end,
                     COALESCE(f.name, fm.name), COALESCE(fm.thumb, tm.banner, tm.cover),
-                    (SELECT COALESCE(hand, kind) FROM filler WHERE file_id = f.id)
+                    (SELECT COALESCE(hand, kind) FROM filler WHERE file_id = f.id),
+                    NOT EXISTS (SELECT 1 FROM files e WHERE e.title_id = f.title_id AND e.season_id IS f.season_id AND e.role = f.role
+                                AND e.present = 1 AND e.sort < f.sort)
              FROM files f JOIN titles t ON t.id = f.title_id
              LEFT JOIN seasons s ON s.id = f.season_id
              LEFT JOIN file_meta fm ON fm.file_id = f.id
@@ -415,6 +421,8 @@ pub fn play_item(conn: &Connection, images: &Path, file_id: i64) -> rusqlite::Re
                     duration: None,
                     filler: r.get::<_, Option<String>>(10)?.as_deref().and_then(Filler::parse),
                     passed: 0,
+                    season_start: r.get(11)?,
+                    before: None,
                 })
             },
         )
@@ -423,6 +431,7 @@ pub fn play_item(conn: &Connection, images: &Path, file_id: i64) -> rusqlite::Re
     if let Some(p) = progress(conn, file_id)? {
         item.resume = p.resume_at();
         item.duration = (p.duration > 0.0).then_some(p.duration);
+        item.before = Some(p);
     }
     Ok(Some(item))
 }

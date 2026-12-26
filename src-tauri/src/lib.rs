@@ -2,8 +2,10 @@ mod library;
 mod metadata;
 mod mini_player;
 mod mpv;
+mod openings;
 mod perf;
 mod player;
+mod skips;
 mod fileinfo;
 mod grimoire;
 mod theme_files;
@@ -72,6 +74,7 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .manage(player::Player::default())
         .manage(thumbnails::Thumbs::default())
+        .manage(openings::Listener::default())
         .setup(|app| {
             let library = library::Library::open(app.handle())?;
             app.manage(metadata::Metadata::new(&library));
@@ -112,6 +115,9 @@ pub fn run() {
             player::player_set_property,
             player::player_get_property,
             player::player_screenshot_dir,
+            openings::player_listen,
+            skips::player_skips,
+            skips::player_skips_ahead,
             thumbnails::thumbs_open,
             thumbnails::episode_frame,
             thumbnails::thumbs_want,
@@ -152,6 +158,8 @@ pub fn run() {
             library::rating_dismiss,
             library::watch_save,
             library::watch_set,
+            library::watch_undo,
+            library::idle_seconds,
             library::watch_continue,
             library::watch_stats,
             library::watch_hide,

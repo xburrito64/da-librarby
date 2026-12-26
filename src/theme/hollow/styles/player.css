@@ -373,3 +373,36 @@
   transform-origin: 30% 0;
   transition: transform 0.25s var(--spring);
 }
+
+/* Small steps (sound, subtitle timing), and questions: a ghostly note. */
+:root[data-theme="hollow"] .player__step {
+  border-color: rgba(201, 182, 238, 0.35);
+  border-radius: 9px 3px 9px 3px;
+}
+
+:root[data-theme="hollow"] .player__step.is-active {
+  background: var(--he-pumpkin);
+  color: #2a1206 !important;
+}
+
+:root[data-theme="hollow"] .player__drop {
+  border-color: var(--he-pumpkin);
+  background: rgba(24, 10, 40, 0.65);
+}
+
+:root[data-theme="hollow"] .upnext__ask {
+  border: 1px solid rgba(201, 182, 238, 0.35);
+  border-radius: 14px 4px 14px 4px;
+  background: #1c1228;
+  box-shadow: 0 0 30px rgba(107, 63, 160, 0.45);
+}
+
+:root[data-theme="hollow"] .upnext__ask-title {
+  font-size: 24px;
+  font-weight: 400;
+  color: var(--he-bone);
+}
+
+:root[data-theme="hollow"] .upnext__ask-text {
+  color: #d8cbe8;
+}
