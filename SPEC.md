@@ -151,6 +151,7 @@ app-icon.svg              source of the app icon (npx tauri icon app-icon.svg �
 docs/release-notes/       one file per published version (vX.Y.Z.md), used as GitHub release text
 docs/themes/              design mockups made before building Snowdin and Hollow's Eve
 docs/research/            what other watching apps do and what people wish for (other-apps.md)
+docs/plans/               what's planned next, in rounds (next-rounds.md)
 scripts/
   install.ps1             build release + install for current user (via WMI, see §15)
   install-app.ps1         the install step itself (closes app, silent install, shortcuts)
@@ -250,7 +251,10 @@ in order in `db::open` (`if version < N { … }`); **add a new step at the end a
 titles → seasons/files → meta/watch rows.
 
 **Core rule:** nothing is deleted when files disappear. Rows get `present = 0`, so metadata, watch
-history and ratings survive an unplugged drive or a moved folder, and come back with the same id.
+history and ratings survive an unplugged drive or a folder that's away for a while, and come back with
+the same id **when the files are back at the same path**. A file is known only by its full path and a title by
+its library + folder: moved to another drive or folder, renamed, or on a drive with a new letter, it comes in
+as new, without its history (§17, planned in round 1 of §18's plan).
 
 ### Tables
 
@@ -1062,14 +1066,22 @@ exports, clippy) was done on 2026-12-05.
    Adding the folder again starts from nothing. Wants a warning, and the safety copy (idea 1, §18).
 3. **A second round of a finished show isn't offered on Home:** `next_unwatched` skips watched episodes,
    so after finishing one there's nothing left to continue with (idea 11, §18).
+4. **History doesn't follow a moved or renamed show, or a drive that got a new letter** (`apply_scan` looks
+   files up by path within one library and inserts the rest as new; see §5). Planned: round 1.
+5. **"What plays next" exists twice:** `upNext` in `api.ts` (the Play button) and `next_file`/`next_unwatched`
+   in `watch.rs` (player, Continue watching). One rule is needed before filler can be skipped. Planned: round 1.
 
 ---
 
 ## 18. Ideas and plans
 
+**The plan:** `docs/plans/next-rounds.md` (2026-12-26) turns the researched ideas into six rounds: 1 nothing
+gets lost (+ filler marks), 2 the player, 3 spoilers and coming back, 4 choosing, 5 channels, 6 memories.
+It has a verdict on all 26 ideas, open questions for the owner and technical notes per round. **Nothing is
+started; it waits for the owner's go.** Keep it current: tick rounds off there as they're released.
+
 **Researched ideas:** `docs/research/other-apps.md` (2026-12-26) compares streaming services, home library
-apps and trackers with this app and lists 26 numbered ideas (its §7). None is decided yet: the owner
-picks by number. Move an idea here, or build it, once it's chosen. Its Reddit part was searched by
+apps and trackers with this app and lists 26 numbered ideas (its §7). Its Reddit part was searched by
 ChatGPT's agent, since Claude can't open Reddit.
 
 From earlier sessions (owner's wishes or postponed):
@@ -1109,6 +1121,9 @@ From earlier sessions (owner's wishes or postponed):
 Newest first. One line per change (or batch), dated. Version releases are described in detail in
 `docs/release-notes/`.
 
+- **2026-12-26** — Plan written: `docs/plans/next-rounds.md`, six rounds made from the research, after checking
+  the code and trying the uncertain parts (filler list, opening lengths, AniSkip). §5 corrected: history does
+  *not* survive moving or renaming a show; that and the doubled "what plays next" are in §17. No app change.
 - **2026-12-26** — Reddit added to the research (39 threads), which sharpened ideas 1, 2, 4, 5 and 6. Two
   gaps found in the code on the way are noted in §17. No app change.
 - **2026-12-26** — Research written down: `docs/research/other-apps.md`, what other watching apps offer,

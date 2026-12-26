@@ -397,6 +397,9 @@ A small app can simply do them.
 
 ## 7. Ideas for Da Librarby
 
+**The plan made from these: [`docs/plans/next-rounds.md`](../plans/next-rounds.md)** (26 December 2026), which says
+what happens to each one.
+
 Nothing here is decided. Size: **S** small, **M** medium, **L** big.
 
 ### First picks (my recommendation)
@@ -475,7 +478,7 @@ Round 3: **7**, as the big one that makes people say "wait, it can do *that*?".
 - **AniSkip** needs each anime's MyAnimeList number, which the app doesn't keep yet, and it means asking
   an outside service about an episode. It should be a switch, and times should be saved for offline use.
 - **Filler marks for anime** are popular, but the free source I tried (Jikan) didn't answer twice, so it
-  is left out of the list until it can be tested.
+  is left out of the list until it can be tested. *(Tested since: an open list works offline. See the plan, §2.)*
 - Anything per cover or per episode must respect the speed goal (SPEC §14).
 
 ---
