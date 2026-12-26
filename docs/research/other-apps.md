@@ -61,11 +61,14 @@ Good to know:
 
 - **Votes** were read on 26 December 2026. Old requests had more years to collect votes, so a low number
   on a new request can still mean a lot. People who vote are keen users, not everybody.
-- **Not readable:** Reddit wasn't used. Plex's survey page, Letterboxd's paid-features page, an AniList
+- **Reddit** (**C**) was searched by ChatGPT's agent, because Reddit doesn't let Claude in. It found 39
+  threads: 30 it opened, 9 it only saw in search results. What's said about them here is its report, not
+  checked at the source. The list in §10 marks which is which.
+- **Not readable:** Plex's survey page, Letterboxd's paid-features page, an AniList
   forum thread and a Variety survey couldn't be opened, so what's said about them comes from
   search extracts (**B**).
-- **Thin spots:** little solid material turned up on Disney+, Hulu and HBO Max in 2026, and none worth
-  using on Emby's own wish list. Their sections are short for that reason.
+- **Thin spots:** for Disney+, Hulu and HBO Max there are mostly people's comments, no counts or studies.
+  Nothing worth using turned up on Emby's own wish list. Their sections are short for that reason.
 - "Da Librarby has / doesn't have" was checked against `SPEC.md` and the code, not by testing the app.
 
 ---
@@ -106,6 +109,8 @@ testing a search you can talk to (**B**).
 - **Worst habit:** a shop pretending to be a library. Things you have, things to rent and other
   subscriptions are mixed. In a 2020 thread it was the most criticised service, for listing each season
   and each 4K version as its own title and scattering specials (**C**).
+- On Reddit: a "recently added" row that keeps moving, wrong subtitles and descriptions, and sound that
+  doesn't follow the language you picked (**C**).
 - **Dialogue Boost** (2023) makes voices louder than music and effects (**B**).
 - **Recaps:** text recaps that stop at the exact minute you reached (2024) (**A**). Video recaps followed
   in November 2025 and were gone within weeks after Fallout's got the plot and the era wrong (**B**).
@@ -120,16 +125,22 @@ testing a search you can talk to (**B**).
 #### Disney+, Hulu, HBO Max
 
 - **Disney+:** complaints about losing your place, a hard-to-reach "Continue watching", subtitle settings
-  that reset, and a next-episode button that comes too late (**C**).
-- **Hulu:** over-designed, one title on screen at a time, "Keep watching" buried (**C**). It is being
-  folded into Disney+ (**B**).
+  that reset, and a next-episode button that comes too late (**C**). Classic films are hard to find
+  between the rows, and some want the title written under the picture (**C**).
+- **Hulu:** over-designed, one title on screen at a time, "Keep watching" buried below promotions, hard
+  to jump to a season, episodes starting over (**C**). It is being folded into Disney+ (**B**).
 - **HBO Max:** a shuffle button for shows like Friends, which one writer wanted everywhere (**B**).
+  Complaints: finished episodes stay in "Continue watching", and a rewatched episode starts at its
+  end (**C**).
 
 #### Crunchyroll
 
 In 215 negative reviews from June and July 2026, the biggest groups were content behind the paywall
 (35%), poor subtitles (12%), crashes (10%), an outdated app (9%) and missing dubs (8%) (**B**, sorted by a
 computer). **For anime fans, subtitle quality is part of the product.**
+
+On Reddit: a skip button that turned up in the middle of a fight, and episode pictures and titles that
+give things away (**C**).
 
 #### Criterion Channel and MUBI
 
@@ -147,6 +158,9 @@ without one.**
   watch by default; charging for watching away from home; steep price rises (**B**/**C**).
 - **How big the anger was:** a request to bring the old app back has 581 votes, one complaint
   thread has 763 posts, and bringing back watching together has 2,914 votes (**A**).
+- **Skip intro:** people with anime call it reliable for openings and hit-and-miss for endings. Changed
+  openings and cold opens confuse it. It ignores chapters already in the file, which annoyed one
+  person (**C**). We do it the other way round: chapters, and nothing else yet.
 
 #### Jellyfin
 
@@ -156,6 +170,9 @@ without one.**
 - **What fans built themselves** shows what they missed. "Jellyfin Enhanced" adds hidden spoilers, a
   pause screen, bookmarks, custom subtitle looks and timing, hold-to-speed-up, a random pick, a calendar
   and quality badges (**A**). "Intro Skipper" is one of the most popular add-ons of all.
+- **Why some go back to Plex:** in a much-read thread the owner liked Jellyfin, but the family found it
+  harder to use, so Plex returned after two weeks. Others miss Plexamp, Plex's music app (**C**).
+  **Lesson: the people on the sofa decide, not the one who set it up.**
 
 #### Kodi
 
@@ -210,6 +227,9 @@ something as good on Windows said they hadn't found it (**C**). **That gap is ou
 - **What people ask for:** filter by length, hide what I've seen, a plain A to Z list, more text and full
   cast before deciding (**B**/**C**). One writer who wanted a length filter had not seen it on any big
   service.
+- **What people do themselves** (**C**): shuffle their Letterboxd watchlist and take the first film that
+  appeals, choose from a short list, narrow by mood, or decide the day before. The trap: some keep
+  shuffling, so the shuffling becomes the new scrolling.
 - **Old favourites matter:** 79% want to be reminded of things they used to love (**B**).
 
 ### 4.2 Continue watching
@@ -223,6 +243,10 @@ seconds.
 Three leaks: the picture, the title and the description. Two more: opening a new episode directly
 instead of the show, and the episode count. The best version blurs until you've watched it or point at
 it, and can be set per show.
+
+From Reddit (**C**): people disagree about what counts as a spoiler, so picture, title and description
+should be separate switches. And hiding by "not watched yet" gets confused on a rewatch. Some also want
+other people's scores hidden until they've seen the film.
 
 ### 4.4 Playing the next episode
 
@@ -245,6 +269,10 @@ Nearly 60% in one study felt the need to refresh their memory before a new seaso
   Americans, half used subtitles most of the time (**B**).
 - Wanted: louder voices, a night mode, fixing subtitle timing, two subtitle languages at once (the
   top request for Jellyfin's desktop app), a second choice of language, control over looks.
+- **A free trick people pass on** (**C**): on TV speakers or a soundbar, choose the stereo track instead of
+  5.1, because surround sound keeps the voices in a speaker you don't have.
+- **Anime:** translated signs should sit in the picture and stay readable; fancy lettering that covers the
+  dialogue doesn't help (**C**).
 
 ### 4.7 Credits
 
@@ -256,7 +284,18 @@ others want to skip them. Both are right, so it should be a choice.
 Very common, and badly supported. Most apps only know "seen" or "not seen", so a second round either
 wipes the first or doesn't count.
 
-### 4.9 Redesigns
+Plex learned in 2024 to keep the old viewings when something is marked as unwatched, and frequent
+rewatchers were pleased (**C**). Da Librarby already keeps them. Trakt can count several rounds, but
+the switch is hidden and people couldn't find it (**C**).
+
+### 4.9 Losing your history
+
+A Plex user lost theirs when a drive failed, and only then asked what they should have copied. Another
+wanted their whole history out, found no export, and was pointed to a home-made script. TV Time users
+worried about years of records (**C**). **Two lessons: a copy on the same drive isn't a safety copy, and
+people want a version they can read without the app.**
+
+### 4.10 Redesigns
 
 People forgive ugly sooner than moved. One commenter's point: it isn't that the new look is worse, it's
 that it keeps changing (**C**). Da Librarby's themes are a good answer: change the look as much as you
@@ -342,11 +381,15 @@ A small app can simply do them.
 | Cast | Shown on film pages | Can't be clicked; not on show pages |
 | Watch order | Known internally for anime | Not shown |
 | Subtitles | Size, position, remembered per show | Timing, colour and font, two at once |
-| Rewatching | Every viewing is kept | By the rules in the spec, "next up" looks for *unwatched* episodes, so a second round of a finished show probably isn't followed. Test this |
+| Rewatching | Every viewing is kept, also after marking something unwatched | "Next up" only looks for *unwatched* episodes. On a second round of a finished show, Home stops offering it as soon as you finish an episode (read in the code, not tried out) |
 
 ### Missing
 
 - **A backup of history, ratings and lists.** The most serious one.
+- **A warning before removing a library folder.** "Remove" in Settings acts at once, and the watch history
+  and My List entries of everything in that folder go with it; ratings stay behind without their titles.
+  The video files are never touched. Adding the folder again doesn't bring the history back (read in the
+  code, not tried out).
 - Hiding spoilers. Louder dialogue or night sound. Recaps. Saved scenes. Yearly recap. Channels.
   Missing or upcoming episodes. Own shelves. Hiding titles. Using a controller from the sofa.
 
@@ -359,20 +402,25 @@ Nothing here is decided. Size: **S** small, **M** medium, **L** big.
 ### First picks (my recommendation)
 
 1. **Safety copy** (S). Automatically keep a few recent copies of your history, ratings and lists, with a
-   "bring it back" button. Nobody notices it until the day it saves everything. *TV Time's lesson.*
+   "bring it back" button. Best with one copy on another drive, plus a version you can read without the
+   app. Includes a warning before removing a library folder, which today erases its history (§6). Nobody
+   notices it until the day it saves everything. *TV Time's lesson.*
 2. **Spoiler shield** (S/M). Unwatched episodes get a veiled picture, title and description until you
-   watch or point at them. On, off, or per show. Each theme veils in its own way: frost in Snowdin,
+   watch or point at them. On, off, or per show, with picture, title and description chosen separately.
+   Once you've seen an episode it stays unveiled, also on a rewatch. Each theme veils in its own way: frost in Snowdin,
    cobwebs or fog in Hollow's Eve, static in Neon.
 3. **"What did they say?"** (S). One key jumps back a few seconds and shows subtitles just for that bit,
    then hides them again. *From Apple TV.*
 4. **Clear voices and night sound** (S/M). Two switches in the player: lift the voices, and calm the loud
-   parts. Remembered per show.
+   parts. Remembered per show. If a file also has a stereo track, offer that too.
 5. **Skip intro everywhere** (M/L). For anime, a free community list (AniSkip) has the times; a test
    returned opening, ending *and* recap. For everything else, the PC can find the part that sounds the
-   same in every episode, as Intro Skipper does. Button or automatic, your choice.
+   same in every episode, as Intro Skipper does. Chapters in the file always win. Openings can skip by
+   themselves if you like; endings keep a button, because that's where guessing goes wrong.
 6. **"Tonight"** (M). Instead of an endless grid: how much time, what mood, alone or together? Then
    **three** cards from your library, each with a reason ("you put this on your list in October", "fits
-   before midnight"). Not happy? Three more.
+   before midnight"). Not happy? Three more, but only a few times, or it turns into scrolling again. Can
+   be limited to My List.
 
 ### The showpieces
 
@@ -508,7 +556,48 @@ Round 3: **7**, as the big one that makes people say "wait, it can do *that*?".
 - Channels: [own TV channels at home](https://www.xda-developers.com/i-set-up-my-own-tv-channels-my-family-watches-more-than-they-did-on-netflix/)
 - Video store: [Bingebuster](https://www.howtogeek.com/this-3d-blockbuster-recreation-brings-back-the-video-store-browsing-that-streaming-killed/)
 
-**People talking (C)**
+**Reddit (C)**, found and read by ChatGPT's agent. *Extract* = only seen in search results.
+- Netflix: [Continue watching at the bottom](https://www.reddit.com/r/netflix/comments/z7fbr9/) (extract),
+  [home became New and Hot](https://www.reddit.com/r/netflix/comments/1cbqssd/) (extract),
+  [turning off autoplay](https://www.reddit.com/r/netflix/comments/rf51w6/how_to_disable_countdown_and_autoplay_next_at_the/),
+  [shrinking credits](https://www.reddit.com/r/netflix/comments/d41k6g/the_end_of_shrinking_credits/)
+- Hulu: [the interface](https://www.reddit.com/r/Hulu/comments/188bc79/im_appalled_at_how_bad_the_hulu_interface_is/),
+  [Continue watching so low](https://www.reddit.com/r/Hulu/comments/1fpsocx/) (extract),
+  [suggestions](https://www.reddit.com/r/Hulu/comments/1djbqg9/) (extract)
+- Others: [Prime Video](https://www.reddit.com/r/AmazonPrimeVideo/comments/1lhej0m/does_anyone_hate_primes_user_interface/),
+  [Max](https://www.reddit.com/r/television/comments/1g9kakl/maxs_ui_is_so_damn_terrible/),
+  [Disney+](https://www.reddit.com/r/DisneyPlus/comments/1ym7a1i/how_is_the_disney_interface_so_bad_and_hides/)
+- Crunchyroll: [skip button mid-fight](https://www.reddit.com/r/Crunchyroll/comments/1m6g8tp/why_does_crunchyroll_do_this/),
+  [the app](https://www.reddit.com/r/Crunchyroll/comments/1v3470l/) (extract),
+  [spoiling pictures](https://www.reddit.com/r/Crunchyroll/comments/1tg10os/crunchyroll_needs_to_stop_spoiling_episodes_with/)
+- Switching: [Plex or Jellyfin](https://www.reddit.com/r/HomeServer/comments/1kqpoxz/plex_vs_jellyfin/),
+  [to Jellyfin and back](https://www.reddit.com/r/selfhosted/comments/1jtofpb/switching_to_jellyfin_and_ultimately_going_back/),
+  [Plex to Emby](https://www.reddit.com/r/emby/comments/1k6z4r0/) (extract),
+  [running all three](https://www.reddit.com/r/emby/comments/1orgoz9/) (extract),
+  [worth switching in 2025?](https://www.reddit.com/r/selfhosted/comments/1mt40wd/) (extract)
+- Anime: [skip intro in Plex](https://www.reddit.com/r/PleX/comments/1md6il0/for_anime_watchers_does_skip_introcredits_work/),
+  [skipping by chapters](https://www.reddit.com/r/PleX/comments/1k9nivx/skipping_intro_and_credits_based_on_existing/),
+  [Re:Zero order](https://www.reddit.com/r/Re_Zero/comments/1goxs0n/discussion_how_to_watch/),
+  [One Piece filler](https://www.reddit.com/r/anime/comments/r24h11/do_i_have_to_watch_all_episodes_of_one_piece/),
+  [two subtitles at once](https://www.reddit.com/r/anime/comments/1s8gqlp/cant_find_dual_subtitles/),
+  [translated signs](https://www.reddit.com/r/anime/comments/hlsw09/how_fansubbers_typesetted_a_complicated_sign_in/)
+- Channels and random: [Stremio](https://www.reddit.com/r/Stremio/comments/1fhq1rc/is_there_a_feature_that_allows_to_randomly_cycle/),
+  [Kodi](https://www.reddit.com/r/kodi/comments/lm0fvj/) (extract)
+- Choosing: [decision paralysis](https://www.reddit.com/r/movies/comments/1wkfl6y/how_do_you_break_decision_paralysis_when_choosing/),
+  [shuffling the watchlist](https://www.reddit.com/r/Letterboxd/comments/1n0wp71/from_now_on_this_is_how_i_decide_what_movie_to/)
+- Trackers: [Letterboxd wishes](https://www.reddit.com/r/LetterboxdTopFour/comments/1qxkjcl/what_features_do_you_wish_letterboxd_or_movie/),
+  [AniList gaps](https://www.reddit.com/r/anilist/comments/1s7z3e3/whats_missing_from_anilist/),
+  [MyAnimeList frustrations](https://www.reddit.com/r/MyAnimeList/comments/1o0510g/myanimelist_redesign_project_whats_your_biggest/),
+  [Trakt's watched list](https://www.reddit.com/r/trakt/comments/zuil9c/watched_list/),
+  [rewatching in Trakt](https://www.reddit.com/r/trakt/comments/1unumum/how_can_i_rewatch_a_movieshow/),
+  [TV Time ending](https://www.reddit.com/r/TVTime/comments/1m8qi2p/is_tvtime_heading_to_an_end/)
+- History: [Plex keeps old viewings](https://www.reddit.com/r/PleX/comments/1bfetxh/plex_now_keeps_view_history_when_marking_items_as/),
+  [lost with a drive](https://www.reddit.com/r/PleX/comments/1s859wd/where_does_plex_save_our_watch_history_andor/),
+  [getting it all out](https://www.reddit.com/r/PleX/comments/1thz4yn/how_to_sync_entire_account_watch_history/)
+- Sound and spoilers: [effects vs. dialogue](https://www.reddit.com/r/community/comments/17n9f61/sound_effects_vs_dialogue/),
+  [Jellyfin descriptions](https://www.reddit.com/r/jellyfin/comments/1tdhtvi/spoilers_in_episode_descriptions_is_there_a_way/)
+
+**People talking elsewhere (C)**
 - [Why can't streaming services make a decent interface? (ResetEra, 2020)](https://www.resetera.com/threads/why-is-almost-every-single-streaming-service-unable-to-provide-a-decent-ui-ux.184218/)
 - [Plex laid off its player team (Hacker News, 2026)](https://news.ycombinator.com/item?id=50186318)
 - Hacker News comments:

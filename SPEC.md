@@ -1055,13 +1055,22 @@ exports, clippy) was done on 2026-12-05.
    2026-12-06); its timers (sleep, up next, saving) could become hooks of their own. Riskier than
    the moves so far: only with the player checked by hand afterwards.
 
+**Gaps in behaviour (read in the code on 2026-12-26, not tried out)**
+2. **Removing a library folder has no warning and erases its history.** `library_remove` deletes the
+   `libraries` row; titles, seasons, files, `watch`, `watch_log`, `viewings` and `my_list` follow by
+   `ON DELETE CASCADE`. `ratings` has no such link, so its rows stay behind without their titles.
+   Adding the folder again starts from nothing. Wants a warning, and the safety copy (idea 1, §18).
+3. **A second round of a finished show isn't offered on Home:** `next_unwatched` skips watched episodes,
+   so after finishing one there's nothing left to continue with (idea 11, §18).
+
 ---
 
 ## 18. Ideas and plans
 
 **Researched ideas:** `docs/research/other-apps.md` (2026-12-26) compares streaming services, home library
 apps and trackers with this app and lists 26 numbered ideas (its §7). None is decided yet: the owner
-picks by number. Move an idea here, or build it, once it's chosen.
+picks by number. Move an idea here, or build it, once it's chosen. Its Reddit part was searched by
+ChatGPT's agent, since Claude can't open Reddit.
 
 From earlier sessions (owner's wishes or postponed):
 - **AniList sync** (watch progress to the owner's AniList account) — postponed by the owner.
@@ -1100,6 +1109,8 @@ From earlier sessions (owner's wishes or postponed):
 Newest first. One line per change (or batch), dated. Version releases are described in detail in
 `docs/release-notes/`.
 
+- **2026-12-26** — Reddit added to the research (39 threads), which sharpened ideas 1, 2, 4, 5 and 6. Two
+  gaps found in the code on the way are noted in §17. No app change.
 - **2026-12-26** — Research written down: `docs/research/other-apps.md`, what other watching apps offer,
   what works, what people complain about and never got, where this app stands, and numbered ideas
   (§18 points to it). No app change.
