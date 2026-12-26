@@ -45,3 +45,27 @@
 :root[data-theme="snowdin"] .ask__text {
   font-size: 15.5px;
 }
+
+/* On the player's next-episode card: a text box of its own, with menu buttons. */
+:root[data-theme="snowdin"] .upnext__filler {
+  padding: 10px 14px 12px;
+  border: 3px solid var(--line);
+  border-radius: 0;
+  background: var(--sd-box);
+}
+
+:root[data-theme="snowdin"] .upnext__filler-text {
+  font-size: 16px;
+}
+
+:root[data-theme="snowdin"] .upnext__filler-btn {
+  border: 2px solid currentColor;
+  border-radius: 0;
+  background: none;
+  color: var(--sd-orange) !important;
+  font-size: 15px !important;
+}
+
+:root[data-theme="snowdin"] .upnext__filler-btn:is(.is-main, :hover) {
+  color: var(--accent) !important;
+}

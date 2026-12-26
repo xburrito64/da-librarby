@@ -197,13 +197,14 @@ fn merge_rating(conn: &Connection, kind: &str, old: i64, new: i64) -> rusqlite::
 }
 
 /// Gives everything known about one file to another. `gone`: the old file doesn't exist any more, so
-/// its row goes too (otherwise it stays, without history).
+/// its row goes too (otherwise it stays, without history). One that was watched counts as watched, not as
+/// stopped where the new file was opened for a moment.
 pub(super) fn merge_file(conn: &Connection, old: i64, new: i64, gone: bool) -> rusqlite::Result<()> {
     conn.execute(
         "INSERT INTO watch (file_id, position, duration, watched, updated_at)
          SELECT ?2, position, duration, watched, updated_at FROM watch WHERE file_id = ?1
          ON CONFLICT (file_id) DO UPDATE SET
-             position = CASE WHEN excluded.updated_at > watch.updated_at THEN excluded.position ELSE watch.position END,
+             position = CASE WHEN excluded.updated_at > watch.updated_at OR (excluded.watched = 1 AND watch.watched = 0) THEN excluded.position ELSE watch.position END,
              duration = CASE WHEN watch.duration <= 0 OR (excluded.updated_at > watch.updated_at AND excluded.duration > 0)
                              THEN excluded.duration ELSE watch.duration END,
              watched = watch.watched OR excluded.watched,
@@ -733,6 +734,29 @@ mod tests {
         // Caught up with what was watched there: nothing left to bring over.
         watch::set_watched(&mut s.conn, &[two], true).unwrap();
         assert!(history_offers(&s.conn).unwrap().is_empty());
+    }
+
+    #[test]
+    fn opened_here_before_the_history_came_along() {
+        let mut s = Shelf::new("ask-opened");
+        s.show("usb", "Show", 3);
+        let (usb, disk) = (s.add("usb"), s.add("disk"));
+        s.scan(usb);
+        let there: Vec<i64> = (1..=2).map(|e| s.episode(e)).collect();
+        watch::set_watched(&mut s.conn, &there, true).unwrap();
+        set_online(&s.conn, usb, false).unwrap();
+        s.show("disk", "Show", 3);
+        s.scan(disk);
+        let here: Vec<i64> = (1..=3)
+            .map(|e| s.number(&format!("SELECT id FROM files WHERE library_id = {disk} AND episode = {e}")))
+            .collect();
+        s.conn
+            .execute("INSERT INTO watch (file_id, position, duration, watched, updated_at) VALUES (?1, 200, 1400, 0, 9999999999)", [here[0]])
+            .unwrap();
+        let offer = history_offers(&s.conn).unwrap().remove(0);
+        answer_offer(&mut s.conn, offer.old_title, offer.new_title, true).unwrap();
+        let detail = title_detail(&s.conn, offer.new_title, Path::new("")).unwrap().unwrap();
+        assert_eq!(detail.up_next.unwrap(), watch::UpNext { file_id: here[2], mode: watch::Why::Next });
     }
 
     /// Run with: MOVES_DB=<copy of library.db> cargo test moves_in_a_real_library -- --ignored --nocapture

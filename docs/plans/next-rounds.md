@@ -1,7 +1,7 @@
 # The plan: what Da Librarby learns next
 
 Written 26 December 2026. It turns the research in [`other-apps.md`](../research/other-apps.md) (26 numbered
-ideas) into six rounds of work. **Round 1 is being built;** the rest isn't started. The numbers in brackets, like (2), are the
+ideas) into six rounds of work. **Round 1 is built and installed (2026-12-26);** the rest isn't started. The numbers in brackets, like (2), are the
 research's idea numbers.
 
 **In a hurry?** Read §1 and §8.
@@ -294,7 +294,7 @@ Everything in the research's "what not to copy" list (§8 there) stays out.
 
 ## 8. Questions for the owner (answered 26 December 2026)
 
-1. **The order:** as planned. Round 1 has started.
+1. **The order:** as planned. Round 1 is done.
 2. **AniSkip:** yes, the app may ask it, with a switch to turn it off.
 3. **Spoiler veil:** off at first, with one friendly offer the first time a show is opened that isn't started.
 4. **Sofa, bed, together:** yes, both. **Controller support (24)** is wanted: planned as its own round

@@ -160,6 +160,7 @@ scripts/
   perf-report.mjs         turns stress results into a report
   dev-copy.ps1 (+ .json)  runs a separate dev copy with debugging on (§15.4); dev-copy-stop.ps1 stops it
   shot.mjs                screenshots of the dev copy in every theme (§15.4)
+  make-filler.mjs         makes the filler list from SkipTheFiller's data (§6.6)
 index.html, vite.config.ts, tsconfig*.json, eslint.config.js (`npm run lint`), package.json (`npm test`: the interface checks, `*.test.ts` beside
                           the code they check)
 src-tauri/
@@ -168,9 +169,10 @@ src-tauri/
   Cargo.toml              Rust deps; release profile: LTO, opt 3, panic=abort, strip
   src/lib.rs              app setup, plugins, command list, close handling
   src/library/            mod.rs (state, scan queue, commands), db/ (mod.rs: schema and upgrades;
-                          libraries.rs, apply.rs (applying a scan), read.rs (grids, title pages),
+                          libraries.rs, apply.rs (applying a scan), moves.rs (history follows), read.rs (grids, title pages),
                           search.rs), scan.rs (walk folders), parse.rs (name reading), watch.rs (history),
-                          rating.rs, watcher.rs (drives, focus rescans)
+                          rating.rs, watcher.rs (drives, focus rescans), drives.rs (drive numbers), backup.rs (safety
+                          copies), filler.rs + filler.json
   src/metadata/           mod.rs (job runner, commands), store/ (all its DB reads/writes; mod.rs:
                           what needs looking up, AniList cache, settings; saving.rs, versions.rs
                           (re-match markers), tmdb_info.rs, one_pace.rs), anilist.rs,
@@ -189,7 +191,7 @@ src/
                           nav, search, settings, messages), Browse.tsx (home, grids, search, cards),
                           TitlePage.tsx (show/movie page), MovieParts.tsx, EpisodeInfo.tsx,
                           details.tsx, Settings.tsx, WatchStats.tsx, MatchPicker.tsx,
-                          BannerPicker.tsx, shuffle.ts, grimoire.ts
+                          BannerPicker.tsx, SafetyCopies.tsx, filler.tsx, fillerRules.ts, shuffle.ts, grimoire.ts
   player/                 PlayerView.tsx (state and layout, + .css), controls.tsx (volume, menus,
                           next-episode card), tracks.ts (track names, remembered choices), mpv.ts,
                           corner.ts, thumbs.ts
@@ -245,22 +247,21 @@ uses a private test database. To touch the real data, start a process through WM
 
 ## 5. The database
 
-`src-tauri/src/library/db/mod.rs`. `SCHEMA_VERSION = 17`, kept in `PRAGMA user_version`. Migrations run
-in order in `db::open` (`if version < N { … }`); **add a new step at the end and bump
+`src-tauri/src/library/db/mod.rs`. `SCHEMA_VERSION = 18`, kept in `PRAGMA user_version`. Migrations run
+in order in `db::upgrade` (`if version < N { … }`); **add a new step at the end and bump
 `SCHEMA_VERSION`; never edit an old step.** Foreign keys on, `ON DELETE CASCADE` from libraries →
 titles → seasons/files → meta/watch rows.
 
 **Core rule:** nothing is deleted when files disappear. Rows get `present = 0`, so metadata, watch
 history and ratings survive an unplugged drive or a folder that's away for a while, and come back with
-the same id **when the files are back at the same path**. A file is known only by its full path and a title by
-its library + folder: moved to another drive or folder, renamed, or on a drive with a new letter, it comes in
-as new, without its history (§17, planned in round 1 of §18's plan).
+the same id when the files are back. Files that turn up somewhere else (moved, renamed, a new drive letter) take
+their history along (§6.6). Only "Forget for good" on a folder that was set aside erases history.
 
 ### Tables
 
 | Table | Key | Purpose |
 |---|---|---|
-| `libraries` | id | A folder or drive added in Settings. `path` (unique, normalized like `F:\Anime`), `kind` (`anime`/`shows`/`movies`), `online`, `last_scan` |
+| `libraries` | id | A folder or drive added in Settings. `path` (unique, normalized like `F:\Anime`), `kind` (`anime`/`shows`/`movies`), `online`, `last_scan`, `removed_at` (set aside), `volume` (its drive's serial number), `first_scan` |
 | `titles` | id; unique (library_id, key) | A show or a movie. `key` = path relative to the library, `/`-separated (stable identity). `parent_id` = show it lives in (spin-offs, movies kept in a show folder). `kind` (per title: category folders override the library's), `is_movie`, `name`, `year`, `folder`, `present`, `added_at` |
 | `seasons` | id; unique (title_id, key) | A tab on a show page. `key`: `s<N>` (season N, `s0` = Specials) or `g:<folder name>` (arc/group). `number` (null for groups without a season), `label`, `sort` |
 | `files` | id; unique path | A video. `role` `episode`/`movie`/`extra`, `season_id`, `episode`/`episode_end` (REAL: 14.5 allowed), `name`, `year`, `sort`, `size`, `mtime`, `present`, `added_at`, `extra_group` (heading), `extra_movie` |
@@ -278,6 +279,9 @@ as new, without its history (§17, planned in round 1 of §18's plan).
 | `ratings` | (kind, item_id) | kind `title`/`season`/`file`, `score` 10..100 |
 | `rating_dismissed` | (kind, item_id) | "How was it?" waved away |
 | `banner_choice` | title_id | `anilist`/`tmdb` picked by hand |
+| `filler` | file_id | `kind` `filler`/`mixed`, and `hand` when marked by hand |
+| `filler_choice` | title_id | `mode` `skip`/`watch` (no row: ask). The view `filler_skipped` lists what's passed over |
+| `move_answers` | (old_title, new_title) | "Is this the same show?" answered |
 
 Image columns hold **file names** inside the images folder; the reads turn them into full paths.
 
@@ -290,6 +294,9 @@ never read the TMDB key. Values written by the page are JSON.
 |---|---|---|
 | `tmdb_api_key` | backend | Owner's TMDB key (API key or read-access token) |
 | `descriptions_cleaned`, `tmdb_match_version`, `anilist_match_version`, `match_retry_version`, `onepace_version` | backend | One-time refresh markers (§7.9) |
+| `filler_version` | backend | Which filler list the marks were made with |
+| `backup.*` | backup.rs | The second place, whether it was asked about, what the last copies held |
+| `ui.fillerWatched.<titleId>` | filler.tsx | "Watch them" was picked once (the second time it isn't asked again) |
 | `ui.theme` | theme.ts | Chosen theme id |
 | `ui.seasonal` / `ui.seasonalSkip` | theme.ts | October switch on/off; year a theme was picked by hand in October |
 | `ui.theme.<id>` | options.ts | That theme's option values |
@@ -409,7 +416,8 @@ deletes the emptied old rows. Same file = same size (1 MB or more) and same date
 name. A replaced episode (same show, season, number; old file gone) keeps its place too. The event
 `library:moved` gives a quiet note when there was history. While both copies exist nothing happens; once the
 old one is deleted the history follows. Not certain (same name, other files, the old drive away or its files
-gone, more watched there): `historyOffer` asks once on the show page; "no" is kept in `move_answers`.
+gone, more watched there): `historyOffer` asks once on the show page; "no" is kept in `move_answers`. After "yes", an
+episode that was watched counts as watched even if the new file was opened for a moment, so Play goes on after it.
 
 **Drives** (`drives.rs`) are known by volume serial number (`libraries.volume`): the same drive under a new
 letter takes its library along (`move_library`); another drive under a known letter counts as not connected,
@@ -425,7 +433,7 @@ Bringing one back keeps the look, the key and folders added since.
 
 **What plays next is decided once**, in `watch::up_next`: Play, Continue watching and the player all use it.
 
-**Filler** (`filler.rs`, `filler.json`: SkipTheFiller's open data, CC BY 4.0, snapshot 2026-08-19, 27 shows).
+**Filler** (`filler.rs`, `filler.json`: SkipTheFiller's open data, CC BY 4.0, snapshot 2026-08-19, 27 shows; made by `scripts/make-filler.mjs`).
 Seasons are lined up with the list by episode names (at least 3, and half, must agree). `filler` holds the marks
 (`hand` = by hand), `filler_choice` per show skip/watch/ask. "Mixed" counts as story. Skipped filler is never
 marked watched, stays visible and playable, and is left out of counts and time left. The question comes on the
@@ -568,7 +576,7 @@ never downloaded again. Episodes with no picture anywhere get one taken from the
 
 ## 8. Watching and history
 
-Code: `library/watch.rs`, `src/library/api.ts` (`upNext`, `canResume`), `PlayerView.tsx`.
+Code: `library/watch.rs` (`up_next` decides what plays), `src/library/api.ts` (`canResume`), `PlayerView.tsx`.
 
 - **Resume:** a file stopped at ≥ 30 s (`MIN_RESUME_SECONDS`) and before 90 % (`WATCHED_AT`) resumes
   there. Reaching 90 % marks it watched (the rest is usually credits).
@@ -580,12 +588,12 @@ Code: `library/watch.rs`, `src/library/api.ts` (`upNext`, `canResume`), `PlayerV
   History from before viewings existed was estimated once from `watch_log` (`approx`).
 - **Marking by hand** (watched/unwatched, a season, a whole title) sets position to 0 either way.
 - **Next episode:** next in the show's order, staying among regular episodes (or among specials
-  when watching those); none after movies/extras. Shuffle plays a show's episodes (specials left out
+  when watching those), past filler where that's skipped (§6.6); none after movies/extras. Shuffle plays a show's episodes (specials left out
   unless that's all there is) in random order.
 - **Continue watching** (home row, max 20): per title its latest activity: stopped part-way →
   "resume"; finished → next unwatched episode ("Up next"); opened only briefly → that one again.
   "Remove from Continue watching" hides the title until something of it is watched again.
-- **The big Play button** on a show page (`upNext`): the episode stopped part-way, else the next
+- **The big Play button** on a show page (`watch::up_next`, the same rule as Continue watching): the episode stopped part-way, else the next
   unwatched after the last finished, else the first.
 - **Season finished:** when the last unwatched episode of a season becomes watched,
   `library:finished` fires and the library shows the theme's line (`copy.seasonDone`/`showDone`) a
@@ -742,7 +750,8 @@ theme's** (§12).
 Sections: **Appearance** (interface size 70–160 % + grow with window; theme cards with live
 previews; Hollow's Eve in October switch; the current theme's options; its own-files folder),
 **Ratings** (§11), **General** (Start with Windows, Keep playing in the corner, note on automatic
-finding), **Library folders** (list/add/remove, Look for new files, Copy everything for Grimoire),
+finding), **Library folders** (list/add/set aside/bring back/forget, Look for new files, safety copies,
+Copy everything for Grimoire),
 **Online info** (TMDB key with a step-by-step guide, shown only by its last 4 characters),
 **Shortcuts**, **About** (version, check for updates, auto-check switch, credits).
 
@@ -996,8 +1005,8 @@ this is fine even while the owner watches something.
   `cargo test live_anime_matching -- --ignored --nocapture` (matches the real anime folders against
   live AniList). **Run these after any parsing/matching change.**
 - `npx tsc --noEmit` type-checks the frontend (clean on 2026-12-05; strict, no unused locals/params).
-- `npm test` runs the interface checks (Vitest, 40 on 2026-12-06, about a second), kept beside the
-  code they check: `library/watching.test.ts` (what Play starts `upNext`, `canResume`, `timeLeft`,
+- `npm test` runs the interface checks (Vitest, 35 on 2026-12-26, about a second), kept beside the
+  code they check: `library/watching.test.ts` (`canResume`, `timeLeft`, filler,
   episode codes and names, cover descriptions), `rating/scale.test.ts` (every rating style turns a
   choice into the same 10–100 score and back), `player/tracks.test.ts` (track names, remembered
   audio/subtitle choices, times) and `library/grimoire.test.ts` (the exact text "Copy for Grimoire"
@@ -1098,7 +1107,7 @@ exports, clippy) was done on 2026-12-05.
    the moves so far: only with the player checked by hand afterwards.
 
 **Gaps in behaviour (read in the code on 2026-12-26, not tried out)**
-3. **A second round of a finished show isn't offered on Home:** `next_unwatched` skips watched episodes,
+3. **A second round of a finished show isn't offered on Home:** `watch::up_next` skips watched episodes,
    so after finishing one there's nothing left to continue with (idea 11, §18).
 
 ---
@@ -1108,7 +1117,7 @@ exports, clippy) was done on 2026-12-05.
 **The plan:** `docs/plans/next-rounds.md` (2026-12-26) turns the researched ideas into six rounds: 1 nothing
 gets lost (+ filler marks), 2 the player, 3 spoilers and coming back, 4 choosing, 5 channels, 6 memories.
 It has a verdict on all 26 ideas, open questions for the owner and technical notes per round. **Round 1
-is built but not installed yet** (left: a look at the player's filler card, the install). "Pick together" is
+is built and installed** (2026-12-26; not released on GitHub yet). "Pick together" is
 talked through with the owner before it's built. Keep it current: tick rounds off there as they're released.
 
 **Researched ideas:** `docs/research/other-apps.md` (2026-12-26) compares streaming services, home library
@@ -1155,7 +1164,7 @@ Newest first. One line per change (or batch), dated. Version releases are descri
 - **2026-12-26** — Round 1, "Nothing gets lost", built (§6.6): safety copies, history that follows moved and
   renamed shows and drives with a new letter, folders set aside instead of erased, filler marks with skipping, one
   rule for what plays next (schema 18). Hollow's Eve: three-digit episode numbers no longer slide under the
-  picture. Tried in the dev copy and on a copy of the real library; not installed yet.
+  picture. Tried in the dev copy and on a copy of the real library, then installed.
 - **2026-12-26** — Plan written: `docs/plans/next-rounds.md`, six rounds made from the research, after checking
   the code and trying the uncertain parts (filler list, opening lengths, AniSkip). §5 corrected: history does
   *not* survive moving or renaming a show; that and the doubled "what plays next" are in §17. No app change.
