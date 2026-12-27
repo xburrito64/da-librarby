@@ -25,27 +25,47 @@ const near =
         { rootMargin: "500px" },
       );
 
-/** (Drawn once, tiny: blurring the real picture would cost every frame.) */
+/** Each picture's colours, sixteen dots wide, once they've been made. */
+const colours = new Map<string, string>();
+
+async function coloursOf(src: string) {
+  const known = colours.get(src);
+  if (known) return known;
+  const picture = new Image();
+  // (Asked for in a way that lets its dots be read.)
+  picture.crossOrigin = "anonymous";
+  picture.src = src;
+  // (Unpacked in the background first, so drawing it is nothing.)
+  await picture.decode();
+  const canvas = document.createElement("canvas");
+  canvas.width = 16;
+  canvas.height = 9;
+  canvas.getContext("2d")?.drawImage(picture, 0, 0, 16, 9);
+  const made = `url(${canvas.toDataURL()})`;
+  colours.set(src, made);
+  return made;
+}
+
+/** (A tiny picture stretched wide: blurring the real one would cost every frame, and so did a canvas on the
+ *  page: each one became a layer of its own for the graphics card.) */
 function Glow({ src }: { src: string }) {
   const draw = useCallback(
-    (canvas: HTMLCanvasElement | null) => {
-      if (!canvas) return;
+    (box: HTMLSpanElement | null) => {
+      if (!box) return;
       let gone = false;
       const forget = () => {
-        waiting.delete(canvas);
-        near?.unobserve(canvas);
+        waiting.delete(box);
+        near?.unobserve(box);
       };
-      waiting.set(canvas, () => {
+      waiting.set(box, () => {
         forget();
-        const picture = new Image();
-        picture.src = src;
-        // (Unpacked in the background first, so drawing it is nothing.)
-        picture
-          .decode()
-          .then(() => !gone && canvas.getContext("2d")?.drawImage(picture, 0, 0, canvas.width, canvas.height))
+        coloursOf(src)
+          .then((made) => {
+            if (!gone) box.style.backgroundImage = made;
+          })
           .catch(() => {});
       });
-      near?.observe(canvas);
+      near?.observe(box);
       return () => {
         gone = true;
         forget();
@@ -53,10 +73,16 @@ function Glow({ src }: { src: string }) {
     },
     [src],
   );
-  return <canvas className="veil__glow" ref={draw} width={16} height={9} />;
+  return <span className="veil__glow" ref={draw} />;
 }
 
 /** Words under the veil, or just the words. */
-export function Veiled({ on, children }: { on: boolean; children: React.ReactNode }) {
-  return on ? <span className="veil-text">{children}</span> : <>{children}</>;
+export function Veiled({ on, children }: { on: boolean; children: string }) {
+  return on ? (
+    <span className="veil-text" style={{ "--len": children.length } as React.CSSProperties}>
+      {children}
+    </span>
+  ) : (
+    <>{children}</>
+  );
 }

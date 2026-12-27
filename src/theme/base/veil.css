@@ -17,7 +17,7 @@
   inset: 0;
   width: 100%;
   height: 100%;
-  background: var(--bg-elev);
+  background: var(--bg-elev) 0 0 / 100% 100% no-repeat;
   transition: opacity 0.4s var(--ease);
 }
 
@@ -47,28 +47,50 @@
   opacity: 0;
 }
 
+/* The play button waits until there's a picture to play: before that it only darkened the veil. */
+:is(.ep__still, .epi__still):has(> .veil) .ep__play {
+  opacity: 0;
+}
+
+:is(.ep__still, .epi__still):has(> .veil):hover .ep__play {
+  opacity: 1;
+  transition: opacity 0.3s 1.35s;
+}
+
+/* Words: the letters are painted by the same edge that takes the cover off, so one never runs ahead of the
+   other. `--veil-r` is how far that edge has come. A theme sets the cover (`background-image`'s later
+   layers), how soft the edge is, how far the letters
+   stay behind it (`--lag`: room for whatever does the clearing) and how long it takes; `--len` is the number of letters. */
+@property --veil-r {
+  syntax: "<length-percentage>";
+  inherits: false;
+  initial-value: 0px;
+}
+
 .veil-text {
+  --soft: 40px;
+  --time: 0.8s;
+  --lag: 0px;
+  --letters: linear-gradient(90deg, currentcolor calc(var(--veil-r) - var(--soft) - var(--lag)), transparent calc(var(--veil-r) - var(--lag)));
   padding: 0 0.3em;
   border-radius: 3px;
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
-  background-image: linear-gradient(var(--muted), var(--muted));
+  background-image: var(--letters), linear-gradient(90deg, transparent calc(var(--veil-r) - var(--soft)), var(--muted) var(--veil-r));
   background-repeat: no-repeat;
-  background-position: 100% 50%;
-  background-size: 100% 88%;
+  background-position: 0 50%, 100% 50%;
+  background-size: 100% 100%, 100% 88%;
+  background-clip: text, border-box;
   -webkit-text-fill-color: transparent;
   text-shadow: none;
   user-select: none;
-  transition:
-    background-size 0.45s var(--ease),
-    -webkit-text-fill-color 0.3s;
+  transition: --veil-r 0.35s var(--ease);
 }
 
-.veil-text:hover {
-  background-size: 0% 88%;
-  -webkit-text-fill-color: currentcolor;
-  text-shadow: inherit;
-  transition-delay: 0.45s;
+/* (The whole line counts, not just its letters: between two lines it would come and go.) */
+:hover > .veil-text {
+  --veil-r: calc(100% + var(--soft) + var(--lag));
+  transition: --veil-r var(--time) ease-in-out 0.45s;
 }
 
 /* (A title's cover is a bit longer than the title: how short it is would be a hint too.) */
@@ -76,9 +98,29 @@
   padding-right: 1.8em;
 }
 
-/* The dots where something covered is cut off. */
-:is(.ep__desc, .ccard__ep, .found__name):has(> .veil-text):not(:hover) {
+/* The dots where something is cut off come last, once the words before them are there. */
+:is(.ep__desc, .ccard__ep, .found__name):has(> .veil-text) {
   -webkit-text-fill-color: transparent;
+}
+
+:is(.ep__desc, .ccard__ep, .found__name):has(> .veil-text):hover {
+  -webkit-text-fill-color: currentcolor;
+  transition: -webkit-text-fill-color 0.3s calc(0.45s + var(--dots, 0.8s));
+}
+
+/* (The dots are only drawn again when something else in the text changes: this does, invisibly.) */
+:is(.ep__desc, .ccard__ep, .found__name):has(> .veil-text):hover {
+  animation: veil-dots 0.4s calc(0.5s + var(--dots, 0.8s));
+}
+
+@keyframes veil-dots {
+  from {
+    text-shadow: 0 0 1px rgba(0, 0, 0, 0);
+  }
+
+  to {
+    text-shadow: 0 0 1px rgba(0, 0, 0, 0.02);
+  }
 }
 
 :is(.ccard__ep, .found__name) > :not(.veil-text) {

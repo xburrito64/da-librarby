@@ -588,17 +588,39 @@
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 90'%3E%3Cg fill='%23fff'%3E%3Cellipse cx='80' cy='52' rx='52' ry='22'/%3E%3Ccircle cx='50' cy='44' r='18'/%3E%3Ccircle cx='76' cy='33' r='23'/%3E%3Ccircle cx='106' cy='41' r='18'/%3E%3C/g%3E%3Cpath d='M34 60q46 18 92 0q-6 14-46 14t-46-14z' fill='%23e9e2ff'/%3E%3Cg fill='none' stroke='%237a6a9c' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M62 47q4 4 8 0M88 47q4 4 8 0'/%3E%3Cpath d='M76 53q3 3 6 0'/%3E%3C/g%3E%3Cg fill='%23ffb8d3'%3E%3Cellipse cx='58' cy='54' rx='5' ry='2.8'/%3E%3Cellipse cx='100' cy='54' rx='5' ry='2.800'/%3E%3C/g%3E%3Cg fill='none' stroke='%23a48fd0' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M118 22h7l-7 8h7M131 10h5l-5 6h5'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat;
 }
 
+/* (It wakes with a start, ducks a little, and drifts up and away; the haze goes after it.) */
 :root[data-theme="mochi"] :hover > .veil .veil__over {
   opacity: 0;
+  transition: opacity 0.75s ease-in 0.75s;
+}
+
+:root[data-theme="mochi"] :hover > .veil .veil__glow {
+  transition: opacity 0.7s ease 0.7s;
 }
 
 :root[data-theme="mochi"] :hover > .veil .veil__over::before {
-  transform: translate(14%, -90%);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 90'%3E%3Cg fill='%23fff'%3E%3Cellipse cx='80' cy='52' rx='52' ry='22'/%3E%3Ccircle cx='50' cy='44' r='18'/%3E%3Ccircle cx='76' cy='33' r='23'/%3E%3Ccircle cx='106' cy='41' r='18'/%3E%3C/g%3E%3Cpath d='M34 60q46 18 92 0q-6 14-46 14t-46-14z' fill='%23e9e2ff'/%3E%3Cg fill='none' stroke='%237a6a9c' stroke-width='2.2' stroke-linecap='round'%3E%3Cg fill='%237a6a9c' stroke='none'%3E%3Ccircle cx='66' cy='47' r='3.4'/%3E%3Ccircle cx='92' cy='47' r='3.4'/%3E%3C/g%3E%3Cg fill='%23fff' stroke='none'%3E%3Ccircle cx='67.2' cy='45.8' r='1.2'/%3E%3Ccircle cx='93.2' cy='45.8' r='1.2'/%3E%3C/g%3E%3Cpath d='M76 53a3 3 0 1 0 6 0a3 3 0 1 0-6 0'/%3E%3C/g%3E%3Cg fill='%23ffb8d3'%3E%3Cellipse cx='58' cy='54' rx='5' ry='2.8'/%3E%3Cellipse cx='100' cy='54' rx='5' ry='2.800'/%3E%3C/g%3E%3C/svg%3E");
+  animation: mochi-off 1.25s 0.15s both;
+}
+
+@keyframes mochi-off {
+  0% { transform: none; animation-timing-function: ease-out; }
+  14% { transform: translateY(-5%) scale(1.04, 0.97); animation-timing-function: ease-in-out; }
+  32% { transform: translateY(5%) scale(1.07, 0.92); animation-timing-function: cubic-bezier(0.5, 0, 0.6, 1); }
+  100% { transform: translate(16%, -105%) scale(0.96, 1.04); }
 }
 
 :root[data-theme="mochi"] .veil-text {
+  --soft: 70px;
+  --time: 1s;
   border-radius: 99px;
-  background-image: linear-gradient(90deg, #ffd3e5, #e2d9ff 45%, #cfeeff);
+  background-image:
+    var(--letters),
+    linear-gradient(90deg, rgba(255, 211, 229, 0) calc(var(--veil-r) - var(--soft)), #ffd3e5 var(--veil-r), #e2d9ff max(45%, var(--veil-r)), #cfeeff max(100%, var(--veil-r)));
+}
+
+[data-theme="mochi"] :is(.ep__desc, .ccard__ep, .found__name) {
+  --dots: 0.95s;
 }
 
 :root[data-theme="mochi"] .film-here {

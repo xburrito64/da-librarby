@@ -29,7 +29,9 @@
 }
 
 :root[data-theme="snowdin"] .ask {
-  padding: 14px 20px 18px;
+  max-width: min(900px, 100%);
+  margin-top: 24px;
+  padding: 20px 28px 24px;
   border: 4px solid var(--line);
   border-radius: 0;
   background: var(--sd-box);
@@ -43,7 +45,12 @@
 }
 
 :root[data-theme="snowdin"] .ask__text {
+  margin: 8px 0 18px;
   font-size: 15.5px;
+}
+
+:root[data-theme="snowdin"] .ask__actions {
+  gap: 12px;
 }
 
 /* On the player's next-episode card: a text box of its own, with menu buttons. */

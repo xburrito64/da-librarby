@@ -1,33 +1,54 @@
-/* The veil: frost on the window, wiped off with a sleeve. Words are under a drift of snow.
-   A film between the episodes is a stop along the path, with a signpost. */
+/* The veil: the picture is frozen in ice, and there's a heart in it. Rest on it and the heart warms up and beats
+   until the ice breaks; leave, and it all freezes over again. Words lie under snow: the heart runs along them, line after
+   line, and pushes it off. A film between the episodes is a stop along the path, with a signpost. */
 
+/* (22 frames in a strip, drawn by scripts/art/snowdin-ice.py. Playing it as a transition means it also runs
+   backwards, from wherever it was. It starts at once: only crossing a picture already makes the heart stir.) */
 :root[data-theme="snowdin"] .veil__over {
-  background: url("data:image/png;base64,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") center / 100% 100% no-repeat;
+  background: url("../art/ice.png") 0 0 / 2200% 100% no-repeat;
   image-rendering: pixelated;
-  clip-path: inset(0);
-  transition: clip-path 0.5s steps(9);
+  transition: background-position 0.5s steps(21);
+}
+
+:root[data-theme="snowdin"] :hover > .veil .veil__over {
+  background-position: 100% 0;
+  transition: background-position 1.6s steps(21);
 }
 
 :root[data-theme="snowdin"] .veil__glow {
   image-rendering: pixelated;
-  transition: opacity 0.3s steps(3);
+  transition: opacity 0.1s steps(2) 0.24s;
 }
 
-:root[data-theme="snowdin"] :hover > .veil .veil__over {
-  clip-path: inset(0 0 0 100%);
-  transition-delay: 0.45s;
+:root[data-theme="snowdin"] :hover > .veil .veil__glow {
+  transition: opacity 0.08s steps(1) 0.6s;
 }
 
 :root[data-theme="snowdin"] .veil-text {
+  --soft: 0px;
+  --lag: 24px;
+  --time: calc(var(--len) * 7.5ms + 0.15s);
+  -webkit-box-decoration-break: slice;
+  box-decoration-break: slice;
   border-radius: 0;
-  background-image: linear-gradient(#b8cde6 0 34%, #8faccd 34% 68%, #64819f 68%);
-  background-size: 100% 70%;
-  transition: background-size 0.45s steps(9);
+  background-image:
+    var(--letters),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 17 10' shape-rendering='crispEdges'%3E%3Cpath d='M14 0h1v1h-1z' fill='%23ffffff'/%3E%3Cpath d='M11 1h1v1h-1z' fill='%23ffffff'/%3E%3Cpath d='M1 2h1v1h-1z' fill='%23ff0000'/%3E%3Cpath d='M2 2h1v1h-1z' fill='%23ff0000'/%3E%3Cpath d='M4 2h1v1h-1z' fill='%23ff0000'/%3E%3Cpath d='M5 2h1v1h-1z' fill='%23ff0000'/%3E%3Cpath d='M12 2h1v1h-1z' fill='%23ffffff'/%3E%3Cpath d='M13 2h1v1h-1z' fill='%23ffffff'/%3E%3Cpath d='M14 2h1v1h-1z' fill='%23ffffff'/%3E%3Cpath d='M16 2h1v1h-1z' fill='%23ffffff'/%3E%3Cpath d='M0 3h1v1h-1z' fill='%23ff0000'/%3E%3Cpath d='M1 3h1v1h-1z' fill='%23ffa8a8'/%3E%3Cpath d='M2 3h1v1h-1z' fill='%23ff0000'/%3E%3Cpath d='M3 3h1v1h-1z' fill='%23ff0000'/%3E%3Cpath d='M4 3h1v1h-1z' fill='%23ff0000'/%3E%3Cpath d='M5 3h1v1h-1z' fill='%23ff0000'/%3E%3Cpath d='M6 3h1v1h-1z' fill='%23ff0000'/%3E%3Cpath d='M11 3h1v1h-1z' fill='%23ffffff'/%3E%3Cpath d='M12 3h1v1h-1z' fill='%23ffffff'/%3E%3Cpath d='M13 3h1v1h-1z' fill='%23ffffff'/%3E%3Cpath d='M14 3h1v1h-1z' fill='%23ffffff'/%3E%3Cpath d='M15 3h1v1h-1z' fill='%23ffffff'/%3E%3Cpath d='M0 4h1v1h-1z' fill='%23ff0000'/%3E%3Cpath d='M1 4h1v1h-1z' fill='%23ff0000'/%3E%3Cpath d='M2 4h1v1h-1z' fill='%23ff0000'/%3E%3Cpath d='M3 4h1v1h-1z' fill='%23ff0000'/%3E%3Cpath d='M4 4h1v1h-1z' fill='%23ff0000'/%3E%3Cpath d='M5 4h1v1h-1z' fill='%23ff0000'/%3E%3Cpath d='M6 4h1v1h-1z' fill='%23ff0000'/%3E%3Cpath d='M10 4h1v1h-1z' fill='%23ffffff'/%3E%3Cpath d='M11 4h1v1h-1z' fill='%23ffffff'/%3E%3Cpath d='M12 4h1v1h-1z' fill='%23ffffff'/%3E%3Cpath d='M13 4h1v1h-1z' fill='%23ffffff'/%3E%3Cpath d='M14 4h1v1h-1z' fill='%23ffffff'/%3E%3Cpath d='M15 4h1v1h-1z' fill='%23ffffff'/%3E%3Cpath d='M16 4h1v1h-1z' fill='%23ffffff'/%3E%3Cpath d='M1 5h1v1h-1z' fill='%23ff0000'/%3E%3Cpath d='M2 5h1v1h-1z' fill='%23ff0000'/%3E%3Cpath d='M3 5h1v1h-1z' fill='%23ff0000'/%3E%3Cpath d='M4 5h1v1h-1z' fill='%23ff0000'/%3E%3Cpath d='M5 5h1v1h-1z' fill='%23ff0000'/%3E%3Cpath d='M9 5h1v1h-1z' fill='%23ffffff'/%3E%3Cpath d='M10 5h1v1h-1z' fill='%23ffffff'/%3E%3Cpath d='M11 5h1v1h-1z' fill='%23ffffff'/%3E%3Cpath d='M12 5h1v1h-1z' fill='%23ffffff'/%3E%3Cpath d='M13 5h1v1h-1z' fill='%23ffffff'/%3E%3Cpath d='M14 5h1v1h-1z' fill='%23ffffff'/%3E%3Cpath d='M15 5h1v1h-1z' fill='%23ffffff'/%3E%3Cpath d='M16 5h1v1h-1z' fill='%23ffffff'/%3E%3Cpath d='M2 6h1v1h-1z' fill='%23ff0000'/%3E%3Cpath d='M3 6h1v1h-1z' fill='%23ff0000'/%3E%3Cpath d='M4 6h1v1h-1z' fill='%23ff0000'/%3E%3Cpath d='M9 6h1v1h-1z' fill='%23ffffff'/%3E%3Cpath d='M10 6h1v1h-1z' fill='%23ffffff'/%3E%3Cpath d='M11 6h1v1h-1z' fill='%23ffffff'/%3E%3Cpath d='M12 6h1v1h-1z' fill='%23ffffff'/%3E%3Cpath d='M13 6h1v1h-1z' fill='%23ffffff'/%3E%3Cpath d='M14 6h1v1h-1z' fill='%23ffffff'/%3E%3Cpath d='M15 6h1v1h-1z' fill='%23b8cde6'/%3E%3Cpath d='M16 6h1v1h-1z' fill='%23b8cde6'/%3E%3Cpath d='M3 7h1v1h-1z' fill='%23ff0000'/%3E%3Cpath d='M8 7h1v1h-1z' fill='%23ffffff'/%3E%3Cpath d='M9 7h1v1h-1z' fill='%23ffffff'/%3E%3Cpath d='M10 7h1v1h-1z' fill='%23ffffff'/%3E%3Cpath d='M11 7h1v1h-1z' fill='%23b8cde6'/%3E%3Cpath d='M12 7h1v1h-1z' fill='%23b8cde6'/%3E%3Cpath d='M13 7h1v1h-1z' fill='%23ffffff'/%3E%3Cpath d='M14 7h1v1h-1z' fill='%23b8cde6'/%3E%3Cpath d='M15 7h1v1h-1z' fill='%23b8cde6'/%3E%3Cpath d='M16 7h1v1h-1z' fill='%23b8cde6'/%3E%3Cpath d='M8 8h1v1h-1z' fill='%23b8cde6'/%3E%3Cpath d='M9 8h1v1h-1z' fill='%23b8cde6'/%3E%3Cpath d='M10 8h1v1h-1z' fill='%23b8cde6'/%3E%3Cpath d='M11 8h1v1h-1z' fill='%23b8cde6'/%3E%3Cpath d='M12 8h1v1h-1z' fill='%23b8cde6'/%3E%3Cpath d='M13 8h1v1h-1z' fill='%23b8cde6'/%3E%3Cpath d='M14 8h1v1h-1z' fill='%23b8cde6'/%3E%3Cpath d='M15 8h1v1h-1z' fill='%23b8cde6'/%3E%3Cpath d='M16 8h1v1h-1z' fill='%23b8cde6'/%3E%3Cpath d='M9 9h1v1h-1z' fill='%23b8cde6'/%3E%3Cpath d='M11 9h1v1h-1z' fill='%23b8cde6'/%3E%3Cpath d='M12 9h1v1h-1z' fill='%23b8cde6'/%3E%3Cpath d='M14 9h1v1h-1z' fill='%23b8cde6'/%3E%3Cpath d='M15 9h1v1h-1z' fill='%23b8cde6'/%3E%3C/svg%3E"),
+    linear-gradient(#dbe8f6 0 3px, #b8cde6 3px 62%, #7d9bbf 62%);
+  background-position: 0 50%, var(--veil-r) 50%, 100% 50%;
+  background-size: 100% 100%, 0 0, calc(100% - var(--veil-r)) 66%;
+  background-clip: text, border-box, border-box;
+  image-rendering: pixelated;
+  transition: --veil-r 0.3s steps(8);
 }
 
-:root[data-theme="snowdin"] .veil-text:hover {
-  background-size: 0% 70%;
-  transition-delay: 0.45s;
+:root[data-theme="snowdin"] :hover > .veil-text {
+  background-size: 100% 100%, 34px 20px, calc(100% - var(--veil-r)) 66%;
+  transition: --veil-r var(--time) linear 0.4s;
+}
+
+[data-theme="snowdin"] :is(.ep__desc, .ccard__ep, .found__name) {
+  --dots: 1.2s;
 }
 
 :root[data-theme="snowdin"] .film-here {

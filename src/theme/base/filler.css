@@ -86,9 +86,10 @@
 
 .ask {
   box-sizing: border-box;
-  max-width: 620px;
-  margin-top: 18px;
-  padding: 14px 18px 16px;
+  width: fit-content;
+  max-width: min(780px, 100%);
+  margin-top: 20px;
+  padding: 18px 24px 20px;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--bg-elev);
@@ -104,9 +105,10 @@
 }
 
 .ask__text {
-  margin: 0 0 12px;
+  margin: 2px 0 14px;
   font-size: 13.5px;
   line-height: 1.5;
+  text-wrap: pretty;
   color: var(--muted);
 }
 

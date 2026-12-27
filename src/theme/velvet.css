@@ -192,16 +192,42 @@
   box-shadow: -1px 0 3px rgba(0, 0, 0, 0.6);
 }
 
+/* (It gathers while it's drawn, the way heavy cloth does.) */
+[data-theme="velvet"] .veil__over::before {
+  transform-origin: 0 0;
+}
+
+[data-theme="velvet"] .veil__over::after {
+  transform-origin: 100% 0;
+}
+
+:root[data-theme="velvet"] :hover > .veil :is(.veil__over::before, .veil__over::after) {
+  transition: transform 1.15s cubic-bezier(0.6, 0.02, 0.25, 1) 0.4s;
+}
+
 :root[data-theme="velvet"] :hover > .veil .veil__over::before {
-  transform: translateX(-101%);
+  transform: translateX(-52%) scaleX(0.5);
 }
 
 :root[data-theme="velvet"] :hover > .veil .veil__over::after {
-  transform: translateX(101%);
+  transform: translateX(52%) scaleX(0.5);
 }
 
+/* (The folds are measured in parts of the strip, so they bunch up as it's drawn aside, with a gold hem.) */
 [data-theme="velvet"] .veil-text {
-  background-image: repeating-linear-gradient(90deg, #26080e 0, #3d0d17 9px, #471019 14px, #2e0a12 22px, #26080e 28px);
+  --soft: 26px;
+  --time: 1.3s;
+  background-image:
+    var(--letters),
+    linear-gradient(#d9b06c, #8d6328),
+    repeating-linear-gradient(90deg, #26080e 0, #3d0d17 1.6%, #4c121c 2.5%, #2e0a12 4%, #26080e 5%);
+  background-position: 0 50%, var(--veil-r) 50%, 100% 50%;
+  background-size: 100% 100%, 2px 88%, calc(100% - var(--veil-r)) 88%;
+  background-clip: text, border-box, border-box;
+}
+
+[data-theme="velvet"] :is(.ep__desc, .ccard__ep, .found__name) {
+  --dots: 1.2s;
 }
 
 :root[data-theme="velvet"] .film-here {

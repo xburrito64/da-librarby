@@ -635,7 +635,7 @@
 }
 
 :root[data-theme="paper"] .veil__over {
-  background: radial-gradient(circle at 50% 50%, rgba(28, 22, 14, 0.5) 32%, transparent 36%) 0 0 / 5px 5px;
+  background: radial-gradient(circle at 50% 50%, rgba(28, 22, 14, 0.5) 32%, transparent 36%) 0 0 / 6px 6px;
 }
 
 :root[data-theme="paper"] .veil__over::before {
@@ -650,22 +650,48 @@
   transform: rotate(-4deg);
 }
 
-:root[data-theme="paper"] :hover > .veil .veil__over {
+/* First the bar is pulled off. Then the print comes away: its dots shrink, and the picture in colour is
+   between them. (How big the dots are: 110% = they touch, so nothing shows through.) */
+@property --veil-dot {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 110%;
+}
+
+:root[data-theme="paper"] .veil {
+  transition: opacity 0.35s ease;
+}
+
+:root[data-theme="paper"] :hover > .veil {
+  --veil-dot: 0%;
   opacity: 0;
+  -webkit-mask: radial-gradient(circle, #000 calc(var(--veil-dot) - 8%), transparent var(--veil-dot)) 0 0 / 6px 6px;
+  mask: radial-gradient(circle, #000 calc(var(--veil-dot) - 8%), transparent var(--veil-dot)) 0 0 / 6px 6px;
+  transition:
+    --veil-dot 0.9s ease-in-out 0.85s,
+    opacity 0.45s ease-in 1.3s;
+}
+
+/* (The print stays as it is meanwhile: fading its layers one by one made it darker first.) */
+:root[data-theme="paper"] :hover > .veil .veil__glow {
+  opacity: 1;
 }
 
 :root[data-theme="paper"] :hover > .veil .veil__over::before {
-  transform: rotate(-4deg) translateX(112%);
+  transform: rotate(-4deg) translateX(114%);
+  transition: transform 0.6s cubic-bezier(0.6, 0, 0.3, 1) 0.4s;
 }
 
 :root[data-theme="paper"] .veil-text {
+  --soft: 0px;
+  --time: 0.95s;
   border-radius: 0;
-  background-image: linear-gradient(#1c160e, #1c160e);
-  background-size: 100% 78%;
+  background-image: var(--letters), linear-gradient(#1c160e, #1c160e);
+  background-size: 100% 100%, calc(100% - var(--veil-r)) 78%;
 }
 
-:root[data-theme="paper"] .veil-text:hover {
-  background-size: 0% 78%;
+[data-theme="paper"] :is(.ep__desc, .ccard__ep, .found__name) {
+  --dots: 0.9s;
 }
 
 :root[data-theme="paper"] .film-here {

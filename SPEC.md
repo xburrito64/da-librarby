@@ -828,7 +828,10 @@ theme's** (§12).
   started. Resting the mouse on one for 0.45 s peeks. Watched once, ever = open for good, also in a second round; started
   (≥ 30 s) = only the description stays covered. Also covers the episode card, search, tooltips, the rating menu, the
   filler question, the player's heading and next-episode card; Continue watching shows the show's own picture instead.
-  Never `filter: blur()`: the picture's colours come from a 16×9 canvas (`Glow`), loaded only near the screen.
+  Never `filter: blur()`, and no `<canvas>` on the page: the picture's colours are a 16×9 picture made once (`Glow`), only
+  near the screen (170 canvases were 170 layers for the graphics card: ~100 missed frames in 3.5 s of scrolling, now about none).
+  Letters and cover share one edge (`--veil-r`, letters painted with `background-clip: text`), so neither runs ahead; the
+  "…" of a cut-off text comes last. The play button waits until the picture is uncovered.
 - **Films in their place** (`filmsAfter` in `storyRules.ts`): a slim card after the episode a film came out after. Only when
   both dates are known and in order; a film more than about two years after the last episode isn't placed.
 - **The story so far** (`storySoFar`): offered when a show is opened after more than 30 days, and always behind a link in
@@ -907,8 +910,12 @@ extras API). This section is the summary plus what's not written there.
   `typing`, `music`, `intro` are understood by the app), `apply`, `copy` (texts, see `copy.ts`),
   `typing`, `sounds` (synth tones or recordings), `icons` (pixel icons), `ownFiles` (owner's own
   font/sounds/music folder), `brandClick`, `PlayIntro`, `Decor` (drawn behind the library).
-- **The veil in each theme:** a curtain that parts (Velvet), a censor's bar (Paper), a channel without a signal (Neon), a
-  sleeping cloud that floats off (Mochi), frost wiped away (Snowdin), fog, sometimes with eyes in it (Hollow's Eve). A film
+- **The veil in each theme:** a curtain that gathers as it parts (Velvet); a censor's bar pulled off, then the
+  print's dots shrink around the picture in colour (Paper); a channel tuned in: static, a hot line, torn open, locked (Neon); a
+  sleeping cloud that wakes and drifts off (Mochi); a heart frozen in ice that beats until it shatters, and that ploughs the snow
+  off the words line by line (Snowdin: 22 frames in `snowdin/art/ice.png`, drawn by `scripts/art/snowdin-ice.py`, played as a
+  transition so it also runs backwards); fog, sometimes with eyes in it (Hollow's Eve: the owner's favourite of all of them,
+  the measure for the others: slow, overlapping, soft edges. Leave it as it is). A film
   between the episodes: a signpost on the path in Snowdin, a headstone with its poster in Hollow's Eve. Words in `copy.ts`
   (`veilOffer`, `filmHere`, `lookBack`, `storySoFar`). Covered words need `text-shadow: none`, or they can be read by their shadow.
 - **Rule:** every new interface piece uses theme variables (no fixed colours/fonts) and is checked
@@ -1260,6 +1267,10 @@ From earlier sessions (owner's wishes or postponed):
 Newest first. One line per change (or batch), dated. Version releases are described in detail in
 `docs/release-notes/`.
 
+- **2026-12-27** — The spoiler veil after the owner tried it: every theme but Hollow's Eve moves differently now (§12.1), Snowdin's
+  completely new; more room for questions in a box; the dots of a cut-off text no longer show early; scrolling a long season
+  with the veil on is smooth (it wasn't: the first measurement hadn't really scrolled, because a show page scrolls inside `.tp`,
+  not the window).
 - **2026-12-27** — Round 3, "The story stays yours", built (§8, §10.3, §12.1; schema 19): the spoiler veil with its own look in
   every theme, films shown between the episodes they came out between, "The story so far" after a long break, and
   watching a finished show again as a round of its own that changes no watch-time number.

@@ -48,14 +48,19 @@
 :root[data-theme="hollow"] .veil-text {
   border-radius: 99px;
   background-image: linear-gradient(90deg, rgba(150, 132, 184, 0.05), rgba(180, 164, 210, 0.42) 14%, rgba(140, 122, 174, 0.3) 50%, rgba(180, 164, 210, 0.42) 82%, rgba(150, 132, 184, 0.05));
+  background-position: 100% 50%;
   background-size: 100% 66%;
+  background-clip: border-box;
   transition:
     background-size 0.7s ease,
     -webkit-text-fill-color 0.5s;
 }
 
-:root[data-theme="hollow"] .veil-text:hover {
+:root[data-theme="hollow"] :hover > .veil-text {
   background-size: 0% 66%;
+  -webkit-text-fill-color: currentcolor;
+  text-shadow: inherit;
+  transition-delay: 0.45s;
 }
 
 :root[data-theme="hollow"] .film-here {
