@@ -275,3 +275,26 @@
   /* (To the middle of the three.) */
   transform: translateX(calc((1 - var(--n)) * (100% + var(--gap)))) scale(1.06);
 }
+
+/* ---------- Pointed at ----------
+   The whole card answers, wherever the mouse is on it (or the keyboard's choice): each theme lights it its own way. */
+
+.pick__box,
+.pick__sheet {
+  transition:
+    transform 0.3s var(--ease),
+    outline-color 0.2s ease,
+    box-shadow 0.3s ease;
+}
+
+.pick.is-open:not(.is-passed) .pick__art {
+  cursor: pointer;
+}
+
+.pick__name {
+  transition: color 0.2s ease;
+}
+
+.pick.is-open:not(.is-passed):is(:hover, :has(:focus-visible)) .pick__name {
+  color: var(--accent);
+}

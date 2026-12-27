@@ -175,3 +175,17 @@
     transform: translate(2px, -2px) rotate(6deg);
   }
 }
+
+/* (Pointed at: up out of the snow with a yellow border, as the covers on the shelves.) */
+:root[data-theme="snowdin"] :is(.pick__box, .pick__name) {
+  transition: none;
+}
+
+:root[data-theme="snowdin"] .pick.is-open:not(.is-passed):is(:hover, :has(:focus-visible)) .pick__box {
+  outline-color: var(--accent);
+  transform: translateY(-6px);
+}
+
+:root[data-theme="snowdin"] .pick.is-open:not(.is-passed):is(:hover, :has(:focus-visible)) .pick__name {
+  color: var(--accent);
+}

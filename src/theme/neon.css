@@ -947,3 +947,12 @@
   background-position: 0 88px;
   transition: background-position 0.8s cubic-bezier(0.2, 0.6, 0.3, 1.05);
 }
+
+/* (Pointed at: the machine's lights come on.) */
+:root[data-theme="neon"] .pick.is-open:not(.is-passed):is(:hover, :has(:focus-visible)) .pick__box {
+  box-shadow:
+    0 0 0 2px #fff,
+    0 0 0 8px #150d2a,
+    0 0 0 11px var(--accent),
+    0 0 60px var(--accent);
+}

@@ -869,3 +869,12 @@
 :root[data-theme="paper"] .tonight-btn:is(:hover, :focus-visible) .tonight-btn__art {
   transform: rotate(-16deg) scale(1.12);
 }
+
+/* (Pointed at: ringed in red, and the stamp comes down once more.) */
+:root[data-theme="paper"] .pick__art {
+  transition: box-shadow 0.2s ease;
+}
+
+:root[data-theme="paper"] .pick.is-open:not(.is-passed):is(:hover, :has(:focus-visible)) .pick__art {
+  box-shadow: 0 0 0 4px var(--accent);
+}

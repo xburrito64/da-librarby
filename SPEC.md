@@ -1303,6 +1303,7 @@ From earlier sessions (owner's wishes or postponed):
 Newest first. One line per change (or batch), dated. Version releases are described in detail in
 `docs/release-notes/`.
 
+- **2026-12-27** — The three cards light up when pointed at, in each theme's own way (Snowdin: the yellow border, as on the shelves).
 - **2026-12-27** — Snowdin's choices above the three cards: they light up yellow when pointed at, and the heart has its own room in
   front of the words (it lay over them, half faded).
 - **2026-12-27** — Round 4, "What shall we watch?", built (§9.2, §10.2, §10.3, §12.1; schema 20): three cards that say why, an event of
