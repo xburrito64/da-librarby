@@ -92,10 +92,12 @@ export default function PadKeys() {
   }, [open, box]);
 
   if (!open) return null;
+  // (A key or password stays covered here too: this is read from across the room.)
+  const shown = box?.type === "password" ? "•".repeat(text.length) : text;
   return (
     <div className="pad-keys">
       <div className="pad-keys__text">
-        {text || <span className="pad-keys__hint">{box?.placeholder || "Type something"}</span>}
+        {shown || <span className="pad-keys__hint">{box?.placeholder || "Type something"}</span>}
         <span className="pad-keys__caret" />
       </div>
       {KEYS.map((row, r) => (

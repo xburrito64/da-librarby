@@ -1356,6 +1356,7 @@ From earlier sessions (owner's wishes or postponed):
 Newest first. One line per change (or batch), dated. Version releases are described in detail in
 `docs/release-notes/`.
 
+- **2026-12-27** — The keyboard on the screen covers what you type into the TMDB key box, and the installed app only loads its own `SDL3.dll`.
 - **2026-12-27** — Controllers (§10.7): the whole app from the sofa with an Xbox, PlayStation, Switch or Steam controller. Bigger while it's
   used, a line saying what the buttons do, a keyboard on the screen, a remote while watching, vibration. Settings → Controller.
 - **2026-12-27** — The three cards light up when pointed at, in each theme's own way (Snowdin: the yellow border, as on the shelves).

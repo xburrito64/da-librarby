@@ -193,19 +193,24 @@ pub fn controller_pretend(kind: Option<String>, buttons: u32, axes: Vec<f32>) ->
     std::mem::take(&mut *FELT.lock().unwrap())
 }
 
-fn dll(app: &AppHandle) -> PathBuf {
-    let bundled = app.path().resource_dir().map(|d| d.join("lib").join("SDL3.dll")).unwrap_or_default();
-    if bundled.exists() {
-        return bundled;
+/// The app's own copy; the project's folder only counts while developing (as for mpv).
+fn dll(app: &AppHandle) -> Option<PathBuf> {
+    let mut places: Vec<PathBuf> = app.path().resource_dir().into_iter().collect();
+    if cfg!(debug_assertions) {
+        places.push(Path::new(env!("CARGO_MANIFEST_DIR")).to_path_buf());
     }
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("lib").join("SDL3.dll")
+    places.into_iter().map(|dir| dir.join("lib").join("SDL3.dll")).find(|p| p.exists())
 }
 
 pub fn start(app: AppHandle) {
     started();
+    let Some(dll) = dll(&app) else {
+        eprintln!("No controllers: SDL3.dll isn't there");
+        return;
+    };
     let (send, asks) = std::sync::mpsc::channel();
     let _ = ASKS.set(Mutex::new(send));
-    std::thread::spawn(move || match Api::load(&dll(&app)) {
+    std::thread::spawn(move || match Api::load(&dll) {
         Ok(api) => Reader { api, pads: Vec::new(), last: 0, told: State::default(), light: None, pretend: None }.run(&app, &asks),
         Err(e) => eprintln!("No controllers: {e}"),
     });

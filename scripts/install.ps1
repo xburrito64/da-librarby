@@ -8,6 +8,9 @@ Set-Location $root
 if (-not (Test-Path "src-tauri\lib\libmpv-2.dll")) {
     & (Join-Path $PSScriptRoot "setup-mpv.ps1")
 }
+if (-not (Test-Path "src-tauri\lib\SDL3.dll")) {
+    & (Join-Path $PSScriptRoot "setup-sdl.ps1")
+}
 
 Write-Host "Building release..."
 npm run tauri build -- --bundles nsis
