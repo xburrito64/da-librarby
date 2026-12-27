@@ -203,14 +203,23 @@ middle of a scene in that sample; nothing in the corner or mini player broke.
 
 ### Round 5: Da Librarby TV (7)
 
-The showpiece. It gets its own mock-up first, and we talk before I build it.
+The showpiece. It gets its own mock-up first, and we talk before I build it. **Mock-up made 2026-12-27:** `docs/tv/mockup.html`
+(needs `npm install` for its fonts; made-up shows, no sound). Waiting for the owner's verdict.
+
+**Decided by the owner (2026-12-27):**
+- An old TV set, a different one in each theme, with options of its own per theme.
+- The TV's options are on the TV itself, not in Settings.
+- It always keeps going; switching off by itself is an option (a timer).
+- Channels of exactly the shows you pick, including shows seen elsewhere ("I've seen it elsewhere", for the channel only).
+  Otherwise nothing unseen by default. A mix of everything is what they'd put on most.
+- What's on TV doesn't count in history, Watch time or progress. The TV has a history and numbers of its own.
 
 - **Channels made from your library**, on a fixed schedule for the day. Tune in and it's in the middle of something.
   Up and down change the channel, one key starts the programme from the beginning, and there's a small guide with what's next.
 - **It never spoils.** Shows where the order doesn't matter run freely. Shows with a story only play
   episodes you've already seen.
-- **It never touches your progress.** Zapping isn't watching. If you stay for a whole episode it counts as time watched, but
-  your place in the show doesn't move.
+- **It never touches your progress or your history.** The TV keeps its own diary. "Watch it properly" carries on in the normal
+  player from there, and from then on it counts.
 - **A few channels to start:** cartoons all day, late-night films, "something you love", and a **music channel of openings and endings**
   from your extras folders. Seasons bring their own: spooky in October, snowed in at Christmas.
 - **Between channels** each theme shows its own static: snow flurries, fog, neon noise. That also hides the moment a drive needs to wake up.
@@ -361,8 +370,8 @@ Today "what plays next" exists twice: `upNext` in `api.ts` (Play button) and `ne
 - "Tonight" must leave out titles on drives that aren't connected.
 
 **Round 5**
-- The schedule comes from the date and the library, so nothing needs saving. `watch_save` always moves the place in the show, so channels need their own save that
-  only adds to `watch_log`.
+- The schedule comes from the date and the library, so nothing needs saving. `watch_save` always moves the place in the show, so channels don't use it: the TV gets a
+  log table of its own (never `watch_log`).
 
 **After every round:** six themes plus the Settings previews by screenshot, all tests and checkers, the
 round before clicked through again, SPEC in the same commit, and the owner asked before the stress test and before the release.

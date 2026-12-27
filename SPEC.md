@@ -154,6 +154,7 @@ LICENSE                   GPL-3.0
 app-icon.svg              source of the app icon (npx tauri icon app-icon.svg → src-tauri/icons)
 docs/release-notes/       one file per published version (vX.Y.Z.md), used as GitHub release text
 docs/themes/              design mockups made before building Snowdin and Hollow's Eve
+docs/tv/                  mock-up of Da Librarby TV (round 5), an old TV set per theme
 docs/research/            what other watching apps do and what people wish for (other-apps.md)
 docs/plans/               what's planned next, in rounds (next-rounds.md)
 scripts/
@@ -1329,7 +1330,8 @@ exports, clippy) was done on 2026-12-05.
 gets lost (+ filler marks), 2 the player, 3 spoilers and coming back, 4 choosing, 5 channels, 6 memories.
 It has a verdict on all 26 ideas, open questions for the owner and technical notes per round. **Rounds 1
 to 4 and controller support are built** (2026-12-27; not released on GitHub yet: the owner wants one release after all six).
-Next: 5, channels, starting with a mock-up to talk about. The owner is trying controllers for real (Xbox so far, §10.7).
+Next: 5, channels: the mock-up is made (`docs/tv/mockup.html`, 2026-12-27) and what the owner decided is in the plan; not built until
+they've said yes to it. The owner is trying controllers for real (Xbox so far, §10.7).
 Night sound has his OK; clear voices in surround too; still to hear: the gentler stereo version (2026-12-27). "Pick together" is
 talked through with the owner before it's built. Keep it current: tick rounds off there as they're released.
 
