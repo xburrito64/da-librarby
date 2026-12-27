@@ -127,6 +127,8 @@ pub struct TitleSummary {
     /// For movies: how far in it was stopped (0..1), when it can be picked up again there
     /// (a movie only watched before has none: it isn't part-way through).
     pub partway: Option<f64>,
+    /// For movies: how long it is, if known.
+    pub minutes: Option<i64>,
 }
 
 /// Things count as new for two weeks after they show up...
@@ -174,7 +176,9 @@ pub fn titles(conn: &Connection, images: &Path) -> rusqlite::Result<Vec<TitleSum
                 m.banner_tmdb, (SELECT source FROM banner_choice WHERE title_id = t.id),
                 (SELECT COUNT(*) FROM filler_skipped k JOIN files f ON f.id = k.file_id LEFT JOIN now_watch w ON w.file_id = f.id
                   WHERE f.title_id = t.id AND f.present = 1 AND COALESCE(w.watched, 0) = 0),
-                (SELECT COUNT(*) + 1 FROM rounds WHERE title_id = t.id)
+                (SELECT COUNT(*) + 1 FROM rounds WHERE title_id = t.id),
+                (SELECT MAX(w.duration) / 60 FROM watch w JOIN files f ON f.id = w.file_id
+                  WHERE t.is_movie = 1 AND f.title_id = t.id AND f.role = 'movie' AND w.duration > 0)
          FROM titles t JOIN libraries l ON l.id = t.library_id
          LEFT JOIN title_meta m ON m.title_id = t.id
          WHERE t.present = 1",
@@ -228,6 +232,10 @@ pub fn titles(conn: &Connection, images: &Path) -> rusqlite::Result<Vec<TitleSum
                 .or(extra.as_ref().and_then(|e| e.tmdb_id)),
             partway: r.get(28)?,
             rating: r.get(29)?,
+            minutes: extra
+                .as_ref()
+                .and_then(|e| e.runtime.map(i64::from))
+                .or(r.get::<_, Option<f64>>(34)?.map(|m| m.round() as i64)),
         })
     },
     )?;
@@ -402,6 +410,8 @@ pub struct TitleDetail {
     pub up_next: Option<crate::library::watch::UpNext>,
     /// Being watched again: which time around, and since when.
     pub round: Option<crate::library::rounds::Round>,
+    /// For shows: who's in it, and who made it up (a film's are in `meta.extra`).
+    pub people: Option<People>,
     /// What was decided about its filler: "skip", "watch", or None.
     pub filler_choice: Option<String>,
     /// Filler just ahead, not decided about yet.
@@ -571,6 +581,7 @@ pub fn title_detail(conn: &Connection, id: i64, images: &Path) -> rusqlite::Resu
     };
     Ok(Some(TitleDetail {
         id, kind, name, year, is_movie, folder, meta, seasons, files, listed_at, parent_id, parent_name, rating, up_next,
+        people: people_of(conn, id, images)?,
         filler_choice: crate::library::filler::choice(conn, id)?,
         filler_ahead,
         round: crate::library::rounds::current(conn, id)?,

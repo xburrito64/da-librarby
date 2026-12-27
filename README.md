@@ -39,7 +39,11 @@ Windows only for now.
   episodes they came out between.
 - **Your ratings** of shows, movies, seasons and episodes, in the style you like: stars, a 1–10
   score with decimals, thumbs, a tier list, or each theme's own stickers, shown on the covers too.
-- **Search, filters, sorting, right-click menus,** "Surprise me", arrow-key browsing and keyboard
+- **What shall we watch?** One button, three cards: something you're in the middle of, something new, and a surprise,
+  each with its reason. Behind three doors, in presents in the snow or in a slot machine, depending on the theme.
+- **A search that forgives** typos and knows actors, directors, genres and Japanese titles. Click someone to see
+  everything of theirs that you have. Home's rows go in your order, and a title can be hidden without deleting it.
+- **Filters, sorting, right-click menus,** "Surprise me", arrow-key browsing and keyboard
   shortcuts for everything. Everything grows with the window on big screens, and an interface size
   slider makes it bigger or smaller.
 - **Six themes**, each with its own season cards and scrollbars, switchable any time in Settings →

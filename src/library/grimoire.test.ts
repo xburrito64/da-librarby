@@ -31,7 +31,7 @@ const file = (id: number, path: string, extra: Partial<FileRow> = {}): FileRow =
 function addTitle(summary: Partial<TitleSummary>, detail: Partial<TitleDetail>) {
   const id = titles.length + 1;
   titles.push({ id, name: "?", online: true, parentId: null, ...summary } as TitleSummary);
-  details.set(id, { id, kind: "anime", name: "?", year: null, isMovie: false, folder: "", meta: null, seasons: [], files: [], listedAt: null, parentId: null, parentName: null, rating: null, upNext: null, round: null, fillerChoice: null, fillerAhead: null, historyOffer: null, ...detail });
+  details.set(id, { id, kind: "anime", name: "?", year: null, isMovie: false, folder: "", meta: null, seasons: [], files: [], listedAt: null, parentId: null, parentName: null, rating: null, upNext: null, round: null, fillerChoice: null, fillerAhead: null, historyOffer: null, people: null, ...detail });
   return id;
 }
 

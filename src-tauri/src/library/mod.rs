@@ -393,6 +393,12 @@ pub async fn library_search(library: State<'_, Library>, query: String) -> Resul
     library.with_db(|c| db::search(c, &library.images_dir, &query))
 }
 
+/// Someone from a cast (or who made something), and everything of theirs that's here.
+#[tauri::command]
+pub async fn library_person(library: State<'_, Library>, name: String) -> Result<Option<db::Someone>, String> {
+    library.with_db(|c| db::person(c, &library.images_dir, &name))
+}
+
 #[tauri::command]
 pub async fn watch_set_title(app: AppHandle, library: State<'_, Library>, title_id: i64, watched: bool) -> Result<(), String> {
     library.with_db(|c| watch::set_title_watched(c, title_id, watched))?;

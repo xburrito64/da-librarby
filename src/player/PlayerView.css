@@ -1121,3 +1121,57 @@
     display: none;
   }
 }
+
+/* ----- "In this film": who's in it, and what else of theirs is here ----- */
+
+.player__who {
+  display: grid;
+  grid-template-columns: 40px 1fr;
+  align-items: center;
+  gap: 0 12px;
+  width: 100%;
+  min-width: 280px;
+  max-width: 340px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.player__who:hover,
+.player__who.is-open {
+  background: var(--surface-hover);
+}
+
+.player__who .person__photo {
+  grid-row: span 2;
+  width: 40px;
+  height: 40px;
+  margin: 0;
+}
+
+.player__who .person__initials {
+  font-size: 13px;
+}
+
+.player__who-name {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.player__who-as {
+  grid-column: 2;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.player__who-else {
+  grid-column: 1 / -1;
+  padding: 6px 0 2px 52px;
+  color: var(--accent);
+  font-size: 12.5px;
+  line-height: 1.45;
+}

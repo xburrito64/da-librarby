@@ -1,0 +1,147 @@
+/* "What shall we watch?": three old doors in a wall. They creak open one after another; the cover comes out
+   of the dark behind. */
+
+:root[data-theme="hollow"] .tonight {
+  --opening: 1.5s;
+  --gap: clamp(60px, 7vw, 110px);
+  --pick-h: clamp(220px, calc(100vh - 452px), 460px);
+}
+
+:root[data-theme="hollow"] .tonight__scene {
+  background:
+    radial-gradient(60% 34% at 50% 104%, rgba(255, 117, 24, 0.2), transparent),
+    radial-gradient(90% 70% at 50% 45%, transparent, rgba(4, 2, 7, 0.85)),
+    /* Rows of stones. */
+    linear-gradient(rgba(0, 0, 0, 0.55) 3px, transparent 3px) 0 0 / 100% 64px,
+    linear-gradient(90deg, rgba(0, 0, 0, 0.55) 3px, transparent 3px) 0 0 / 132px 128px,
+    linear-gradient(90deg, rgba(0, 0, 0, 0.55) 3px, transparent 3px) 66px 64px / 132px 128px,
+    linear-gradient(#241a2e, #17101f);
+}
+
+/* (The upright gaps only in every other row.) */
+:root[data-theme="hollow"] .tonight__scene::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(rgba(184, 140, 230, 0.05), transparent 30%) 0 3px / 100% 64px;
+}
+
+:root[data-theme="hollow"] .pick__box {
+  perspective: 1100px;
+}
+
+/* The stone frame around it. */
+:root[data-theme="hollow"] .pick__box::before {
+  content: "";
+  position: absolute;
+  inset: -16px -16px -4px;
+  border-radius: 16px 16px 3px 3px;
+  background:
+    linear-gradient(rgba(0, 0, 0, 0.5) 2px, transparent 2px) 0 14px / 100% 46px,
+    linear-gradient(160deg, #6d6178, #453b52 45%, #2c2438);
+  box-shadow:
+    0 24px 50px rgba(0, 0, 0, 0.6),
+    inset 0 2px 0 rgba(255, 255, 255, 0.16);
+}
+
+:root[data-theme="hollow"] .pick__box::after {
+  content: "";
+  position: absolute;
+  left: -26px;
+  right: -26px;
+  bottom: -14px;
+  height: 14px;
+  border-radius: 4px;
+  background: linear-gradient(#7a6d86, #3a3146);
+  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.5);
+}
+
+:root[data-theme="hollow"] .pick__art {
+  position: relative;
+  border-radius: 3px;
+  box-shadow: none;
+}
+
+:root[data-theme="hollow"] .pick__text {
+  margin-top: 32px;
+}
+
+/* The dark behind the door, with a glow far back in it. */
+:root[data-theme="hollow"] .pick__a {
+  inset: 0;
+  background: radial-gradient(70% 60% at 50% 60%, #4d2208, #12080c 60%, #060308);
+}
+
+:root[data-theme="hollow"] .pick.is-open .pick__a {
+  opacity: 0;
+  transition: opacity 1.3s ease-in-out 0.35s;
+}
+
+/* The door. */
+:root[data-theme="hollow"] .pick__b {
+  inset: 0;
+  background: url("../art/door-1.svg") 0 0 / 100% 100%;
+  transform-origin: 0 50%;
+  box-shadow: 0 0 0 2px #08050c;
+  animation: he-knock 0.34s ease calc(var(--opens) - 0.42s);
+}
+
+:root[data-theme="hollow"] .pick:nth-child(2) .pick__b {
+  background-image: url("../art/door-2.svg");
+}
+
+:root[data-theme="hollow"] .pick:nth-child(3) .pick__b {
+  background-image: url("../art/door-3.svg");
+}
+
+:root[data-theme="hollow"] .pick.is-open .pick__b {
+  transform: rotateY(-100deg);
+  /* (It sticks a little, then swings.) */
+  transition: transform 1.7s cubic-bezier(0.5, 0.04, 0.2, 1.08);
+}
+
+@keyframes he-knock {
+  20%,
+  60% {
+    transform: rotateY(-2.5deg) translateX(1px);
+  }
+  40%,
+  80% {
+    transform: none;
+  }
+}
+
+/* Warm light falling out over the step. */
+:root[data-theme="hollow"] .pick__c {
+  left: -30%;
+  right: -30%;
+  top: calc(100% - 6px);
+  height: 70px;
+  background: radial-gradient(50% 100% at 50% 0, rgba(255, 140, 50, 0.4), transparent);
+  opacity: 0;
+}
+
+:root[data-theme="hollow"] .pick.is-open .pick__c {
+  opacity: 1;
+  transition: opacity 1.2s ease 0.3s;
+}
+
+/* The ones the house didn't choose fall shut again. */
+:root[data-theme="hollow"] .pick.is-passed .pick__b {
+  transform: none;
+  transition: transform 0.7s cubic-bezier(0.6, 0, 0.9, 0.6);
+}
+
+:root[data-theme="hollow"] .tonight-btn__art {
+  width: 20px;
+  height: 30px;
+  border-radius: 3px;
+  background: url("../art/door-1.svg") 0 0 / 100% 100%;
+  box-shadow: 0 0 0 2px #6d6178;
+  transform-origin: 0 50%;
+  transition: transform 0.6s cubic-bezier(0.5, 0.04, 0.2, 1.1);
+}
+
+:root[data-theme="hollow"] .tonight-btn:is(:hover, :focus-visible) .tonight-btn__art {
+  transform: perspective(90px) rotateY(-42deg);
+}

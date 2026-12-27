@@ -722,3 +722,150 @@
   font-family: var(--font-display);
   font-size: 19px;
 }
+
+/* "What shall we watch?": three pages turn, and each critic's pick gets its stamp. */
+
+:root[data-theme="paper"] .tonight {
+  --opening: 1.1s;
+  --pick-h: clamp(220px, calc(100vh - 472px), 460px);
+}
+
+:root[data-theme="paper"] .tonight__head {
+  width: min(900px, 100%);
+  padding-bottom: 20px;
+  border-bottom: 3px double var(--line);
+}
+
+:root[data-theme="paper"] .pick__box {
+  perspective: 1400px;
+}
+
+:root[data-theme="paper"] .pick__art {
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+:root[data-theme="paper"] .pick__art img {
+  filter: grayscale(1) contrast(1.1);
+}
+
+:root[data-theme="paper"] .pick.is-open .pick__art img {
+  filter: none;
+  transition: filter 0.9s ease 0.5s;
+}
+
+/* The page before it: a headline, a grey picture, and columns of small print. */
+:root[data-theme="paper"] .pick__a {
+  inset: -1px;
+  background:
+    radial-gradient(circle, rgba(28, 22, 14, 0.5) 1.2px, transparent 1.6px) 12% 33% / 5px 5px,
+    linear-gradient(#e9e1d1, #e9e1d1);
+  background:
+    linear-gradient(var(--line), var(--line)) 50% 7% / 84% 3px no-repeat,
+    linear-gradient(var(--line), var(--line)) 50% 21% / 84% 1px no-repeat,
+    linear-gradient(90deg, transparent 48%, #ece4d5 48% 52%, transparent 52%) 50% 95% / 84% 38% no-repeat,
+    repeating-linear-gradient(rgba(28, 22, 14, 0.5) 0 2px, transparent 2px 8px) 50% 95% / 84% 38% no-repeat,
+    radial-gradient(circle, rgba(28, 22, 14, 0.75) 1.5px, transparent 1.9px) 0 0 / 5px 5px,
+    #ece4d5;
+  background-clip: border-box;
+  border: 1px solid var(--line);
+  transform-origin: 0 50%;
+  backface-visibility: hidden;
+}
+
+/* (The picture's dots only where the picture is.) */
+:root[data-theme="paper"] .pick__a::before {
+  content: "Critic " counter(pick, upper-roman);
+  position: absolute;
+  inset: 0 0 auto;
+  height: 23%;
+  display: grid;
+  place-items: center;
+  background: #ece4d5;
+  border-bottom: 1px solid var(--line);
+  box-shadow: inset 0 4px 0 -1px var(--line);
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 620;
+  font-size: 24px;
+  color: var(--text);
+}
+
+:root[data-theme="paper"] .pick__a::after {
+  content: "";
+  position: absolute;
+  inset: 54% 0 0;
+  background:
+    linear-gradient(90deg, transparent 48%, #ece4d5 48% 52%, transparent 52%) 50% 50% / 84% 84% no-repeat,
+    repeating-linear-gradient(rgba(28, 22, 14, 0.42) 0 2px, transparent 2px 8px) 50% 50% / 84% 84% no-repeat,
+    #ece4d5;
+}
+
+:root[data-theme="paper"] .tonight__cards {
+  counter-reset: pick;
+}
+
+:root[data-theme="paper"] .pick {
+  counter-increment: pick;
+}
+
+:root[data-theme="paper"] .pick.is-open .pick__a {
+  transform: rotateY(-178deg);
+  transition: transform 1s cubic-bezier(0.45, 0.05, 0.3, 1);
+}
+
+/* The stamp. */
+:root[data-theme="paper"] .pick__b {
+  right: -26px;
+  bottom: 18px;
+  display: grid;
+  place-items: center;
+  width: 92px;
+  height: 92px;
+  border: 4px double #fff8ee;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff8ee;
+  opacity: 0;
+  transform: rotate(-34deg) scale(2.1);
+}
+
+:root[data-theme="paper"] .pick__b::before {
+  content: "Our\a pick";
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 620;
+  font-size: 21px;
+  line-height: 1;
+  text-align: center;
+  white-space: pre;
+}
+
+:root[data-theme="paper"] .pick.is-open .pick__b {
+  opacity: 1;
+  transform: rotate(-14deg) scale(1);
+  transition:
+    opacity 0.1s linear 0.85s,
+    transform 0.24s cubic-bezier(0.5, 0, 0.8, 0.5) 0.85s;
+}
+
+:root[data-theme="paper"] .tonight-btn {
+  border-color: var(--line);
+  background: none;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 19px;
+}
+
+:root[data-theme="paper"] .tonight-btn:is(:hover, :focus-visible) {
+  background: var(--line);
+  color: #f6f1e7;
+}
+
+:root[data-theme="paper"] .tonight-btn__art {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Ccircle cx='13' cy='13' r='12' fill='%23cf3f28'/%3E%3Cpath fill='%23fff8ee' d='M13 5l2.400 5.200 5.700.7-4.200 3.900 1.100 5.600-5-2.800-5 2.800 1.100-5.600-4.200-3.900 5.700-.7z'/%3E%3C/svg%3E") center / contain no-repeat;
+  transition: transform 0.25s var(--ease);
+}
+
+:root[data-theme="paper"] .tonight-btn:is(:hover, :focus-visible) .tonight-btn__art {
+  transform: rotate(-16deg) scale(1.12);
+}

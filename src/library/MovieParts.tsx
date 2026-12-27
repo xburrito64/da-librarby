@@ -2,7 +2,7 @@
 // end, picture and sound), "About" (the film, the file, picture, sound, your watching), the cast, and
 // more like it from the library.
 import { useEffect, useState } from "react";
-import { img, fileInfo as fileInfoApi, watch, type FileInfo, type FileRow, type FileWatch, type TitleDetail, type TitleSummary, type Track } from "./api";
+import { fileInfo as fileInfoApi, watch, type FileInfo, type FileRow, type FileWatch, type TitleDetail, type TitleSummary, type Track } from "./api";
 import { date, fileRows, Groups, language, pictureRows, quality, soundRows, surround, watchingRows, type Row } from "./details";
 import { Card } from "./Browse";
 import { CheckIcon } from "../ui/icons";
@@ -142,41 +142,6 @@ export function About({
       </div>
     </section>
   );
-}
-
-export function Cast({ title }: { title: TitleDetail }) {
-  const cast = title.meta?.extra?.cast ?? [];
-  if (cast.length === 0) return null;
-  return (
-    <section className="tp__section">
-      <h2 className="section-title">Cast</h2>
-      <div className="cast">
-        {cast.map((p) => (
-          <div key={`${p.name}-${p.character}`} className="person">
-            <span className="person__photo">
-              {p.photo ? (
-                <img src={img(p.photo)} alt="" loading="lazy" decoding="async" onLoad={(e) => e.currentTarget.classList.add("is-loaded")} />
-              ) : (
-                <span className="person__initials">{initials(p.name)}</span>
-              )}
-            </span>
-            <span className="person__name">{p.name}</span>
-            {p.character && <span className="person__role">{p.character}</span>}
-          </div>
-        ))}
-      </div>
-    </section>
-  );
-}
-
-function initials(name: string) {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .map((w) => w[0])
-    .slice(0, 2)
-    .join("")
-    .toUpperCase();
 }
 
 /** Words in a name that say something about it ("mickey", "christmas"; not "the" or "movie"). */

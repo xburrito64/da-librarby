@@ -54,7 +54,7 @@ function episode(seasonId: number | null, n: number, p: Progress | null = null, 
 const season = (id: number, number: number | null): SeasonRow => ({ id, number, label: number === 0 ? "Specials" : `Season ${number}`, meta: null, rating: null });
 
 function show(seasons: SeasonRow[], files: FileRow[], isMovie = false): TitleDetail {
-  return { id: 1, kind: "anime", name: "Show", year: 2020, isMovie, folder: "D:/Anime/Show", meta: null, seasons, files, listedAt: null, parentId: null, parentName: null, rating: null, upNext: null, round: null, fillerChoice: null, fillerAhead: null, historyOffer: null };
+  return { id: 1, kind: "anime", name: "Show", year: 2020, isMovie, folder: "D:/Anime/Show", meta: null, seasons, files, listedAt: null, parentId: null, parentName: null, rating: null, upNext: null, round: null, fillerChoice: null, fillerAhead: null, historyOffer: null, people: null };
 }
 
 describe("canResume (stopped part-way, worth picking up)", () => {

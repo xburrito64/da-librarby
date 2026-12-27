@@ -211,6 +211,58 @@ pub struct CastMember {
     pub profile_path: Option<String>,
 }
 
+#[derive(Debug, Clone, Default, Deserialize)]
+pub struct ShowPeople {
+    #[serde(default)]
+    pub created_by: Vec<Named>,
+    #[serde(default)]
+    pub aggregate_credits: ShowCredits,
+}
+
+#[derive(Debug, Clone, Default, Deserialize)]
+pub struct ShowCredits {
+    #[serde(default)]
+    pub cast: Vec<ShowCastMember>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct ShowCastMember {
+    pub id: i64,
+    pub name: String,
+    pub profile_path: Option<String>,
+    #[serde(default)]
+    pub roles: Vec<ShowRole>,
+    #[serde(default)]
+    pub order: i64,
+    #[serde(default)]
+    pub total_episode_count: i64,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct ShowRole {
+    pub character: Option<String>,
+    #[serde(default)]
+    pub episode_count: i64,
+}
+
+impl ShowCredits {
+    /// The main cast first: in the order TMDB has them, those in only an episode or two after.
+    pub fn main_first(mut self) -> Vec<ShowCastMember> {
+        let most = self.cast.iter().map(|c| c.total_episode_count).max().unwrap_or(0);
+        self.cast.sort_by_key(|c| (c.total_episode_count * 10 < most, c.order));
+        self.cast
+    }
+}
+
+impl ShowCastMember {
+    /// Who they play most ("Naruto Uzumaki (voice)" is Naruto Uzumaki).
+    pub fn character(&self) -> Option<String> {
+        let role = self.roles.iter().filter(|r| r.character.as_deref().is_some_and(|c| !c.trim().is_empty())).max_by_key(|r| r.episode_count)?;
+        let name = role.character.as_deref()?.replace("(voice)", "");
+        Some(name.split_whitespace().collect::<Vec<_>>().join(" ")).filter(|n| !n.is_empty())
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CrewMember {
     pub name: String,
@@ -310,6 +362,11 @@ impl Tmdb {
     /// A movie with its cast and crew.
     pub fn movie(&self, id: i64) -> Result<Movie, Error> {
         self.get(&format!("/movie/{id}"), &[("append_to_response", "credits,release_dates".to_string())])
+    }
+
+    /// Who's in a show, over all its seasons, the ones in the most episodes first; and who created it.
+    pub fn show_people(&self, id: i64) -> Result<ShowPeople, Error> {
+        self.get(&format!("/tv/{id}"), &[("append_to_response", "aggregate_credits".to_string())])
     }
 
     /// The best-liked wide picture of a show or movie without writing on it (the name's shown

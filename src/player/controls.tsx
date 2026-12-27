@@ -1,13 +1,15 @@
 // Pieces of the player's controls (PlayerView.tsx keeps the state and passes it in): the volume,
 // the menu buttons and their menus (audio and subtitles, chapters, sleep timer, speed) and the
 // next-episode card.
+import { useState } from "react";
 import { mpv } from "./mpv";
-import { img, itemCode, itemName, type FillerAhead, type PlayItem } from "../library/api";
+import { img, itemCode, itemName, library, type FillerAhead, type Person, type PlayItem } from "../library/api";
 import { areFiller, stretch } from "../library/fillerRules";
 import { CheckIcon, MuteIcon, PlayIcon, VolumeIcon, VolumeLowIcon } from "../ui/icons";
 import type { Skip } from "../library/api";
 import { PictureVeil, Veiled } from "../library/Veil";
 import { coveredItem, useVeil } from "../library/veilRules";
+import { Face, playedAs } from "../library/Face";
 import { delayText } from "./rules";
 import type { Strength } from "./sound";
 import { trackDetail, trackLabel, type Chapter, type Track, type TrackPrefs } from "./tracks";
@@ -34,7 +36,7 @@ export interface SubStyle {
 
 export const DEFAULT_SUB_STYLE: SubStyle = { scale: 1, pos: 100, lift: true };
 
-export type Menu = "tracks" | "chapters" | "speed" | "sleep" | null;
+export type Menu = "tracks" | "cast" | "chapters" | "speed" | "sleep" | null;
 
 /** The sleep timer: at the end of the episode playing, or at a time. */
 export type Sleep = { at: "episode" } | { at: number } | null;
@@ -254,6 +256,48 @@ export function ChaptersMenu({
             label={c.title || `Chapter ${i + 1}`}
             detail={formatTime(c.time)}
           />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Who's in it (not who's on screen: nobody knows that). Clicking someone shows what else of theirs is here. */
+export function CastMenu({ cast, title, voices }: { cast: Person[]; title: { id: number; name: string; isMovie: boolean }; voices: boolean }) {
+  const [open, setOpen] = useState<string | null>(null);
+  /** The other titles of the one clicked; null while they're looked up. */
+  const [others, setOthers] = useState<string[] | null>(null);
+  const pick = ({ name, character }: Person) => {
+    if (open === name) return setOpen(null);
+    setOpen(name);
+    setOthers(null);
+    Promise.all([library.person(name), library.titles()]).then(([person, titles]) => {
+      const names = new Map(titles.map((t) => [t.id, t.name]));
+      const elsewhere = (person?.roles ?? []).filter((r) => r.titleId !== title.id && names.has(r.titleId));
+      // (The same part in a show's thirteen films is one thing to know, not thirteen.)
+      const part = playedAs(character);
+      const same = part ? elsewhere.filter((r) => playedAs(r.character) === part) : [];
+      const list = elsewhere.filter((r) => !same.includes(r)).map((r) => `${playedAs(r.character) ? `${playedAs(r.character)} in ` : ""}${names.get(r.titleId)}`);
+      setOthers([
+        ...list.slice(0, 6),
+        ...(list.length > 6 ? [`${list.length - 6} more`] : []),
+        ...(same.length === 1 ? [`${part} again in ${names.get(same[0].titleId)}`] : same.length > 1 ? [`${part} again in ${same.length} others`] : []),
+      ]);
+    });
+  };
+  return (
+    <div className="player__menu">
+      <div className="player__menu-col">
+        <div className="player__menu-title">{voices ? "The voices" : title.isMovie ? "In this film" : "In this show"}</div>
+        {cast.map((p) => (
+          <button key={`${p.name}-${p.character}`} className={`player__who ${open === p.name ? "is-open" : ""}`} onClick={() => pick(p)} title="What else are they in?">
+            <Face name={p.name} photo={p.photo} />
+            <span className="player__who-name">{p.name}</span>
+            {playedAs(p.character) && <span className="player__who-as">{playedAs(p.character)}</span>}
+            {open === p.name && others && (
+              <span className="player__who-else">{others.length > 0 ? `Also here: ${others.join(", ")}` : "Nothing else of theirs is here"}</span>
+            )}
+          </button>
         ))}
       </div>
     </div>

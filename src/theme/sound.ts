@@ -14,6 +14,8 @@ export type SoundName =
   | "save"
   | "nope"
   | "text"
+  /** One of the three cards of "What shall we watch?" opens. */
+  | "reveal"
   /** The battle start: the heart flashing (once per flash), then flying off. */
   | "encounter-flicker"
   | "encounter-fly"

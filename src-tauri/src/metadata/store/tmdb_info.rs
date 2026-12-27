@@ -329,6 +329,20 @@ pub fn titles_needing_banners(conn: &Connection) -> rusqlite::Result<Vec<i64>> {
     ids
 }
 
+/// Shows found on TMDB whose cast hasn't been asked for (or was, for another show).
+pub fn shows_needing_people(conn: &Connection) -> rusqlite::Result<Vec<i64>> {
+    let mut stmt = conn.prepare(
+        "SELECT m.title_id FROM title_meta m JOIN titles t ON t.id = m.title_id
+         WHERE t.present = 1 AND t.is_movie = 0
+           AND CASE WHEN m.provider = 'tmdb' THEN m.provider_id ELSE m.tmdb_id END IS NOT NULL
+           AND NOT EXISTS (SELECT 1 FROM title_people p WHERE p.title_id = m.title_id
+                           AND p.tmdb_id = CASE WHEN m.provider = 'tmdb' THEN m.provider_id ELSE m.tmdb_id END)
+         ORDER BY t.name",
+    )?;
+    let ids = stmt.query_map([], |r| r.get(0))?.collect();
+    ids
+}
+
 /// The TMDB show or movie a title's big picture comes from: (is a movie, TMDB id).
 pub fn banner_source(conn: &Connection, title_id: i64) -> rusqlite::Result<Option<(bool, i64)>> {
     let row: Option<(bool, Option<String>)> = conn

@@ -20,16 +20,18 @@ use super::scan::{LibraryKind, ScannedTitle};
 mod libraries;
 mod apply;
 mod moves;
+mod people;
 mod read;
 mod search;
 
 pub use libraries::*;
 pub use apply::*;
 pub use moves::*;
+pub use people::*;
 pub use read::*;
 pub use search::*;
 
-pub const SCHEMA_VERSION: i32 = 19;
+pub const SCHEMA_VERSION: i32 = 20;
 
 const SCHEMA_V1: &str = "
 CREATE TABLE libraries (
@@ -264,6 +266,10 @@ pub fn upgrade(conn: &Connection) -> rusqlite::Result<()> {
     if version < 19 {
         // Watching a show again, with its own progress.
         conn.execute_batch(super::rounds::SCHEMA_V19)?;
+    }
+    if version < 20 {
+        // Who plays in a show (a film's cast is kept with the film).
+        conn.execute_batch(people::SCHEMA_V20)?;
     }
     conn.pragma_update(None, "user_version", SCHEMA_VERSION)
 }

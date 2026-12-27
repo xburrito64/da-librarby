@@ -265,8 +265,8 @@ pub(super) fn merge_file(conn: &Connection, old: i64, new: i64, gone: bool) -> r
 }
 
 /// What's kept for one show each, by its id: its sound and subtitles, its spoiler veil, whether it was
-/// looked back at.
-const TITLE_SETTINGS: [&str; 3] = ["ui.tracks.", "ui.veil.", "ui.lookedBack."];
+/// looked back at, whether it's hidden.
+const TITLE_SETTINGS: [&str; 4] = ["ui.tracks.", "ui.veil.", "ui.lookedBack.", "ui.hide."];
 
 /// Gives what belongs to a whole show (or movie) to another: My List, ratings, the match, the picture
 /// picked, its sound and subtitle choice, and the same for its seasons.

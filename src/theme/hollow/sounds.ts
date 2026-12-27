@@ -11,3 +11,5 @@ for (const [path, url] of Object.entries(files).sort(([a], [b]) => a.localeCompa
   const name = path.replace(/^.*\//, "").replace(/(-\d+)?\.ogg$/, "") as SoundName;
   (SOUNDS[name] ??= []).push(url);
 }
+// (Three doors open for "What shall we watch?".)
+SOUNDS.reveal = SOUNDS.creak;

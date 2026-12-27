@@ -7,6 +7,7 @@ import { playSound } from "../theme/sound";
 const TARGETS = [
   ".nav__tab",
   ".hero__actions .btn",
+  ".tonight-btn",
   ".ccard__main",
   ".card",
   ".row__more",
@@ -18,6 +19,8 @@ const TARGETS = [
   ".ep",
   ".section-title--toggle",
   ".extra",
+  ".person",
+  ".tp__credits .link",
   ".stats__show",
 ].join(",");
 
@@ -44,7 +47,7 @@ export function choose(el: HTMLElement | null | undefined) {
 
 function candidates(): HTMLElement[] {
   // The show page covers the rest; otherwise the browse screen. The navigation is always there.
-  const page = document.querySelector(".tp") ?? document.querySelector(".browse");
+  const page = document.querySelector(".tp") ?? document.querySelector(".people-page") ?? document.querySelector(".browse");
   const els = [...document.querySelectorAll<HTMLElement>(".nav__tab"), ...(page?.querySelectorAll<HTMLElement>(TARGETS) ?? [])];
   return [...new Set(els)].filter((el) => {
     if ((el as HTMLButtonElement).disabled || el.closest(".is-covered")) return false;

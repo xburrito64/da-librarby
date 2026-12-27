@@ -1,0 +1,181 @@
+/* "What shall we watch?": three presents in the snow (art/presents.png: a row each, 28 frames, drawn by
+   scripts/art/snowdin-presents.py). They stir, the lid flies off, and the light turns into the cover. */
+
+@property --gift {
+  syntax: "<integer>";
+  inherits: true;
+  initial-value: 0;
+}
+
+:root[data-theme="snowdin"] .tonight {
+  --opening: 1.7s;
+}
+
+/* It's snowing: two layers of flakes, the near ones faster. */
+:root[data-theme="snowdin"] .tonight__scene {
+  background: linear-gradient(#0a0b1c, #141a3a 70%, #26356b);
+  overflow: hidden;
+}
+
+:root[data-theme="snowdin"] .tonight__scene::before,
+:root[data-theme="snowdin"] .tonight__scene::after {
+  content: "";
+  position: absolute;
+  inset: -300px 0 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300' shape-rendering='crispEdges' fill='%23fff'%3E%3Cpath d='M12 30h3v3h-3zM93 81h3v3h-3zM171 18h3v3h-3zM240 126h3v3h-3zM57 162h3v3h-3zM138 210h3v3h-3zM216 246h3v3h-3zM18 258h3v3h-3zM279 45h3v3h-3zM111 285h3v3h-3z'/%3E%3C/svg%3E");
+  opacity: 0.4;
+  animation: sd-snowing 15s linear infinite;
+}
+
+:root[data-theme="snowdin"] .tonight__scene::after {
+  background-position: 130px 80px;
+  background-size: 450px 450px;
+  inset: -450px 0 0;
+  image-rendering: pixelated;
+  opacity: 0.75;
+  animation: sd-snowing-near 11s linear infinite;
+}
+
+@keyframes sd-snowing {
+  to {
+    transform: translateY(300px);
+  }
+}
+
+@keyframes sd-snowing-near {
+  to {
+    transform: translateY(450px);
+  }
+}
+
+:root[data-theme="snowdin"] .pick__box {
+  outline: 3px solid var(--line);
+}
+
+:root[data-theme="snowdin"] .pick__art {
+  box-shadow: none;
+}
+
+:root[data-theme="snowdin"] .pick__shell {
+  --gift: 0;
+  animation: sd-gift 2.5s linear calc(var(--opens) - 0.6s) both;
+}
+
+:root[data-theme="snowdin"] .pick__a {
+  inset: 0;
+  background: url("../art/presents.png") calc(var(--gift) * 100% / 27) calc(var(--n) * 50%) / 2800% 300% no-repeat;
+  image-rendering: pixelated;
+}
+
+@keyframes sd-gift {
+  24% {
+    --gift: 7;
+  }
+  60% {
+    --gift: 17;
+  }
+  100% {
+    --gift: 27;
+  }
+}
+
+/* (The dog has a look around first.) */
+:root[data-theme="snowdin"] .pick:nth-child(3) .pick__shell {
+  animation: sd-gift-dog 3.6s linear calc(var(--opens) - 0.6s) both;
+}
+
+@keyframes sd-gift-dog {
+  17% {
+    --gift: 7;
+  }
+  32% {
+    --gift: 12;
+  }
+  52% {
+    --gift: 14;
+  }
+  68% {
+    --gift: 17;
+  }
+  100% {
+    --gift: 27;
+  }
+}
+
+:root[data-theme="snowdin"] .pick:nth-child(3) {
+  --opening: 2.7s;
+}
+
+/* (Boxes, as in a battle's menu: loose words in the sky didn't look like something to press.) */
+:root[data-theme="snowdin"] .tonight .filter {
+  padding: 3px 12px 5px;
+  border: 3px solid var(--sd-dim);
+  background: var(--bg);
+  font-size: 16px;
+}
+
+:root[data-theme="snowdin"] .tonight .filter:hover {
+  border-color: var(--text);
+  background: var(--bg);
+}
+
+:root[data-theme="snowdin"] .tonight .filter.is-on {
+  padding-left: 38px;
+  border-color: var(--accent);
+  background: var(--bg);
+}
+
+:root[data-theme="snowdin"] .tonight .filter::before {
+  left: 10px;
+  opacity: 0;
+}
+
+:root[data-theme="snowdin"] .tonight .filter.is-on::before {
+  opacity: 1;
+}
+
+:root[data-theme="snowdin"] :is(.pick__why, .pick__facts) {
+  font-size: 15px;
+}
+
+:root[data-theme="snowdin"] .pick__name {
+  color: var(--text);
+  font-size: 19px;
+}
+
+:root[data-theme="snowdin"] .pick.is-chosen .pick__box {
+  outline-color: var(--accent);
+}
+
+:root[data-theme="snowdin"] .tonight__title {
+  font-size: 26px;
+}
+
+:root[data-theme="snowdin"] .tonight-btn {
+  border: 3px solid var(--line);
+  background: var(--sd-box);
+}
+
+:root[data-theme="snowdin"] .tonight-btn:is(:hover, :focus-visible) {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+:root[data-theme="snowdin"] .tonight-btn__art {
+  width: 28px;
+  height: 28px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14' shape-rendering='crispEdges'%3E%3Cpath fill='%23ffcc40' d='M3 0h3v1H3zM8 0h3v1H8zM2 1h2v2H2zM10 1h2v2h-2zM4 3h6v1H4zM6 1h2v2H6z'/%3E%3Cpath fill='%23d62c34' d='M1 4h12v3H1zM2 8h10v6H2z'/%3E%3Cpath fill='%2396162c' d='M2 7h10v1H2zM11 8h1v6h-1zM12 4h1v3h-1z'/%3E%3Cpath fill='%23ffcc40' d='M6 4h2v10H6z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+:root[data-theme="snowdin"] .tonight-btn:is(:hover, :focus-visible) .tonight-btn__art {
+  animation: sd-stir 0.5s steps(2) infinite;
+}
+
+@keyframes sd-stir {
+  from {
+    transform: translate(-2px, 0) rotate(-6deg);
+  }
+  to {
+    transform: translate(2px, -2px) rotate(6deg);
+  }
+}

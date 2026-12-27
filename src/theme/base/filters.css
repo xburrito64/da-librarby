@@ -20,6 +20,11 @@
   gap: 6px;
 }
 
+.filters__picks {
+  display: flex;
+  gap: 8px;
+}
+
 .filter {
   display: inline-flex;
   align-items: center;

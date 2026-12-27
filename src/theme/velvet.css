@@ -238,3 +238,109 @@
 :root[data-theme="velvet"] .film-here__label {
   color: #d9b67a;
 }
+
+/* "What shall we watch?": three tickets, printed out of a brass slot. */
+
+:root[data-theme="velvet"] .tonight {
+  --opening: 0s;
+  --pick-h: clamp(220px, calc(100vh - 490px), 450px);
+}
+
+:root[data-theme="velvet"] .tonight__scene {
+  background:
+    radial-gradient(60% 50% at 50% 0, rgba(240, 196, 119, 0.13), transparent),
+    linear-gradient(90deg, rgba(0, 0, 0, 0.5), transparent 18% 82%, rgba(0, 0, 0, 0.5)),
+    repeating-linear-gradient(90deg, #1d0a10 0 14px, #14060b 34px, #220c13 58px, #1d0a10 72px);
+}
+
+/* (Only what's come out of the slot shows.) */
+:root[data-theme="velvet"] .pick {
+  clip-path: inset(0 -60px -60px);
+}
+
+:root[data-theme="velvet"] .pick::before {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  left: -22px;
+  right: -22px;
+  height: 12px;
+  border-radius: 6px;
+  background: linear-gradient(#ffe6b0, #c99746 45%, #7a551e);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.6);
+}
+
+:root[data-theme="velvet"] .pick__sheet {
+  --hole: calc(6px + 12px + var(--pick-h) + 14px);
+  padding: 18px 12px 18px;
+  border-radius: 0 0 12px 12px;
+  background: linear-gradient(160deg, #2a2622, #1b191b 60%);
+  -webkit-mask:
+    radial-gradient(circle at 0 var(--hole), transparent 9px, #000 9.5px) 0 0 / 51% 100% no-repeat,
+    radial-gradient(circle at 100% var(--hole), transparent 9px, #000 9.5px) 100% 0 / 51% 100% no-repeat;
+  mask:
+    radial-gradient(circle at 0 var(--hole), transparent 9px, #000 9.5px) 0 0 / 51% 100% no-repeat,
+    radial-gradient(circle at 100% var(--hole), transparent 9px, #000 9.5px) 100% 0 / 51% 100% no-repeat;
+  animation: velvet-print 1.15s linear calc(var(--opens) - 0.35s) both;
+}
+
+@keyframes velvet-print {
+  0% {
+    transform: translateY(-101%);
+  }
+  22%,
+  27% {
+    transform: translateY(-74%);
+  }
+  48%,
+  53% {
+    transform: translateY(-46%);
+  }
+  74%,
+  79% {
+    transform: translateY(-19%);
+  }
+  93% {
+    transform: translateY(1.5%);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+:root[data-theme="velvet"] .pick {
+  width: calc(var(--pick-w) + 24px);
+}
+
+:root[data-theme="velvet"] .pick__art {
+  border-radius: 6px;
+  box-shadow: none;
+}
+
+:root[data-theme="velvet"] .pick__text {
+  margin-top: 14px;
+  padding-top: 6px;
+  border-top: 2px dashed rgba(240, 196, 119, 0.35);
+  opacity: 1;
+  transform: none;
+}
+
+:root[data-theme="velvet"] .pick :is(.pick__why, .pick__name, .pick__facts) {
+  margin-inline: 0;
+}
+
+:root[data-theme="velvet"] .pick.is-chosen .pick__sheet {
+  background: linear-gradient(160deg, #4b3d22, #2a231a 60%);
+}
+
+:root[data-theme="velvet"] .tonight-btn__art {
+  width: 30px;
+  height: 20px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 20'%3E%3Cpath fill='%23f0c477' d='M2 1h26a1 1 0 0 1 1 1v5a3 3 0 0 0 0 6v5a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1v-5a3 3 0 0 0 0-6V2a1 1 0 0 1 1-1z'/%3E%3Cpath stroke='%2309090c' stroke-width='1.500' stroke-dasharray='2 2' d='M20.500 2v16'/%3E%3Cpath fill='%2309090c' d='M10.500 5l1.500 3.200 3.500.4-2.600 2.400.7 3.500-3.100-1.800-3.100 1.800.7-3.500-2.600-2.400 3.500-.4z'/%3E%3C/svg%3E") center / contain no-repeat;
+  transition: transform 0.3s var(--ease);
+}
+
+:root[data-theme="velvet"] .tonight-btn:is(:hover, :focus-visible) .tonight-btn__art {
+  transform: rotate(-12deg) scale(1.1);
+}

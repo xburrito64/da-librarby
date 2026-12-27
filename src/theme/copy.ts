@@ -62,6 +62,10 @@ export interface Copy {
   /** A show is opened after a long break ("6 weeks"); and what the look back is called. */
   lookBack: (away: string) => string;
   storySoFar: string;
+  /** "What shall we watch?": the button on Home; the three cards' heading; asking for others, and, once
+   *  that's been done twice, for the app to pick; what it says then, and the way out of that; and when
+   *  there's nothing that fits. */
+  tonight: { button: string; title: string; again: string; decide: string; decided: string; refuse: string; none: string };
   /** A movie page's "Check" button shows this in place of the description. None by default.
    *  Lines after the first that start with "* " get the same mark as a text box's first line. */
   check?: (movie: CheckInfo) => string;
@@ -109,6 +113,15 @@ const COPY: Copy = {
   filmHere: "This film came out here",
   lookBack: (away) => `It's been ${away}. A quick look back?`,
   storySoFar: "The story so far",
+  tonight: {
+    button: "What shall we watch?",
+    title: "One of these?",
+    again: "Three others",
+    decide: "You pick, then",
+    decided: "This one. Trust me.",
+    refuse: "No, let me look around",
+    none: "Nothing here fits that right now. Try asking for something else.",
+  },
   statsTab: "Watch time",
   statsEmpty: "Nothing watched yet. Once you've watched something, how much and when shows up here.",
   statsFacts: { longest: "Longest day", late: "Night owl", day: "Favourite day", binge: "Biggest binge", peak: "Busiest hour" },

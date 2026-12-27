@@ -23,6 +23,8 @@ import UpdateNote from "../ui/UpdateNote";
 import { RateHost, RatingNotes } from "../rating/Rating";
 import { ShuffleContext } from "./shuffle";
 import { movedText, SecondPlaceNote } from "./SafetyCopies";
+import { PersonPage } from "./People";
+import { upNext } from "./api";
 import TitlePage from "./TitlePage";
 import Settings, { type SettingsSection } from "./Settings";
 import Typed from "../ui/Typed";
@@ -59,6 +61,9 @@ export default function LibraryView({
   const [openTitle, setOpenTitle] = useState<number | null>(null);
   /** The show page's details, loaded before it opens so its first picture is complete. */
   const [openDetail, setOpenDetail] = useState<TitleDetail | null>(null);
+  /** Someone's page is open, and the ones before it; `from`: the show whose cast they were picked in. */
+  const [people, setPeople] = useState<{ name: string; from: number | null }[]>([]);
+  const someone = people.length > 0 ? people[people.length - 1] : null;
   /** The cover it was opened from, to glide back to. */
   const openedFrom = useRef<HTMLElement | null>(null);
   const [settings, setSettings] = useState<SettingsSection | null>(null);
@@ -202,10 +207,36 @@ export default function LibraryView({
     });
   }, []);
 
+  const openPerson = useCallback(
+    (name: string) => {
+      setPeople((list) => [...list.slice(-19), { name, from: openTitle }]);
+      transition(() => setOpenTitle(null));
+      setQuery("");
+    },
+    [openTitle],
+  );
+
+  /** Back to where they were picked: the show's page, or the search. */
+  const closePerson = useCallback(() => {
+    setPeople((list) => list.slice(0, -1));
+    if (someone?.from != null) open(someone.from);
+  }, [someone, open]);
+
+  /** Plays a show from where it was left, like its own Play button. */
+  const playTitle = useCallback(
+    (id: number) =>
+      library.title(id).then((detail) => {
+        const up = detail && upNext(detail);
+        if (up) onPlay(up.file.id);
+        else open(id);
+      }),
+    [onPlay, open],
+  );
+
   // Esc or the mouse's back button leaves a show page (unless a dialog is open; Esc closes that first).
   useEffect(() => {
-    if (!active || openTitle == null || settings) return;
-    const back = () => !document.querySelector(".modal") && close();
+    if (!active || (openTitle == null && !someone) || settings) return;
+    const back = () => !document.querySelector(".modal") && (openTitle != null ? close() : closePerson());
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && back();
     const onMouse = (e: MouseEvent) => e.button === 3 && back();
     window.addEventListener("keydown", onKey);
@@ -214,7 +245,7 @@ export default function LibraryView({
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("mouseup", onMouse);
     };
-  }, [active, openTitle, settings, close]);
+  }, [active, openTitle, someone, settings, close, closePerson]);
 
   // Coming back to the app (after a download, say) looks for new files.
   useEffect(() => {
@@ -251,7 +282,10 @@ export default function LibraryView({
 
   const search = (text: string) => {
     setQuery(text);
-    if (text.trim()) setOpenTitle(null);
+    if (text.trim()) {
+      setOpenTitle(null);
+      setPeople([]);
+    }
   };
 
   const sorted = useMemo(
@@ -271,6 +305,7 @@ export default function LibraryView({
   const goTo = (next: Tab) =>
     startTransition(() => {
       setOpenTitle(null);
+      setPeople([]);
       setQuery("");
       setTab(next);
     });
@@ -278,7 +313,7 @@ export default function LibraryView({
   return (
     <ContextMenuProvider>
     <ShuffleContext.Provider value={onShuffle}>
-    <div className={`app ${scrolled ? "app--scrolled" : ""} ${openTitle != null ? "app--title" : ""}`}>
+    <div className={`app ${scrolled ? "app--scrolled" : ""} ${openTitle != null || someone ? "app--title" : ""}`}>
       {Decor && <Decor active={active} options={themeOptions} />}
       <nav className="nav">
         <button
@@ -287,7 +322,7 @@ export default function LibraryView({
             // A theme that answers clicks on the name (Snowdin's sign) keeps you where you are;
             // otherwise the name is a way back Home.
             const stay = brandClick != null;
-            const atHome = stay || (tab === "home" && openTitle == null && !query.trim());
+            const atHome = stay || (tab === "home" && openTitle == null && !someone && !query.trim());
             const line = brandClick?.({ sound: playSound });
             if (line) setSaid({ text: line, n: Date.now() });
             else if (atHome && copy.brandLines.length > 0) {
@@ -305,7 +340,7 @@ export default function LibraryView({
           {(["home", ...kinds, "stats"] as Tab[]).map((t) => (
             <button
               key={t}
-              className={`nav__tab ${tab === t && openTitle == null && !query.trim() ? "is-active" : ""}`}
+              className={`nav__tab ${tab === t && openTitle == null && !someone && !query.trim() ? "is-active" : ""}`}
               onClick={() => goTo(t)}
             >
               {t === "home" ? "Home" : t === "stats" ? copy.statsTab : KIND_LABELS[t]}
@@ -360,14 +395,27 @@ export default function LibraryView({
         continueList={continueList}
         loaded={titles != null && libraries != null}
         hasLibraries={(libraries?.length ?? 0) > 0}
-        active={openTitle == null}
+        active={openTitle == null && !someone}
         onTab={goTo}
         onOpen={open}
         onPlay={onPlay}
+        onPerson={openPerson}
         onScrolled={setScrolled}
         onAddFolder={() => setSettings("library")}
         onSetupKey={hasKey ? undefined : () => setSettings("online")}
       />
+      {someone && (
+        <PersonPage
+          key={`${people.length}-${someone.name}`}
+          name={someone.name}
+          titles={sorted}
+          covered={openTitle != null}
+          onBack={closePerson}
+          onOpen={open}
+          onPlay={playTitle}
+          onScrolled={setScrolled}
+        />
+      )}
       {openTitle != null && (
         <TitlePage
           key={openTitle}
@@ -377,6 +425,7 @@ export default function LibraryView({
           onBack={close}
           onPlay={onPlay}
           onOpen={open}
+          onPerson={openPerson}
           onScrolled={setScrolled}
         />
       )}
@@ -384,7 +433,7 @@ export default function LibraryView({
       <UpdateNote />
       {/* "How was it?" for things just finished, on the home screen (or, once, about a second copy);
           before that, "you were last awake around...". */}
-      {active && tab === "home" && openTitle == null && !query.trim() && !settings && (
+      {active && tab === "home" && openTitle == null && !someone && !query.trim() && !settings && (
         <AwakeNote onPlay={onPlay} otherwise={<RatingNotes otherwise={<SecondPlaceNote />} />} />
       )}
       <RateHost />

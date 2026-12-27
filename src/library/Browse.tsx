@@ -16,26 +16,31 @@ import {
   type FoundFile,
   type Library,
   type LibraryKind,
+  type Role,
   type SearchResults,
   type TitleSummary,
 } from "./api";
-import { useContextMenu } from "../ui/ContextMenu";
+import { useContextMenu, type MenuEntry } from "../ui/ContextMenu";
 import { getSetting, setSetting } from "../ui/settings";
 import type { Tab } from "./LibraryView";
-import { CheckIcon, ChevronLeft, ChevronRight, CloseIcon, CopyIcon, DiceIcon, FolderIcon, InfoIcon, PlayIcon, PlusIcon, ShuffleIcon, StarIcon, UndoIcon } from "../ui/icons";
+import { CheckIcon, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, CloseIcon, CopyIcon, DiceIcon, FolderIcon, HideIcon, InfoIcon, PlayIcon, PlusIcon, ShuffleIcon, StarIcon, UndoIcon } from "../ui/icons";
 import { copyTitleForGrimoire } from "./grimoire";
 import { CoverRating, openRate } from "../rating/Rating";
-import { useRatingSettings } from "../rating/settings";
+import { setRatingSettings, useRatingSettings } from "../rating/settings";
 import Typed from "../ui/Typed";
 import WatchStats from "./WatchStats";
 import { useShuffle } from "./shuffle";
 import { FillTag } from "./filler";
 import { PictureVeil, Veiled } from "./Veil";
 import { covered, coveredItem, hasName, useVeil } from "./veilRules";
+import { decadeOf, FILM_LENGTHS, longAgo, matches, partsOf, SHOW_LENGTHS, statusOf, type Status } from "./titleRules";
+import { moved, ROWS, setHidden, setHome, useHidden, useHome, useShelf, type RowId } from "./homeRules";
+import { playedAs } from "./Face";
+import { PersonButton, roleText } from "./People";
+import Tonight from "./Tonight";
 import { useCopy } from "../theme/copy";
 import { playSound } from "../theme/sound";
 
-const KINDS: LibraryKind[] = ["anime", "shows", "movies"];
 const SPOTLIGHT_SIZE = 6;
 const SPOTLIGHT_SECONDS = 9;
 
@@ -55,6 +60,8 @@ interface Props {
   /** `from`: the cover it was opened from, which grows into the show page. */
   onOpen: (id: number, from?: HTMLElement | null) => void;
   onPlay: (fileId: number) => void;
+  /** Opens someone's page. */
+  onPerson: (name: string) => void;
   onScrolled: (scrolled: boolean) => void;
   onAddFolder: () => void;
   /** Set when there's no TMDB key yet: opens the settings where it goes. */
@@ -74,8 +81,6 @@ const SORTS: { id: SortKey; label: string }[] = [
 /** Rated this or better (8 out of 10, 4 stars, "Loved it"), it's among your favourites. */
 const FAVOURITE_FROM = 80;
 
-type Status = "all" | "new" | "started" | "unstarted" | "finished";
-
 const STATUSES: { id: Status; label: string }[] = [
   { id: "all", label: "All" },
   { id: "unstarted", label: "Not started" },
@@ -89,25 +94,16 @@ interface Filters {
   status: Status;
   genre: string | null;
   myList: boolean;
+  /** One of FILM_LENGTHS or SHOW_LENGTHS. */
+  length: string | null;
+  decade: number | null;
+  /** Finished, and not touched for half a year. */
+  longAgo: boolean;
+  /** All but what's finished. */
+  unfinished: boolean;
 }
 
-const NO_FILTERS: Filters = { status: "all", genre: null, myList: false };
-
-function statusOf(t: TitleSummary): Exclude<Status, "all" | "new"> {
-  const total = Math.max(1, t.episodes + t.movies);
-  if (t.watched >= total) return "finished";
-  // Being watched again, however far along.
-  if (t.round != null) return "started";
-  // Only what's really been watched counts: opening something for a moment, or progress taken
-  // away again ("Mark as unwatched", "Play from the beginning"), doesn't.
-  return t.watched > 0 || t.started > 0 ? "started" : "unstarted";
-}
-
-function matches(t: TitleSummary, status: Status) {
-  if (status === "all") return true;
-  if (status === "new") return t.isNew || t.newCount > 0;
-  return statusOf(t) === status;
-}
+const NO_FILTERS: Filters = { status: "all", genre: null, myList: false, length: null, decade: null, longAgo: false, unfinished: false };
 
 function sortTitles(titles: TitleSummary[], sort: SortKey) {
   const list = titles.slice();
@@ -119,8 +115,13 @@ function sortTitles(titles: TitleSummary[], sort: SortKey) {
   return list;
 }
 
-export default function Browse({ tab, titles, offline, query, continueList, loaded, hasLibraries, active, onTab, onOpen, onPlay, onScrolled, onAddFolder, onSetupKey }: Props) {
+export default function Browse({ tab, titles: everything, offline, query, continueList: goingOn, loaded, hasLibraries, active, onTab, onOpen, onPlay, onPerson, onScrolled, onAddFolder, onSetupKey }: Props) {
   const ref = useRef<HTMLDivElement>(null);
+  // What's hidden stays off the shelves; searching still finds it.
+  const hidden = useHidden();
+  const titles = useShelf(everything);
+  const continueList = useMemo(() => goingOn.filter((c) => !hidden.has(c.titleId)), [goingOn, hidden]);
+  const { order, off } = useHome();
   const [sort, setSort] = useState<SortKey>("name");
   /** Each kind's page keeps its own filters while the app is open. */
   const [filters, setFilters] = useState<Partial<Record<LibraryKind, Filters>>>({});
@@ -152,6 +153,7 @@ export default function Browse({ tab, titles, offline, query, continueList, load
   );
   // What you rated 8 or more, the best first (a row on Home, if Settings says so).
   const { favourites: showFavourites } = useRatingSettings();
+  const rowMenu = useContextMenu();
   const favourites = useMemo(
     () => titles.filter((t) => t.rating != null && t.rating >= FAVOURITE_FROM).sort((a, b) => b.rating! - a.rating! || a.name.localeCompare(b.name)),
     [titles],
@@ -172,9 +174,35 @@ export default function Browse({ tab, titles, offline, query, continueList, load
 
   // "Surprise me": something of this kind that isn't finished yet.
   const surprise = (list: TitleSummary[]) => {
-    const open = list.filter((t) => t.online && t.watched < Math.max(1, t.episodes + t.movies - t.skipped));
+    const open = list.filter((t) => t.online && t.watched < partsOf(t));
     const pool = open.length > 0 ? open : list;
     if (pool.length > 0) play(pool[Math.floor(Math.random() * pool.length)].id);
+  };
+
+  const [asking, setAsking] = useState(false);
+  const tonight = useCopy().tonight;
+
+  // Home's rows, in the order picked for them (right-click a row's name, or Settings).
+  const rowTitles = (id: Exclude<RowId, "continue">) => (id === "list" ? myList : id === "favourites" ? favourites : (byKind.get(id) ?? []));
+  const rowOn = (id: RowId) => (id === "favourites" ? showFavourites : !off.includes(id));
+  const rowShows = (id: RowId) => rowOn(id) && (id === "continue" ? continueList : rowTitles(id)).length > 0;
+  const rowEntries = (id: RowId, label: string): MenuEntry[] => {
+    const shown = order.filter(rowShows);
+    const move = (by: -1 | 1) => setHome({ order: moved(order, id, by, rowShows), off });
+    return [
+      ...(shown[0] !== id ? [{ label: "Move up", icon: <ChevronUp />, onSelect: () => move(-1) }] : []),
+      ...(shown[shown.length - 1] !== id ? [{ label: "Move down", icon: <ChevronDown />, onSelect: () => move(1) }] : []),
+      "divider",
+      {
+        label: "Hide this row",
+        icon: <CloseIcon />,
+        onSelect: () => {
+          if (id === "favourites") setRatingSettings({ favourites: false });
+          else setHome({ order, off: [...off, id] });
+          say(`“${label}” is off Home now. Settings, under General, brings it back.`);
+        },
+      },
+    ];
   };
 
   // Home stays made (hidden) while another page shows: made again each time it came back, all of
@@ -183,38 +211,36 @@ export default function Browse({ tab, titles, offline, query, continueList, load
   const hasHome = loaded && hasLibraries && titles.length > 0;
   const home = hasHome && (
     <>
-      <Spotlight titles={titles} onOpen={onOpen} onPlay={play} shown={homeShown && active} />
+      <Spotlight titles={titles} onOpen={onOpen} onPlay={play} shown={homeShown && active && !asking} />
       <div className="home__rows">
         <OfflineNote offline={offline} titles={titles} />
         <KeyNote titles={titles} onSetup={onSetupKey} />
-        {continueList.length > 0 && (
-          <Row label="Continue watching" count={continueList.length} wide>
-            {continueList.map((c) => (
-              <ContinueCard key={c.fileId} item={c} onPlay={onPlay} onOpen={onOpen} />
-            ))}
-          </Row>
-        )}
-        {myList.length > 0 && (
-          <Row label="My List" count={myList.length}>
-            {myList.map((t) => (
-              <Card key={t.id} title={t} onOpen={onOpen} onPlay={play} />
-            ))}
-          </Row>
-        )}
-        {showFavourites && favourites.length > 0 && (
-          <Row label="Your favourites" count={favourites.length}>
-            {favourites.map((t) => (
-              <Card key={t.id} title={t} onOpen={onOpen} onPlay={play} />
-            ))}
-          </Row>
-        )}
-        {KINDS.filter((k) => byKind.has(k)).map((k) => (
-          <Row key={k} label={KIND_LABELS[k]} count={byKind.get(k)!.length} onMore={() => onTab(k)}>
-            {byKind.get(k)!.map((t) => (
-              <Card key={t.id} title={t} onOpen={onOpen} onPlay={play} />
-            ))}
-          </Row>
-        ))}
+        <div className="tonight-ask">
+          <button className="tonight-btn" onClick={() => setAsking(true)}>
+            <span className="tonight-btn__art" aria-hidden="true" />
+            {tonight.button}
+          </button>
+        </div>
+        {order.filter(rowShows).map((id) => {
+          const label = ROWS.find((r) => r.id === id)!.label;
+          const arrange = (e: React.MouseEvent) => rowMenu(e, rowEntries(id, label));
+          if (id === "continue")
+            return (
+              <Row key={id} label={label} count={continueList.length} wide onArrange={arrange}>
+                {continueList.map((c) => (
+                  <ContinueCard key={c.fileId} item={c} onPlay={onPlay} onOpen={onOpen} />
+                ))}
+              </Row>
+            );
+          const list = rowTitles(id);
+          return (
+            <Row key={id} label={label} count={list.length} onMore={id === "list" || id === "favourites" ? undefined : () => onTab(id)} onArrange={arrange}>
+              {list.map((t) => (
+                <Card key={t.id} title={t} onOpen={onOpen} onPlay={play} />
+              ))}
+            </Row>
+          );
+        })}
         <HomeEnd />
       </div>
     </>
@@ -223,19 +249,31 @@ export default function Browse({ tab, titles, offline, query, continueList, load
   let content;
   if (!loaded) content = null;
   else if (!hasLibraries || titles.length === 0) content = <Empty hasLibraries={hasLibraries} onAddFolder={onAddFolder} />;
-  else if (query) content = <Search query={query} titles={titles} onOpen={onOpen} onPlay={onPlay} onPlayTitle={play} />;
+  else if (query) content = <Search query={query} titles={everything} onPerson={onPerson} onOpen={onOpen} onPlay={onPlay} onPlayTitle={play} />;
   else if (tab === "stats") content = <WatchStats titles={titles} onOpen={onOpen} />;
   else if (tab === "home") content = null;
   else {
     const all = byKind.get(tab) ?? [];
     const f = filters[tab] ?? NO_FILTERS;
     const setF = (change: Partial<Filters>) => setFilters((prev) => ({ ...prev, [tab]: { ...f, ...change } }));
-    // Statuses are counted among what the genre and My List leave over.
-    const narrowed = all.filter((t) => (!f.genre || t.genres.includes(f.genre)) && (!f.myList || t.listedAt != null));
+    const now = Date.now() / 1000;
+    const lengths = tab === "movies" ? FILM_LENGTHS : SHOW_LENGTHS;
+    const length = lengths.find((l) => l.id === f.length);
+    const decades = [...new Set(all.map(decadeOf).filter((d): d is number => d != null))].sort((a, b) => b - a);
+    // Statuses are counted among what the other filters leave over.
+    const narrowed = all.filter(
+      (t) =>
+        (!f.genre || t.genres.includes(f.genre)) &&
+        (!f.myList || t.listedAt != null) &&
+        (!length || length.fits(t)) &&
+        (f.decade == null || decadeOf(t) === f.decade) &&
+        (!f.longAgo || longAgo(t, now)) &&
+        (!f.unfinished || statusOf(t) !== "finished"),
+    );
     const list = sortTitles(narrowed.filter((t) => matches(t, f.status)), sort);
     const genres = [...all.flatMap((t) => t.genres).reduce((m, g) => m.set(g, (m.get(g) ?? 0) + 1), new Map<string, number>())]
       .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
-    const filtered = f.status !== "all" || f.genre != null || f.myList;
+    const filtered = f.status !== "all" || f.genre != null || f.myList || f.length != null || f.decade != null || f.longAgo || f.unfinished;
     content = (
       <section className="grid-page">
         <header className="grid-page__head">
@@ -281,21 +319,51 @@ export default function Browse({ tab, titles, offline, query, continueList, load
               My List
             </button>
           )}
-          {genres.length > 0 && (
-            <select
-              className="input sort-select"
-              value={f.genre ?? ""}
-              onChange={(e) => setF({ genre: e.target.value || null })}
-              aria-label="Genre"
-            >
-              <option value="">All genres</option>
-              {genres.map(([g, n]) => (
-                <option key={g} value={g}>
-                  {g} ({n})
+          {(f.longAgo || all.some((t) => longAgo(t, now))) && (
+            <button className={`filter ${f.longAgo ? "is-on" : ""}`} aria-pressed={f.longAgo} onClick={() => setF({ longAgo: !f.longAgo, unfinished: false })} title="Finished, and not watched for half a year">
+              Not seen for ages
+            </button>
+          )}
+          {(f.unfinished || all.some((t) => statusOf(t) === "finished")) && (
+            <button className={`filter ${f.unfinished ? "is-on" : ""}`} aria-pressed={f.unfinished} onClick={() => setF({ unfinished: !f.unfinished, longAgo: false, status: f.status === "finished" ? "all" : f.status })}>
+              Hide finished
+            </button>
+          )}
+          <div className="filters__picks">
+            <select className="input sort-select" value={f.length ?? ""} onChange={(e) => setF({ length: e.target.value || null })} aria-label="Length">
+              <option value="">Any length</option>
+              {lengths.map((l) => (
+                <option key={l.id} value={l.id}>
+                  {l.label} ({all.filter(l.fits).length})
                 </option>
               ))}
             </select>
-          )}
+            {decades.length > 1 && (
+              <select className="input sort-select" value={f.decade ?? ""} onChange={(e) => setF({ decade: e.target.value ? Number(e.target.value) : null })} aria-label="Decade">
+                <option value="">Any decade</option>
+                {decades.map((d) => (
+                  <option key={d} value={d}>
+                    {d}s ({all.filter((t) => decadeOf(t) === d).length})
+                  </option>
+                ))}
+              </select>
+            )}
+            {genres.length > 0 && (
+              <select
+                className="input sort-select"
+                value={f.genre ?? ""}
+                onChange={(e) => setF({ genre: e.target.value || null })}
+                aria-label="Genre"
+              >
+                <option value="">All genres</option>
+                {genres.map(([g, n]) => (
+                  <option key={g} value={g}>
+                    {g} ({n})
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
         </div>
         <OfflineNote offline={offline} titles={list} />
         <KeyNote titles={all} onSetup={onSetupKey} />
@@ -320,7 +388,7 @@ export default function Browse({ tab, titles, offline, query, continueList, load
   return (
     <div
       ref={ref}
-      className={`view browse ${tab === "home" && !query ? "view--hero" : ""} ${active ? "" : "is-covered"}`}
+      className={`view browse ${tab === "home" && !query ? "view--hero" : ""} ${active && !asking ? "" : "is-covered"}`}
       onScroll={(e) => onScrolled(e.currentTarget.scrollTop > 8)}
     >
       {home && (
@@ -328,6 +396,7 @@ export default function Browse({ tab, titles, offline, query, continueList, load
           {home}
         </div>
       )}
+      {asking && active && <Tonight titles={titles} onPlay={onPlay} onOpen={onOpen} onClose={() => setAsking(false)} />}
       {content && (
         <div className="page-in" key={query ? "search" : tab}>
           {content}
@@ -370,16 +439,36 @@ function OfflineNote({ offline, titles }: { offline: Library[]; titles: TitleSum
   );
 }
 
-/** Search results: shows and movies, then matching episodes. */
+/** A genre or a studio, once enough of its name is typed ("horr", "ghibli"), with everything of it. */
+function genreOf(query: string, titles: TitleSummary[]) {
+  const typed = query.toLowerCase();
+  if (typed.length < 4) return null;
+  const name = [...new Set(titles.flatMap((t) => t.genres))].sort((a, b) => a.length - b.length).find((g) => g.toLowerCase().startsWith(typed));
+  if (name) return { name, titles: titles.filter((t) => t.genres.includes(name)) };
+  const studio = titles.map((t) => t.studio).find((s) => s && ` ${s.toLowerCase()}`.includes(` ${typed}`));
+  return studio ? { name: studio, titles: titles.filter((t) => t.studio === studio) } : null;
+}
+
+/** "Sophie in Howl's Moving Castle" */
+function personNote(role: Role, titles: Map<number, TitleSummary>) {
+  const name = titles.get(role.titleId)?.name;
+  return [role.job ? null : playedAs(role.character), name && `${role.job ? roleText(role) + ":" : "in"} ${name}`].filter(Boolean).join(" ");
+}
+
+const say = (text: string) => window.dispatchEvent(new CustomEvent("da:say", { detail: text }));
+
+/** Search results: shows and movies, people, a genre, then matching episodes. */
 function Search({
   query,
   titles,
+  onPerson,
   onOpen,
   onPlay,
   onPlayTitle,
 }: {
   query: string;
   titles: TitleSummary[];
+  onPerson: (name: string) => void;
   onOpen: (id: number) => void;
   onPlay: (fileId: number) => void;
   onPlayTitle: (id: number) => void;
@@ -400,7 +489,8 @@ function Search({
 
   const copy = useCopy();
   const veil = useVeil();
-  const nothing = !!results && results.titles.length === 0 && results.files.length === 0;
+  const genre = genreOf(query, titles);
+  const nothing = !!results && results.titles.length === 0 && results.files.length === 0 && results.people.length === 0 && !genre;
   const secret = copy.searchSecrets[query.toLowerCase()];
   useEffect(() => {
     if (secret) playSound("save");
@@ -408,8 +498,12 @@ function Search({
   }, [nothing, query, secret]);
 
   const byId = new Map(titles.map((t) => [t.id, t]));
-  const shows = (results?.titles ?? []).map((id) => byId.get(id)).filter((t): t is TitleSummary => !!t);
+  // (A genre's name spelled right beats titles that only look like it.)
+  const shows = (results && !(results.nearly && genre) ? results.titles : []).map((id) => byId.get(id)).filter((t): t is TitleSummary => !!t);
   const files = results?.files ?? [];
+  const people = results?.people ?? [];
+  const count = (n: number, what: string, some = what + "s") => (n > 0 ? [`${n}${what === "episode" && n === 60 ? "+" : ""} ${n === 1 ? what : some}`] : []);
+  const found = [...count(shows.length, "title"), ...count(people.length, "person", "people"), ...(genre ? count(genre.titles.length, `under ${genre.name}`, `under ${genre.name}`) : []), ...count(files.length, "episode")];
   const code = (f: FoundFile) =>
     f.episode == null
       ? ""
@@ -421,13 +515,12 @@ function Search({
         <h1 className="grid-page__title">“{query}”</h1>
         {results && (
           <span className="grid-page__count">
-            {shows.length} show{shows.length === 1 ? "" : "s"} · {files.length}
-            {files.length === 60 ? "+" : ""} episode{files.length === 1 ? "" : "s"}
+            {found.join(" · ")}
           </span>
         )}
       </header>
       {secret && <Typed as="p" className="search__secret" text={secret} />}
-      {results && shows.length === 0 && files.length === 0 && !secret && (
+      {results && nothing && !secret && (
         <div className="search__none">
           <span className="search__none-art" aria-hidden="true" />
           <Typed as="p" className="search__none-text" text={copy.searchNone} />
@@ -435,9 +528,29 @@ function Search({
       )}
       {shows.length > 0 && (
         <>
-          <h2 className="section-title">Shows & movies</h2>
+          <h2 className="section-title">{results?.nearly ? "Did you mean…" : "Shows & movies"}</h2>
           <div className="grid search__titles">
             {shows.map((t) => (
+              <Card key={t.id} title={t} onOpen={onOpen} onPlay={onPlayTitle} />
+            ))}
+          </div>
+        </>
+      )}
+      {people.length > 0 && (
+        <>
+          <h2 className="section-title">People</h2>
+          <div className="cast search__people">
+            {people.map((p) => (
+              <PersonButton key={p.name} person={{ name: p.name, photo: p.photo, note: p.roles.length === 1 ? personNote(p.roles[0], byId) : `In ${p.roles.length} titles` }} onPerson={onPerson} />
+            ))}
+          </div>
+        </>
+      )}
+      {genre && (
+        <>
+          <h2 className="section-title">{genre.name}</h2>
+          <div className="grid search__titles">
+            {genre.titles.map((t) => (
               <Card key={t.id} title={t} onOpen={onOpen} onPlay={onPlayTitle} />
             ))}
           </div>
@@ -580,7 +693,22 @@ function Spotlight({ titles, onOpen, onPlay, shown }: { titles: TitleSummary[]; 
 }
 
 /** A sideways-scrolling row of cards. */
-function Row({ label, count, wide, onMore, children }: { label: string; count: number; wide?: boolean; onMore?: () => void; children: React.ReactNode }) {
+function Row({
+  label,
+  count,
+  wide,
+  onMore,
+  onArrange,
+  children,
+}: {
+  label: string;
+  count: number;
+  wide?: boolean;
+  onMore?: () => void;
+  /** Right-click on its name: move or hide it. */
+  onArrange?: (e: React.MouseEvent) => void;
+  children: React.ReactNode;
+}) {
   const track = useRef<HTMLDivElement>(null);
   const [edges, setEdges] = useState({ start: true, end: false });
 
@@ -612,7 +740,7 @@ function Row({ label, count, wide, onMore, children }: { label: string; count: n
 
   return (
     <section className={`row ${wide ? "row--wide" : ""}`}>
-      <div className="row__head">
+      <div className="row__head" onContextMenu={onArrange}>
         <h2 className="row__title">{label}</h2>
         <span className="row__count">{count}</span>
         {onMore && (
@@ -697,7 +825,8 @@ function ContinueCard({ item, onPlay, onOpen }: { item: ContinueItem; onPlay: (f
 export function Card({ title, onOpen, onPlay }: { title: TitleSummary; onOpen: (id: number, from?: HTMLElement | null) => void; onPlay: (id: number) => void }) {
   const openMenu = useContextMenu();
   const shuffle = useShuffle();
-  const total = Math.max(1, title.episodes + title.movies - title.skipped);
+  const hidden = useHidden().has(title.id);
+  const total = partsOf(title);
   const finished = title.watched >= total;
   const badge = title.isNew ? "New" : title.newCount > 0 ? `${title.newCount} new` : null;
   // Where you are with it, for themes that show it on the cover: just added, new episodes,
@@ -706,7 +835,7 @@ export function Card({ title, onOpen, onPlay }: { title: TitleSummary; onOpen: (
   const state = title.isNew ? "added" : badge ? "new" : done != null ? "partway" : finished ? "finished" : undefined;
   return (
     <button
-      className={`card ${title.online ? "" : "card--offline"}`}
+      className={`card ${title.online ? "" : "card--offline"} ${hidden ? "card--hidden" : ""}`}
       data-id={title.id}
       data-state={state}
       data-progress={state === "partway" && done != null ? Math.min(9, Math.max(1, Math.round(done * 10))) : undefined}
@@ -732,6 +861,16 @@ export function Card({ title, onOpen, onPlay }: { title: TitleSummary; onOpen: (
             : { label: "Add to My List", icon: <PlusIcon />, onSelect: () => library.setListed(title.id, true), sfx: "save" },
           { label: "Open folder", icon: <FolderIcon />, onSelect: () => revealTitle(title.id) },
           { label: "Copy for Grimoire", icon: <CopyIcon />, onSelect: () => void copyTitleForGrimoire(title.id, title.name) },
+          hidden
+            ? { label: "Put back on the shelves", icon: <UndoIcon />, onSelect: () => setHidden(title.id, false) }
+            : {
+                label: "Hide from the shelves",
+                icon: <HideIcon />,
+                onSelect: () => {
+                  setHidden(title.id, true);
+                  say(`${title.name} is off the shelves. Searching still finds it, and Settings, under General, puts it back.`);
+                },
+              },
         ])
       }
       title={title.name}

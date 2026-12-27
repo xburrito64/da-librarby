@@ -14,6 +14,7 @@
 @import "./styles/title-page.css"; /* Show pages: laid out like a battle screen above Snowdin forest */
 @import "./styles/filler.css"; /* Filler marks and small questions */
 @import "./styles/veil.css"; /* The spoiler veil, films between the episodes, the story so far */
+@import "./styles/tonight.css"; /* "What shall we watch?" */
 @import "./styles/settings.css"; /* Fix match, and Settings as the game's menu screens */
 @import "./styles/player.css"; /* The player: pixel controls, an HP bar to seek, text-box menus */
 @import "./styles/extras.css"; /* Your own files, movie pages, the eaves and the string of lights */

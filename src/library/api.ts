@@ -106,6 +106,29 @@ export interface TitleSummary {
   tmdbMovieId: number | null;
   /** Your rating (10..100, i.e. 1.0..10.0), if you gave one. */
   rating: number | null;
+  /** Movies: how long it is, if known. */
+  minutes: number | null;
+}
+
+/** Someone in a cast. */
+export interface Person {
+  name: string;
+  character: string | null;
+  photo: string | null;
+}
+
+/** What someone did in one title: played somebody, or made it (`job`: "Director", "Creator"). */
+export interface Role {
+  titleId: number;
+  character: string | null;
+  job: string | null;
+}
+
+/** Someone, and everything of theirs in the library. */
+export interface Someone {
+  name: string;
+  photo: string | null;
+  roles: Role[];
 }
 
 /** Information from AniList/TMDB. */
@@ -178,7 +201,7 @@ export interface MovieExtra {
   budget: number | null;
   revenue: number | null;
   voteCount: number | null;
-  cast: { name: string; character: string | null; photo: string | null }[];
+  cast: Person[];
 }
 
 /** What's in a video file (see src-tauri/src/fileinfo.rs). */
@@ -336,6 +359,8 @@ export interface TitleDetail {
   upNext: { fileId: number; mode: "resume" | "next" | "start" } | null;
   /** Being watched again: which time around (2 = the second), and since when. */
   round: { number: number; startedAt: number } | null;
+  /** Shows: who's in it, and who created it (a film's are in `meta.extra`). */
+  people: { cast: Person[]; creators: string[] } | null;
   /** What was decided about its filler (null: asked when it comes up). */
   fillerChoice: "skip" | "watch" | null;
   fillerAhead: FillerAhead | null;
@@ -358,6 +383,8 @@ export const library = {
   titles: () => invoke<TitleSummary[]>("library_titles"),
   title: (id: number) => invoke<TitleDetail | null>("library_title", { id }),
   search: (query: string) => invoke<SearchResults>("library_search", { query }),
+  /** Someone by name, and what of theirs is here. */
+  person: (name: string) => invoke<Someone | null>("library_person", { name }),
   /** Puts a show or movie on My List, or takes it off. */
   setListed: (titleId: number, on: boolean) => invoke<void>("library_list_set", { titleId, on }),
   /** Which wide picture an anime shows; null lets the app decide. */
@@ -703,6 +730,9 @@ export interface FoundFile {
 
 export interface SearchResults {
   titles: number[];
+  /** The titles aren't spelled like that, only nearly. */
+  nearly: boolean;
+  people: Someone[];
   files: FoundFile[];
 }
 

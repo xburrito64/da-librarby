@@ -1,0 +1,135 @@
+/* People you can click, someone's page, and the player's list of who's in it; Home's rows in Settings */
+
+button.person {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
+.person__photo {
+  transition:
+    transform 0.25s var(--ease),
+    box-shadow 0.25s var(--ease);
+}
+
+button.person:is(:hover, :focus-visible) .person__photo {
+  transform: translateY(-3px);
+  box-shadow: 0 0 0 3px var(--accent);
+}
+
+button.person:is(:hover, :focus-visible) .person__name {
+  color: var(--accent);
+}
+
+.tp__credits .link {
+  font: inherit;
+}
+
+.search__people {
+  margin-bottom: 40px;
+}
+
+/* ---------- Someone's page ---------- */
+
+:root .people-page .tp__back {
+  position: static;
+  margin: calc(var(--tp-top) + 22px) 0 0 var(--gutter);
+}
+
+.people-page .grid-page {
+  padding-top: 22px;
+}
+
+.people-page__head {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  margin: 0 0 36px;
+}
+
+.people-page__head .person__photo {
+  flex: none;
+  width: 132px;
+  height: 132px;
+  margin: 0;
+}
+
+.people-page__head .person__initials {
+  font-size: 34px;
+}
+
+.people-page__sub {
+  margin: 8px 0 0;
+  color: var(--muted);
+}
+
+.credit {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.credit .card {
+  width: 100%;
+}
+
+.credit__as {
+  padding-left: var(--card-frame, 0);
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* ---------- Hidden titles (only searching finds them) ---------- */
+
+.card--hidden .card__art {
+  opacity: 0.45;
+}
+
+/* ---------- Home's rows, in Settings ---------- */
+
+.settings__title--next {
+  margin-top: 34px;
+}
+
+.home-rows {
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.home-rows__row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 6px;
+  padding: 6px 14px 6px 8px;
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.home-rows__name {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 0 8px 10px;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  text-align: left;
+}
+
+.home-rows__row.is-off .home-rows__name > :first-child {
+  color: var(--muted);
+}
+
+.home-rows__row .icon-btn:disabled {
+  opacity: 0.25;
+}

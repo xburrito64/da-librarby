@@ -1,7 +1,7 @@
 # The plan: what Da Librarby learns next
 
 Written 26 December 2026. It turns the research in [`other-apps.md`](../research/other-apps.md) (26 numbered
-ideas) into six rounds of work. **Rounds 1, 2 and 3 are built and installed (2026-12-27);** the rest isn't started. The numbers in brackets, like (2), are the
+ideas) into six rounds of work. **Rounds 1 to 4 are built and installed (2026-12-27);** the rest isn't started. The numbers in brackets, like (2), are the
 research's idea numbers.
 
 **In a hurry?** Read §1 and §8.

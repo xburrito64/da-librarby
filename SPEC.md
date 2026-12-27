@@ -163,6 +163,7 @@ scripts/
   perf-report.mjs         turns stress results into a report
   dev-copy.ps1 (+ .json)  runs a separate dev copy with debugging on (§15.4); dev-copy-stop.ps1 stops it
   shot.mjs                screenshots of the dev copy in every theme (§15.4)
+  art/                    draws art that ships as a file: Snowdin's ice and presents, Hollow's Eve's three doors
   make-filler.mjs         makes the filler list from SkipTheFiller's data (§6.6)
 index.html, vite.config.ts, tsconfig*.json, eslint.config.js (`npm run lint`), package.json (`npm test`: the interface checks, `*.test.ts` beside
                           the code they check)
@@ -173,7 +174,7 @@ src-tauri/
   src/lib.rs              app setup, plugins, command list, close handling
   src/library/            mod.rs (state, scan queue, commands), db/ (mod.rs: schema and upgrades;
                           libraries.rs, apply.rs (applying a scan), moves.rs (history follows), read.rs (grids, title pages),
-                          search.rs), scan.rs (walk folders), parse.rs (name reading), watch.rs (history),
+                          search.rs, people.rs (casts and makers)), scan.rs (walk folders), parse.rs (name reading), watch.rs (history),
                           rating.rs, watcher.rs (drives, focus rescans), drives.rs (drive numbers), backup.rs (safety
                           copies), filler.rs + filler.json, asleep.rs (takes back what played to nobody)
   src/metadata/           mod.rs (job runner, commands), store/ (all its DB reads/writes; mod.rs:
@@ -199,7 +200,9 @@ src/
                           details.tsx, Settings.tsx, WatchStats.tsx, MatchPicker.tsx,
                           BannerPicker.tsx, SafetyCopies.tsx, AwakeNote.tsx, filler.tsx, fillerRules.ts,
                           Veil.tsx + VeilChoices.tsx + veilRules.ts (spoilers), Story.tsx + storyRules.ts
-                          (films in place, the story so far, watch again), shuffle.ts, grimoire.ts
+                          (films in place, the story so far, watch again), Tonight.tsx + tonightRules.ts (what shall we
+                          watch), titleRules.ts (what the filters go by), HomeSettings.tsx + homeRules.ts (rows, hidden
+                          titles), People.tsx + Face.tsx (casts, someone's page), shuffle.ts, grimoire.ts
   player/                 PlayerView.tsx (state and layout, + .css), controls.tsx (volume, menus,
                           next-episode card, questions), rules.ts (its decisions, without a screen), sound.ts
                           (clear voices, night sound), tracks.ts (track names, remembered choices), mpv.ts,
@@ -257,7 +260,7 @@ uses a private test database. To touch the real data, start a process through WM
 
 ## 5. The database
 
-`src-tauri/src/library/db/mod.rs`. `SCHEMA_VERSION = 19`, kept in `PRAGMA user_version`. Migrations run
+`src-tauri/src/library/db/mod.rs`. `SCHEMA_VERSION = 20`, kept in `PRAGMA user_version`. Migrations run
 in order in `db::upgrade` (`if version < N { … }`); **add a new step at the end and bump
 `SCHEMA_VERSION`; never edit an old step.** Foreign keys on, `ON DELETE CASCADE` from libraries →
 titles → seasons/files → meta/watch rows.
@@ -292,6 +295,7 @@ their history along (§6.6). Only "Forget for good" on a folder that was set asi
 | `filler` | file_id | `kind` `filler`/`mixed`, and `hand` when marked by hand |
 | `filler_choice` | title_id | `mode` `skip`/`watch` (no row: ask). The view `filler_skipped` lists what's passed over |
 | `move_answers` | (old_title, new_title) | "Is this the same show?" answered |
+| `title_people` | title_id | Who's in a show and who made it, from TMDB: `tmdb_id` they were looked up for, `people` (JSON: `cast` with name, character, photo; `creators`). Films keep theirs in `title_meta.extra`. No row: not looked up yet |
 | `rounds` | (title_id, started_at) | Each time a show was started over (§8). No row: the first time around |
 | `marks` | file_id | The last mark by hand: `watched`, `at` (so a mark counts in the round it was made in) |
 
@@ -316,6 +320,8 @@ never read the TMDB key. Values written by the page are JSON.
 | `ui.veil`, `ui.veil.<titleId>` | veilRules.ts | What the spoiler veil covers (`pictures`, `names`, `texts`): everywhere, and a show's own choice |
 | `ui.veilAsked` | veilRules.ts | The one offer of the veil was answered |
 | `ui.lookedBack.<titleId>` | Story.tsx | The look back was offered and answered since the show was last watched |
+| `ui.home` | homeRules.ts | Home's rows: `order`, and which are `off` |
+| `ui.hide.<titleId>` | homeRules.ts | Kept off the shelves (follows a moved show) |
 | `ui.theme` | theme.ts | Chosen theme id |
 | `ui.seasonal` / `ui.seasonalSkip` | theme.ts | October switch on/off; year a theme was picked by hand in October |
 | `ui.theme.<id>` | options.ts | That theme's option values |
@@ -486,6 +492,7 @@ most once per round. Jobs:
   `MovieExtra::VERSION` (2); anime movies (cast/facts from TMDB); anime episodes with
   `details_at IS NULL`; titles with extras added since `extras_at` (§7.7).
 - **Banner** (only with a key): titles whose full-size TMDB backdrop hasn't been fetched (`banners_at IS NULL`).
+- **People** (only with a key, last in line): shows and anime with a TMDB number but no `title_people` row for it.
 
 Progress goes out as `metadata:status` (shown in the nav bar as "Getting info from …"). If a
 service is unreachable or the TMDB key is refused, the round stops with an error message and
@@ -539,6 +546,8 @@ language en-US. Images: posters `w780`, backdrops `original`, stills `w300`, cas
 - **Movies** (`match_movie`): by name + year; details include cast (12 shown, `CAST_SHOWN`),
   directors, writers, composers, producers, companies, countries, release date, original title and
   language, certification (US first), budget/revenue, collection and its parts.
+- **A show's people** (`show_people`): `aggregate_credits`, so everyone over all seasons, by how many episodes they were in; the
+  first 12 with photos, each with the part they had most, and the show's creators.
 - **Anime episodes:** the TMDB show for an anime is found by AniList's names + folder name
   (`anime_show`), then `map_episodes`; descriptions/stills saved into `file_meta`.
 - **Anime movies:** AniList first; TMDB adds cast/facts/backdrop. If AniList has no match (Attack on
@@ -683,6 +692,8 @@ next episode sat there paused).
   nearly mono; a quick release (300 ms) made the background swell between words, 2.5 s halves that. Switching while playing: no clicks, at most a 15 ms dip.
 - **Subtitle timing** (G earlier, H later, 0.1 s; also in the menu), remembered per file; a subtitle file dropped
   onto the video is used and remembered (`useSubtitleFixes`).
+- **In this film / In this show** (`CastMenu`, the two people in the bar): who's in it, whom they play, and on a click what
+  else here they're in (the same part in other films is said once). Not "who's this": the app doesn't know who's on screen.
 - **Fallen asleep** (`useSitting`, `asleep.rs`): Windows' last mouse or key press counts (`GetLastInputInfo`), so
   working with the mini player on is being awake. After 3 episodes and an hour without one, the next episode waits
   and the theme asks if anyone's there; any touch plays it. Back more than 2 minutes later (or after a sleep timer
@@ -789,20 +800,34 @@ theme's** (§12).
 
 - **Spotlight:** up to 6 random titles with a banner (picked once per visit), rotating every 9 s
   (paused on hover or when hidden), description typed, Play / More info.
-- **Rows:** offline note, TMDB-key note (shows/movies without a key), Continue watching (wide cards),
-  My List, Your favourites (rated ≥ 8/10, if turned on), then one row per kind with "See all";
+- **What shall we watch?** (`Tonight.tsx`, `tonightRules.ts`): a button under the spotlight, in each theme's own words. Three
+  cards at once: one you're in the middle of, one never started, one surprise (of another kind if the first two are alike;
+  also something rated ≥ 8 and not seen for half a year). Above them how long (one episode, a film, all evening) and a mood
+  (only moods with at least 3 titles). Each card says why: on your list, the season (Christmas in December, spooky in
+  October), the makers or series of one you loved, alike in most genres, short, well liked, waiting long... never the same reason twice on a
+  table. Plus what plays and when it ends ("before midnight", after 20:00). New cards twice; the third time the theme picks, and it comes to the
+  middle. Never from a drive that isn't connected, never a hidden title, never the middle of a series (`unseenBefore`). What was
+  dealt doesn't come back until the rest is used up. Tried on a copy of the owner's library: before that it could run dry, and said
+  "If you liked Naruto" on nearly every anime (half of all anime share three genres).
+- **Rows:** offline note, TMDB-key note (shows/movies without a key), then Continue watching (wide cards),
+  My List, Your favourites (rated ≥ 8/10, if turned on) and one row per kind with "See all", in the owner's order (right-click a
+  row's name: move up, move down, hide; or Settings → General);
   a theme closing line at the end (`homeEnd`, `lateNight` before 5 am, `december`).
 - Home stays mounted (hidden) while other pages show, so coming back is instant.
 - **Kind pages:** cover grid with count, **Surprise me** (plays something unfinished), sort
   (A–Z ignoring "The/A", recently added, recently watched, newest, your rating; saved), status
-  filters (All / Not started / In progress / Finished / New episodes, with counts), My List filter,
-  genre filter. Filters are per kind and kept while the app is open.
+  filters (All / Not started / In progress / Finished / New episodes, with counts), My List, Hide finished, Not seen for ages
+  (finished, over half a year ago; only shown when there are any), length (films in minutes, shows in episodes), decade and
+  genre. Filters are per kind and kept while the app is open.
 - **Cards:** cover (or placeholder name), "New"/"N new" badge, progress bar (shows: episodes
   watched; movies: part-way), rating, offline greying; `data-state` (`added`/`new`/`partway`/
   `finished`) and `data-progress` for themes. Right-click: Play, Shuffle, Show details, Rate, Mark
-  all watched/unwatched, My List, Open folder, Copy for Grimoire.
-- **Search:** debounced 120 ms; titles by folder name or matched name (every word must appear, up to
-  6 words, names starting with the query first), episodes/movies by title (max 60). Themes can add
+  all watched/unwatched, My List, Open folder, Copy for Grimoire, **Hide from the shelves** (gone from Home, the grids and
+  Tonight; search still finds it, and Settings → General lists the hidden ones to bring back).
+- **Search** (`db/search.rs`; debounced 120 ms, 12–45 ms in the owner's library in an unoptimised build): titles by folder name, matched name or, for
+  anime, AniList's other names ("shingeki no kyojin"); every word must appear, up to 6 words, names starting with the query first; episodes/movies by title (max 60).
+  Only when nothing fits, names that nearly do ("Did you mean…", `strsim`: one letter off in a short word, two in a long one). Also
+  **people** (with their page), and a genre or studio once enough of it is typed. Themes can add
   secret words (`searchSecrets`) and a "nothing found" line.
 - **Empty states** when there are no libraries or nothing was found.
 
@@ -836,6 +861,9 @@ theme's** (§12).
   both dates are known and in order; a film more than about two years after the last episode isn't placed.
 - **The story so far** (`storySoFar`): offered when a show is opened after more than 30 days, and always behind a link in
   the "where you are" line: the last four finished episodes and where you stopped, nothing beyond.
+- **People** (`People.tsx`): shows have a cast at the bottom too ("Voices" for anime), and the makers' names can be clicked. **Someone's
+  page**: everything of theirs that's here, whom they play, and how many of those you know. Pages open on top of each other
+  and Back goes one step at a time.
 - **Extras** (collapsible), grouped under their headings; with both seasons and movies, the Movies
   tab shows movie extras and the seasons the rest.
 - **Movie pages** (`tp--movie`): artwork fills the window, then **About** (the film, your copy of it
@@ -847,7 +875,7 @@ theme's** (§12).
 Sections: **Appearance** (interface size 70–160 % + grow with window; theme cards with live
 previews; Hollow's Eve in October switch; the current theme's options; its own-files folder),
 **Ratings** (§11), **General** (Start with Windows, Keep playing in the corner, the next episode's countdown, Notice when I
-fall asleep, Look up openings online, Hide spoilers, note on automatic finding), **Library folders** (list/add/set aside/bring back/forget, Look for new files, safety copies,
+fall asleep, Look up openings online, Hide spoilers, note on automatic finding, Home's rows, hidden titles), **Library folders** (list/add/set aside/bring back/forget, Look for new files, safety copies,
 Copy everything for Grimoire),
 **Online info** (TMDB key with a step-by-step guide, shown only by its last 4 characters),
 **Shortcuts**, **About** (version, check for updates, auto-check switch, credits).
@@ -919,6 +947,11 @@ extras API). This section is the summary plus what's not written there.
   it's left halfway: transitions, not keyframes, for whatever moves. A film
   between the episodes: a signpost on the path in Snowdin, a headstone with its poster in Hollow's Eve. Words in `copy.ts`
   (`veilOffer`, `filmHere`, `lookBack`, `storySoFar`). Covered words need `text-shadow: none`, or they can be read by their shadow.
+- **What shall we watch? in each theme** (`base/tonight.css` holds the stage, each theme its own opening): tickets printed and torn off
+  (Velvet), a page turned and the critics' stamp (Paper), a slot machine whose reels stop one by one (Neon), capsules that wobble and
+  pop (Mochi), presents in the snow (Snowdin: `snowdin/art/presents.png`, a dog looks out of the third), three doors, each of its own,
+  eyes behind the third's window (Hollow's Eve: `hollow/art/door-*.svg`). Words in `copy.ts` (`tonight`). The library behind isn't
+  drawn while it's open. The times in the CSS (`--opens`) and in `Tonight.tsx` (`FIRST`, `NEXT`) belong together.
 - **Rule:** every new interface piece uses theme variables (no fixed colours/fonts) and is checked
   in **all six themes, including the small previews in Settings → Appearance**.
 
@@ -961,7 +994,7 @@ it in October and wants more polish on small things like the pumpkins.
 
 ### 12.4 Sounds and music
 
-`sound.ts`: theme interface sounds `move`, `select`, `back`, `save`, `nope`, `text`; never during a
+`sound.ts`: theme interface sounds `move`, `select`, `back`, `save`, `nope`, `text`, `reveal` (a card opening); never during a
 video or while the app is in the background; elements can ask for one with `data-sfx`. The sound
 engine and recordings are prepared quietly ~6 s after start (`warmSounds`), so the first click
 doesn't stutter. `music.ts`:
@@ -1114,10 +1147,12 @@ this is fine even while the owner watches something.
   library.db, `cargo test skips_in_a_real_library -- --ignored --nocapture` (`SKIPS_EACH` episodes a show, asks AniSkip)
   and `openings_in_a_real_library` (by ear only, `SKIPS_SHOW` picks a show). Quicker with
   `--config 'profile.dev.package.da-librarby.opt-level=2'`. Needs ffprobe.
+- **Search and Tonight in the real library**: with `SEARCH_DB` = a *copy* of library.db, `cargo test search_in_a_real_library -- --ignored
+  --nocapture` (`SEARCH_FOR=a,b,c`; `TITLES_TO` writes the titles as the interface gets them, to deal cards from with `suggest`). Keep both files out of the repo.
 - `npx tsc --noEmit` type-checks the frontend (clean on 2026-12-05; strict, no unused locals/params).
-- `npm test` runs the interface checks (Vitest, 56 on 2026-12-27, about a second), kept beside the
+- `npm test` runs the interface checks (Vitest, 70 on 2026-12-27, about a second), kept beside the
   code they check: `library/watching.test.ts` (`canResume`, `timeLeft`, filler,
-  episode codes and names, cover descriptions), `library/story.test.ts` (the veil, films in place, the look back, starting over), `rating/scale.test.ts` (every rating style turns a
+  episode codes and names, cover descriptions), `library/story.test.ts` (the veil, films in place, the look back, starting over), `library/tonight.test.ts` (which cards and why, the filters, Home's rows), `rating/scale.test.ts` (every rating style turns a
   choice into the same 10–100 score and back), `player/tracks.test.ts` (track names, remembered
   audio/subtitle choices, times), `player/rules.test.ts` (which subtitles, skipping by itself, nobody there) and `library/grimoire.test.ts` (the exact text "Copy for Grimoire"
   makes, which Grimoire depends on). They run in Node with the backend faked (`vi.mock`); a check
@@ -1222,8 +1257,8 @@ exports, clippy) was done on 2026-12-05.
 
 **The plan:** `docs/plans/next-rounds.md` (2026-12-26) turns the researched ideas into six rounds: 1 nothing
 gets lost (+ filler marks), 2 the player, 3 spoilers and coming back, 4 choosing, 5 channels, 6 memories.
-It has a verdict on all 26 ideas, open questions for the owner and technical notes per round. **Rounds 1,
-2 and 3 are built** (2026-12-27; not released on GitHub yet: the owner wants one release after all six).
+It has a verdict on all 26 ideas, open questions for the owner and technical notes per round. **Rounds 1
+to 4 are built** (2026-12-27; not released on GitHub yet: the owner wants one release after all six). Next: controller support, as a round of its own.
 Night sound has his OK; clear voices in surround too; still to hear: the gentler stereo version (2026-12-27). "Pick together" is
 talked through with the owner before it's built. Keep it current: tick rounds off there as they're released.
 
@@ -1268,6 +1303,9 @@ From earlier sessions (owner's wishes or postponed):
 Newest first. One line per change (or batch), dated. Version releases are described in detail in
 `docs/release-notes/`.
 
+- **2026-12-27** — Round 4, "What shall we watch?", built (§9.2, §10.2, §10.3, §12.1; schema 20): three cards that say why, an event of
+  its own in every theme; filters for length, decade, long ago and finished; search that forgives typos and knows people, genres, studios and
+  Japanese titles; casts for shows, people you can click, also in the player; Home's rows in your order, and titles you can hide.
 - **2026-12-27** — The veil, second look: leaving a picture halfway runs back cleanly in every theme, Snowdin's heart runs
   out of sight at the end of a line, and Continue watching is covered like the show pages (it showed the show's own picture).
 - **2026-12-27** — The spoiler veil after the owner tried it: every theme but Hollow's Eve moves differently now (§12.1), Snowdin's

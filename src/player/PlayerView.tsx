@@ -6,7 +6,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { invoke } from "@tauri-apps/api/core";
 import { mpv } from "./mpv";
-import { filler, watch, itemCode, itemName, reveal, type PlayItem } from "../library/api";
+import { filler, library, watch, itemCode, itemName, reveal, type PlayItem, type TitleDetail } from "../library/api";
+import { castOf } from "../library/Face";
 import { getSetting, setSetting } from "../ui/settings";
 import { useCopy } from "../theme/copy";
 import {
@@ -22,6 +23,7 @@ import {
   MuteIcon,
   NextIcon,
   PauseIcon,
+  PeopleIcon,
   PlayIcon,
   SaidIcon,
   Skip10Icon,
@@ -45,6 +47,7 @@ import { Veiled } from "../library/Veil";
 import { coveredItem, useVeil } from "../library/veilRules";
 import {
   AskCard,
+  CastMenu,
   ChaptersMenu,
   DEFAULT_SUB_STYLE,
   formatTime,
@@ -110,6 +113,16 @@ export default function PlayerView({ item, onNext, onBack, corner, onCorner, onC
   const [view, setView] = useState({ w: window.innerWidth, h: window.innerHeight });
   const copy = useCopy();
   const veil = useVeil().of(item.titleId);
+  /** The show or film it's from, for who's in it. */
+  const [from, setFrom] = useState<TitleDetail | null>(null);
+  useEffect(() => {
+    let current = true;
+    library.title(item.titleId).then((t) => current && setFrom(t)).catch(() => {});
+    return () => {
+      current = false;
+    };
+  }, [item.titleId]);
+  const cast = from ? castOf(from) : [];
 
   const timeRef = useRef(item.resume ?? 0);
   const durationRef = useRef(item.duration ?? 0);
@@ -901,6 +914,11 @@ export default function PlayerView({ item, onNext, onBack, corner, onCorner, onC
                 <ChaptersIcon />
               </MenuButton>
             )}
+            {cast.length > 0 && (
+              <MenuButton menu={menu} id="cast" onMenu={setMenu} title={from?.isMovie ? "In this film" : "In this show"}>
+                <PeopleIcon />
+              </MenuButton>
+            )}
             <MenuButton menu={menu} id="tracks" onMenu={setMenu} title="Audio & subtitles">
               <SubtitlesIcon />
             </MenuButton>
@@ -940,6 +958,7 @@ export default function PlayerView({ item, onNext, onBack, corner, onCorner, onC
             onDelay={subs.move}
           />
         )}
+        {menu === "cast" && from && <CastMenu cast={cast} title={from} voices={from.kind === "anime"} />}
         {menu === "chapters" && (
           <ChaptersMenu
             chapters={chapters}

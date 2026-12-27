@@ -7,6 +7,7 @@ import { disable as disableAutostart, enable as enableAutostart, isEnabled as au
 import { copiedText, copyForGrimoire, grimoireCopy, type Progress } from "./grimoire";
 import { library, metadata, guessKind, img, updates, KIND_LABELS, type FolderHistory, type Library, type LibraryKind, type TitleSummary, type Update } from "./api";
 import { SafetyCopies } from "./SafetyCopies";
+import HomeSettings from "./HomeSettings";
 import { VeilSetting } from "./VeilChoices";
 import { getSetting, setSetting } from "../ui/settings";
 import { AUTOPLAY_SECONDS, AUTOPLAY_SETTING } from "../player/useUpNext";
@@ -69,7 +70,7 @@ export default function Settings({ section, onSection, libraries, titles, onLibr
           </button>
           {section === "appearance" && <Appearance titles={titles} />}
           {section === "ratings" && <Ratings />}
-          {section === "general" && <General onError={onError} />}
+          {section === "general" && <General titles={titles} onError={onError} />}
           {section === "library" && <Folders libraries={libraries} onChange={onLibraries} onError={onError} />}
           {section === "library" && <SafetyCopies onError={onError} />}
           {section === "library" && <GrimoireCopy onError={onError} />}
@@ -507,7 +508,7 @@ function Playing() {
   );
 }
 
-function General({ onError }: { onError: (message: string) => void }) {
+function General({ titles, onError }: { titles: TitleSummary[]; onError: (message: string) => void }) {
   const [autostart, setAutostart] = useState<boolean | null>(null);
   const [corner, setCorner] = useCornerPlayerSetting();
 
@@ -554,6 +555,7 @@ function General({ onError }: { onError: (message: string) => void }) {
           </span>
         </span>
       </div>
+      <HomeSettings titles={titles} />
     </section>
   );
 }

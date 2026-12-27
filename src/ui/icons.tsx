@@ -36,6 +36,11 @@ export const BackIcon = themed("back", () => <Icon d="M15 5l-7 7 7 7" />);
 export const ChevronLeft = themed("chevronLeft", () => <Icon d="M15 5l-7 7 7 7" />);
 export const ChevronRight = themed("chevronRight", () => <Icon d="M9 5l7 7-7 7" />);
 export const ChevronDown = themed("chevronDown", () => <Icon d="M5 9l7 7 7-7" />);
+export const ChevronUp = themed("chevronUp", () => <Icon d="M5 15l7-7 7 7" />);
+/** An eye with a line through it: hidden. */
+export const HideIcon = themed("hide", () => <Icon d="M4 4l16 16M9.5 5.6A9.6 9.6 0 0 1 12 5.3c5 0 8.3 4.2 9.3 6.7a11 11 0 0 1-2.5 3.6M6.2 7.4A11.3 11.3 0 0 0 2.7 12c1 2.5 4.3 6.7 9.3 6.7 1.6 0 3-.4 4.200-1M10 10.200a2.700 2.700 0 0 0 3.800 3.800" />);
+/** Two people: who's in it. */
+export const PeopleIcon = themed("people", () => <Icon d="M9 11.500a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7zM2.800 19.500c.4-3.300 2.900-5.200 6.200-5.200s5.800 1.900 6.200 5.200M16 4.900a3.500 3.500 0 0 1 0 6.300M17.700 14.700c2 .7 3.300 2.400 3.600 4.800" />);
 export const SettingsIcon = themed("settings", () => (
   <Icon d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.6-2-3.4-2.4 1a7.6 7.6 0 0 0-2.6-1.5L14 2.5h-4l-.4 2.5A7.6 7.6 0 0 0 7 6.5l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 3l-2 1.6 2 3.4 2.4-1a7.6 7.6 0 0 0 2.6 1.5l.4 2.5h4l.4-2.5a7.6 7.6 0 0 0 2.6-1.5l2.4 1 2-3.4z" />
 ));

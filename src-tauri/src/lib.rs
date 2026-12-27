@@ -167,6 +167,7 @@ pub fn run() {
             library::watch_again,
             library::watch_not_again,
             library::library_search,
+            library::library_person,
             library::library_list_set,
             library::library_banner_set,
             metadata::metadata_status,

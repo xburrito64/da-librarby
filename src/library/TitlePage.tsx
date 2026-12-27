@@ -33,8 +33,9 @@ import { useShuffle } from "./shuffle";
 import { useContextMenu, type MenuEntry } from "../ui/ContextMenu";
 import Typed from "../ui/Typed";
 import { formatDuration } from "./WatchStats";
-import { About, Cast, MoreLikeThis, movieDetails, useFileInfo } from "./MovieParts";
+import { About, MoreLikeThis, movieDetails, useFileInfo } from "./MovieParts";
 import { Card } from "./Browse";
+import { Cast, Makers } from "./People";
 import EpisodeInfo from "./EpisodeInfo";
 import { FillBar, FillOffer, FillTag, HistoryOffer } from "./filler";
 import { isSkipped } from "./fillerRules";
@@ -57,10 +58,12 @@ interface Props {
   onPlay: (fileId: number) => void;
   /** Opens another show or movie ("more like this"). */
   onOpen: (id: number, from?: HTMLElement | null) => void;
+  /** Opens someone's page. */
+  onPerson: (name: string) => void;
   onScrolled: (scrolled: boolean) => void;
 }
 
-export default function TitlePage({ id, initial, still, onBack, onPlay, onOpen, onScrolled }: Props) {
+export default function TitlePage({ id, initial, still, onBack, onPlay, onOpen, onPerson, onScrolled }: Props) {
   const [title, setTitle] = useState<TitleDetail | null>(initial ?? null);
   /** The open tab: a season's id, or the movies. null = pick automatically. */
   const [tab, setTab] = useState<number | "movies" | null>(null);
@@ -263,12 +266,7 @@ export default function TitlePage({ id, initial, still, onBack, onPlay, onOpen, 
               ))}
             </div>
           )}
-          {extra && extra.directors.length > 0 && (
-            <div className="tp__credits">
-              Directed by {extra.directors.slice(0, 3).join(", ")}
-              {extra.directors.length > 3 && ` and ${extra.directors.length - 3} more`}
-            </div>
-          )}
+          <Makers title={title} onPerson={onPerson} />
           {description && (
             <div className="tp__desc-box">
               <Typed
@@ -371,7 +369,7 @@ export default function TitlePage({ id, initial, still, onBack, onPlay, onOpen, 
         {title.isMovie && movieFile && (
           <>
             <About title={title} file={movieFile} info={info} all={all} />
-            <Cast title={title} />
+            <Cast title={title} onPerson={onPerson} />
           </>
         )}
         {tabCount > 0 && (
@@ -477,6 +475,7 @@ export default function TitlePage({ id, initial, still, onBack, onPlay, onOpen, 
               ))}
           </section>
         )}
+        {!title.isMovie && <Cast title={title} onPerson={onPerson} />}
         {title.isMovie && <MoreLikeThis title={title} all={all} onOpen={onOpen} onPlay={playTitle} />}
       </div>
 

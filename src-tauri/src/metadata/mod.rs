@@ -111,13 +111,15 @@ enum Job {
     Tmdb,
     /// The big TMDB picture, full size (for anime: beside AniList's).
     Banner,
+    /// Who's in a show.
+    People,
 }
 
 impl Job {
     fn label(self) -> &'static str {
         match self {
             Job::AniList => "AniList",
-            Job::Tmdb | Job::Banner => "TMDB",
+            Job::Tmdb | Job::Banner | Job::People => "TMDB",
         }
     }
 }
@@ -148,6 +150,7 @@ fn find_jobs(library: &Library, forced: &[i64], attempted: &HashSet<(i64, Job)>,
     if has_key {
         add(library.with_db(|c| store::titles_needing_tmdb(c)).unwrap_or_default(), Job::Tmdb);
         add(library.with_db(|c| store::titles_needing_banners(c)).unwrap_or_default(), Job::Banner);
+        add(library.with_db(|c| store::shows_needing_people(c)).unwrap_or_default(), Job::People);
     }
     jobs
 }
@@ -227,7 +230,8 @@ fn run(app: AppHandle) {
                 (Job::AniList, _) => tmdb_fallback(&app, id, &input, tmdb.as_ref()),
                 (Job::Tmdb, Some(tmdb)) => process_tmdb(&app, id, &input, tmdb),
                 (Job::Banner, Some(tmdb)) => save_banner(&app, id, tmdb),
-                (Job::Tmdb | Job::Banner, None) => Ok(()),
+                (Job::People, Some(tmdb)) => save_people(&app, id, tmdb),
+                (Job::Tmdb | Job::Banner | Job::People, None) => Ok(()),
             };
             match result {
                 Ok(()) => {
@@ -270,6 +274,31 @@ fn save_banner(app: &AppHandle, title_id: i64, tmdb: &Tmdb) -> Result<(), anilis
     let Some((movie, id)) = library.with_db(|c| store::banner_source(c, title_id)).map_err(db_error)? else { return Ok(()) };
     let name = tmdb_banner(&metadata.images, tmdb, movie, id, None);
     library.with_db(|c| store::save_banner(c, title_id, name.as_deref())).map_err(db_error)
+}
+
+/// A show's cast, with their photos, and who created it.
+fn save_people(app: &AppHandle, title_id: i64, tmdb: &Tmdb) -> Result<(), anilist::Error> {
+    let metadata = app.state::<Metadata>();
+    let library = app.state::<Library>();
+    let db_error = |e: String| anilist::Error::Rejected(e);
+    let Some((false, id)) = library.with_db(|c| store::banner_source(c, title_id)).map_err(db_error)? else { return Ok(()) };
+    let found = match tmdb.show_people(id) {
+        Ok(found) => found,
+        // (TMDB doesn't have it: nobody, rather than asking again every time.)
+        Err(anilist::Error::Rejected(_)) => tmdb::ShowPeople::default(),
+        Err(e) => return Err(e),
+    };
+    let creators = found.created_by.into_iter().map(|c| c.name).collect();
+    let cast = found.aggregate_credits.main_first().into_iter().take(store::CAST_SHOWN);
+    let cast = cast
+        .map(|c| crate::library::db::Person {
+            character: c.character(),
+            photo: metadata.images.still(&format!("tmdb-person-{}", c.id), tmdb::image_url(c.profile_path.as_deref(), "w185").as_deref()),
+            name: c.name,
+        })
+        .collect();
+    let people = crate::library::db::People { cast, creators };
+    library.with_db(|c| crate::library::db::save_people(c, title_id, id, &people)).map_err(db_error)
 }
 
 /// A show's or movie's big picture from TMDB, full size: the best-liked one without writing on it,
