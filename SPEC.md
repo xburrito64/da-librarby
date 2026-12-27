@@ -156,6 +156,7 @@ docs/release-notes/       one file per published version (vX.Y.Z.md), used as Gi
 docs/themes/              design mockups made before building Snowdin and Hollow's Eve
 docs/tv/                  mock-ups of Da Librarby TV (round 5): the TVs are built and lit in Blender (build/*.py), each lamp a picture of its
                           own (art/) that the page adds up, so they flicker and take the colour of what's on
+                          looks/: the Hollow's Eve TV three ways in the theme's own drawing, next to the 3D one, for the owner to choose
 docs/research/            what other watching apps do and what people wish for (other-apps.md)
 docs/plans/               what's planned next, in rounds (next-rounds.md)
 scripts/
@@ -1332,7 +1333,8 @@ exports, clippy) was done on 2026-12-05.
 gets lost (+ filler marks), 2 the player, 3 spoilers and coming back, 4 choosing, 5 channels, 6 memories.
 It has a verdict on all 26 ideas, open questions for the owner and technical notes per round. **Rounds 1
 to 4 and controller support are built** (2026-12-27; not released on GitHub yet: the owner wants one release after all six).
-Next: 5, channels: being designed one theme at a time, Hollow's Eve first (`docs/tv/hollow.html`, 2026-12-27); what the owner decided is in the plan;
+Next: 5, channels: being designed one theme at a time, Hollow's Eve first (`docs/tv/hollow.html` in 3D; `docs/tv/looks/` compares
+it with three drawn ones, 2026-12-27: the owner is choosing); what the owner decided is in the plan;
 not built until they've said yes to it. The owner is trying controllers for real (Xbox so far, §10.7).
 Night sound has his OK; clear voices in surround too; still to hear: the gentler stereo version (2026-12-27). "Pick together" is
 talked through with the owner before it's built. Keep it current: tick rounds off there as they're released.
