@@ -106,32 +106,28 @@
   --opening: 2.7s;
 }
 
-/* (Boxes, as in a battle's menu: loose words in the sky didn't look like something to press.) */
+/* (Boxes, as in a battle's menu: loose words in the sky didn't look like something to press. There's always
+   room for the heart in front, so it's never on the words, and choosing one doesn't push the others along.) */
 :root[data-theme="snowdin"] .tonight .filter {
-  padding: 3px 12px 5px;
+  padding: 3px 31px 5px;
   border: 3px solid var(--sd-dim);
   background: var(--bg);
   font-size: 16px;
 }
 
-:root[data-theme="snowdin"] .tonight .filter:hover {
-  border-color: var(--text);
-  background: var(--bg);
-}
-
-:root[data-theme="snowdin"] .tonight .filter.is-on {
-  padding-left: 38px;
+:root[data-theme="snowdin"] .tonight .filter:is(:hover, :focus-visible, .is-on) {
   border-color: var(--accent);
   background: var(--bg);
+  color: var(--accent);
 }
 
 :root[data-theme="snowdin"] .tonight .filter::before {
-  left: 10px;
-  opacity: 0;
+  left: 5px;
 }
 
-:root[data-theme="snowdin"] .tonight .filter.is-on::before {
-  opacity: 1;
+/* (Pointed at: it lights up. The heart comes when it's chosen.) */
+:root[data-theme="snowdin"] .tonight .filter:not(.is-on)::before {
+  opacity: 0;
 }
 
 :root[data-theme="snowdin"] :is(.pick__why, .pick__facts) {
