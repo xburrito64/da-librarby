@@ -41,6 +41,8 @@ import { useSkips } from "./useSkips";
 import { useSleepTimer } from "./useSleepTimer";
 import { useSubtitleFixes } from "./useSubtitleFixes";
 import { useUpNext } from "./useUpNext";
+import { Veiled } from "../library/Veil";
+import { coveredItem, useVeil } from "../library/veilRules";
 import {
   AskCard,
   ChaptersMenu,
@@ -107,6 +109,7 @@ export default function PlayerView({ item, onNext, onBack, corner, onCorner, onC
   const [aspect, setAspect] = useState(16 / 9);
   const [view, setView] = useState({ w: window.innerWidth, h: window.innerHeight });
   const copy = useCopy();
+  const veil = useVeil().of(item.titleId);
 
   const timeRef = useRef(item.resume ?? 0);
   const durationRef = useRef(item.duration ?? 0);
@@ -604,6 +607,7 @@ export default function PlayerView({ item, onNext, onBack, corner, onCorner, onC
     mpv.setProperty("sub-pos", subStyle.lift && visible ? subStyle.pos - SUB_LIFT : subStyle.pos).catch(() => {});
   }, [subStyle, visible]);
   const code = itemCode(item);
+  const nextName = next && (coveredItem(veil, next).names ? itemCode(next) || "the next one" : itemName(next));
   const played = duration ? (time / duration) * 100 : 0;
 
   // A single click pauses; a double click goes fullscreen, or from the mini player back to the
@@ -715,7 +719,7 @@ export default function PlayerView({ item, onNext, onBack, corner, onCorner, onC
             </div>
             <div className="player__title">
               {code && <span className="player__code">{code}</span>}
-              {itemName(item)}
+              <Veiled on={coveredItem(veil, item).names}>{itemName(item)}</Veiled>
             </div>
           </div>
           <span className="player__spacer" />
@@ -855,7 +859,7 @@ export default function PlayerView({ item, onNext, onBack, corner, onCorner, onC
             </span>
             <span className="player__spacer" />
             {next && (
-              <button className="player__btn" onClick={playNext} title={`Next episode: ${itemName(next)}${corner ? "" : " (N)"}`}>
+              <button className="player__btn" onClick={playNext} title={`Next episode: ${nextName}${corner ? "" : " (N)"}`}>
                 <NextIcon />
               </button>
             )}
@@ -879,7 +883,7 @@ export default function PlayerView({ item, onNext, onBack, corner, onCorner, onC
               <Skip10Icon forward />
             </button>
             {next && (
-              <button className="player__btn" onClick={playNext} title={`Next episode: ${itemName(next)} (N)`}>
+              <button className="player__btn" onClick={playNext} title={`Next episode: ${nextName} (N)`}>
                 <NextIcon />
               </button>
             )}

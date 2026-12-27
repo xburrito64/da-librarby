@@ -11,6 +11,7 @@
 @import "./styles/covers.css"; /* Rows, covers and the covers' stone frames */
 @import "./styles/title-page.css"; /* Show pages: the artwork above a graveyard */
 @import "./styles/filler.css"; /* Filler marks and small questions */
+@import "./styles/veil.css"; /* The spoiler veil, films between the episodes, the story so far */
 @import "./styles/messages.css"; /* Messages from a little ghost, and the candle going out when pressing Play */
 @import "./styles/dialogs.css"; /* Grid pages, search, right-click menus, dialogs, Settings and its preview */
 @import "./styles/player.css"; /* The player, and the note about a newer version */

@@ -7,6 +7,7 @@ import { disable as disableAutostart, enable as enableAutostart, isEnabled as au
 import { copiedText, copyForGrimoire, grimoireCopy, type Progress } from "./grimoire";
 import { library, metadata, guessKind, img, updates, KIND_LABELS, type FolderHistory, type Library, type LibraryKind, type TitleSummary, type Update } from "./api";
 import { SafetyCopies } from "./SafetyCopies";
+import { VeilSetting } from "./VeilChoices";
 import { getSetting, setSetting } from "../ui/settings";
 import { AUTOPLAY_SECONDS, AUTOPLAY_SETTING } from "../player/useUpNext";
 import { STILL_THERE_SETTING } from "../player/useSitting";
@@ -543,6 +544,7 @@ function General({ onError }: { onError: (message: string) => void }) {
         <span className={`toggle ${corner ? "is-on" : ""}`} />
       </button>
       <Playing />
+      <VeilSetting />
       <div className="toggle-row toggle-row--info">
         <span className="toggle-row__text">
           <span className="toggle-row__label">Finds new files by itself</span>

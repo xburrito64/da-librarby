@@ -627,3 +627,70 @@
   font-style: italic;
   font-weight: 600;
 }
+
+/* The veil: a censor's bar. The picture is printed as coarse dots with "Spoiler" barred across it, and
+   words are inked over. */
+:root[data-theme="paper"] .veil__glow {
+  filter: grayscale(1) contrast(0.8) brightness(1.15);
+}
+
+:root[data-theme="paper"] .veil__over {
+  background: radial-gradient(circle at 50% 50%, rgba(28, 22, 14, 0.5) 32%, transparent 36%) 0 0 / 5px 5px;
+}
+
+:root[data-theme="paper"] .veil__over::before {
+  content: "Spoiler";
+  inset: 35% -4%;
+  display: grid;
+  place-items: center;
+  background: #1c160e;
+  color: #f6efe0;
+  font: italic 650 max(12px, 11cqw) / 1 var(--font-display);
+  letter-spacing: 0.02em;
+  transform: rotate(-4deg);
+}
+
+:root[data-theme="paper"] :hover > .veil .veil__over {
+  opacity: 0;
+}
+
+:root[data-theme="paper"] :hover > .veil .veil__over::before {
+  transform: rotate(-4deg) translateX(112%);
+}
+
+:root[data-theme="paper"] .veil-text {
+  border-radius: 0;
+  background-image: linear-gradient(#1c160e, #1c160e);
+  background-size: 100% 78%;
+}
+
+:root[data-theme="paper"] .veil-text:hover {
+  background-size: 0% 78%;
+}
+
+:root[data-theme="paper"] .film-here {
+  margin: 0;
+  padding: 18px 0;
+  align-self: stretch;
+  border: 0;
+  border-top: 1px solid rgba(28, 22, 14, 0.22);
+  background: none;
+}
+
+:root[data-theme="paper"] .film-here:hover .film-here__name {
+  color: var(--accent);
+}
+
+:root[data-theme="paper"] .film-here__art {
+  border-radius: 0;
+  box-shadow: 4px 4px 0 rgba(28, 22, 14, 0.85);
+}
+
+:root[data-theme="paper"] .film-here__label {
+  font: italic 500 15px var(--font-display);
+}
+
+:root[data-theme="paper"] .film-here__name {
+  font-family: var(--font-display);
+  font-size: 19px;
+}

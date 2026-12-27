@@ -9,6 +9,9 @@ import { RatingInput } from "../rating/Rating";
 import { useFileInfo } from "./MovieParts";
 import { FillTag } from "./filler";
 import { clock, date, fileRows, Groups, pictureRows, soundRows, watchingRows } from "./details";
+import { PictureVeil, Veiled } from "./Veil";
+import { covered, hasName, useVeil, veilable } from "./veilRules";
+import { useClosing } from "../ui/useClosing";
 import { CloseIcon, FolderIcon, PlayIcon, UndoIcon } from "../ui/icons";
 
 interface Props {
@@ -25,22 +28,11 @@ export default function EpisodeInfo({ file, title, code, onPlay, onClose }: Prop
   const [watched, setWatched] = useState<FileWatch | null>(null);
   const frame = useEpisodeFrame(file.meta?.thumb ? null : file.path);
   const panel = useRef<HTMLDivElement>(null);
-  // Keys go to the card while it's open (Esc closes it).
-  useEffect(() => panel.current?.focus({ preventScroll: true }), []);
+  useClosing(panel, onClose);
+  const hidden = covered(useVeil().of(title.id), veilable(file));
   useEffect(() => {
     watch.file(file.id).then(setWatched);
   }, [file.id, file.progress?.updatedAt]);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    const onMouse = (e: MouseEvent) => e.button === 3 && onClose();
-    window.addEventListener("keydown", onKey);
-    window.addEventListener("mouseup", onMouse);
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      window.removeEventListener("mouseup", onMouse);
-    };
-  }, [onClose]);
 
   const p = file.progress;
   const resumable = canResume(p);
@@ -72,7 +64,7 @@ export default function EpisodeInfo({ file, title, code, onPlay, onClose }: Prop
   // Over the whole app, the navigation too (the page it's opened from sits below it).
   return createPortal(
     <div className="modal" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="modal__panel epi" role="dialog" aria-label={episodeName(file)} tabIndex={-1} ref={panel}>
+      <div className="modal__panel epi" role="dialog" aria-label={hidden.names ? code || "Episode" : episodeName(file)} tabIndex={-1} ref={panel}>
         <button className="epi__close" onClick={onClose} title="Close (Esc)" data-sfx="back">
           <CloseIcon />
         </button>
@@ -80,6 +72,7 @@ export default function EpisodeInfo({ file, title, code, onPlay, onClose }: Prop
           <div className="epi__left">
             <button className="epi__still" onClick={play} title={resumable ? `Resume from ${clock(p!.position)}` : "Play"}>
               {picture && <img src={picture} alt="" decoding="async" />}
+              {hidden.pictures && <PictureVeil src={picture ?? undefined} />}
               <span className="ep__play">
                 <PlayIcon />
               </span>
@@ -95,13 +88,13 @@ export default function EpisodeInfo({ file, title, code, onPlay, onClose }: Prop
           </div>
           <div className="epi__main">
             <div className="epi__where">{where.filter(Boolean).join(" · ")}</div>
-            <h2 className="epi__name">{file.role === "extra" ? (file.name ?? fileName(file.path)) : episodeName(file)}</h2>
+            <h2 className="epi__name">{file.role === "extra" ? (file.name ?? fileName(file.path)) : <Veiled on={hidden.names && hasName(file)}>{episodeName(file)}</Veiled>}</h2>
             {facts.length > 0 && <div className="epi__facts">{facts}</div>}
             <div className="epi__rate">
               <span className="epi__rate-label">Your rating</span>
               <RatingInput score={file.rating} onChange={(score) => ratings.set("file", file.id, score).catch(() => {})} />
             </div>
-            {file.meta?.description && <p className="epi__desc">{file.meta.description}</p>}
+            {file.meta?.description && <p className="epi__desc"><Veiled on={hidden.texts}>{file.meta.description}</Veiled></p>}
             <div className="epi__actions">
               <button className="btn btn--primary" onClick={play}>
                 <PlayIcon />
@@ -123,7 +116,7 @@ export default function EpisodeInfo({ file, title, code, onPlay, onClose }: Prop
         <div className="epi__groups">
           <Groups
             groups={[
-              ["The file", fileRows(file, info, true)],
+              ["The file", fileRows(file, info, !(hidden.names && hasName(file)))],
               ["Picture", pictureRows(info)],
               ["Sound & subtitles", soundRows(info)],
             ]}
@@ -136,7 +129,7 @@ export default function EpisodeInfo({ file, title, code, onPlay, onClose }: Prop
 }
 
 /** A picture taken from the video, for an episode nothing else has a picture for. */
-function useEpisodeFrame(path: string | null) {
+export function useEpisodeFrame(path: string | null) {
   const [frame, setFrame] = useState<string | null>(null);
   useEffect(() => {
     setFrame(null);

@@ -710,6 +710,13 @@ pub async fn ui_setting(library: State<'_, Library>, key: String) -> Result<Opti
     library.with_db(|c| store::setting(c, &key))
 }
 
+/// All of them whose key starts with this (one per show, say).
+#[tauri::command]
+pub async fn ui_settings(library: State<'_, Library>, prefix: String) -> Result<HashMap<String, String>, String> {
+    ui_key(&prefix)?;
+    library.with_db(|c| store::settings_from(c, &prefix))
+}
+
 #[tauri::command]
 pub async fn set_ui_setting(library: State<'_, Library>, key: String, value: Option<String>) -> Result<(), String> {
     ui_key(&key)?;

@@ -86,6 +86,10 @@ export const THEMES: Theme[] = [
     extras: {
       copy: {
         fillerAhead: (a) => `An intermission: ${areFiller(a)}.`,
+        veilOffer: "Keep the curtain down until you've watched an episode?",
+        filmHere: "On the big screen around here",
+        lookBack: (away) => `You've been away for ${away}. Shall we rewind a little?`,
+        storySoFar: "Previously",
         stillThere: "Anyone left in the seats?",
         stillThereHow: (n) => `${n} episodes without a stir. Move the mouse and the curtain stays up.`,
         lastAwake: (where) => `The usher last saw you awake around ${where}.`,
@@ -100,6 +104,10 @@ export const THEMES: Theme[] = [
     extras: {
       copy: {
         fillerAhead: (a) => `Editor's note: ${areFiller(a)}.`,
+        veilOffer: "Shall the editor black out the spoilers?",
+        filmHere: "Meanwhile, a film came out",
+        lookBack: (away) => `Last issue was ${away} ago. A short recap?`,
+        storySoFar: "In our last issues",
         stillThere: "Dear reader, still with us?",
         stillThereHow: (n) => `${n} episodes and not a page turned. Move the mouse to read on.`,
         lastAwake: (where) => `Your bookmark slipped. It was last around ${where}.`,
@@ -116,6 +124,10 @@ export const THEMES: Theme[] = [
         fillerTag: "Side quest",
         fillerPartTag: "Part side quest",
         fillerAhead: (a) => `Side quest detected: ${areFiller(a)}.`,
+        veilOffer: "Scramble the spoilers until you've watched an episode?",
+        filmHere: "Bonus stage: a film came out here",
+        lookBack: (away) => `Save file is ${away} old. Show the quest log?`,
+        storySoFar: "Quest log",
         stillThere: "Player 1, still there?",
         stillThereHow: (n) => `No input for ${n} episodes. Move the mouse to continue.`,
         lastAwake: (where) => `Last checkpoint: ${where}.`,
@@ -130,6 +142,9 @@ export const THEMES: Theme[] = [
     extras: {
       copy: {
         fillerAhead: (a) => `Little side snacks! ${areFiller(a)}.`,
+        veilOffer: "Let little clouds nap in front of the spoilers?",
+        filmHere: "Popcorn! A film came out here",
+        lookBack: (away) => `It's been ${away}! Want a cosy little catch-up?`,
         stillThere: "Did you doze off?",
         stillThereHow: (n) => `${n} episodes, all cosy and quiet. A little wiggle of the mouse and the next one plays.`,
         lastAwake: (where) => `Good morning! Your eyes were last open around ${where}.`,

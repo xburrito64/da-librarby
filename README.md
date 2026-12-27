@@ -31,8 +31,12 @@ Windows only for now.
   do other things, and moving the mouse to another screen leaves just the picture.
 - **Remembers what you watched.** Resume where you stopped, watched marks, "Continue watching" on
   the home screen, every time you watched something, "New" badges for recently added episodes, My List for things you want to
-  watch later, where you are in each show, a little celebration when you finish a season, and a
+  watch later, where you are in each show, "the story so far" when you come back after a long break,
+  watching a finished show again with its own progress, a little celebration when you finish a season, and a
   Watch time page (how much, when and what you watch).
+- **No spoilers, if you like.** Pictures, titles and descriptions of episodes you haven't watched stay
+  covered (rest the mouse on one to peek), in each theme's own way. And a show's films are shown between the
+  episodes they came out between.
 - **Your ratings** of shows, movies, seasons and episodes, in the style you like: stars, a 1–10
   score with decimals, thumbs, a tier list, or each theme's own stickers, shown on the covers too.
 - **Search, filters, sorting, right-click menus,** "Surprise me", arrow-key browsing and keyboard

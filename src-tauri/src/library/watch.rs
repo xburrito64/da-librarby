@@ -9,6 +9,7 @@ use serde::{Deserialize, Serialize};
 
 use super::db::{image_path, now};
 use super::filler::{self, Filler};
+use super::rounds;
 
 /// A file counts as watched once this much of it has been played (the rest is usually credits).
 pub(crate) const WATCHED_AT: f64 = 0.9;
@@ -107,6 +108,11 @@ pub fn fill_viewings(conn: &Connection) -> rusqlite::Result<()> {
     tx.commit()
 }
 
+/// Whether a file (`f`) was ever watched, in whichever round, also when it was marked as unwatched later
+/// after it was watched to the end.
+pub const SEEN: &str = "(EXISTS (SELECT 1 FROM watch sw WHERE sw.file_id = f.id AND sw.watched = 1)
+    OR EXISTS (SELECT 1 FROM viewings sv WHERE sv.file_id = f.id AND sv.finished = 1))";
+
 /// Playback moving further than this many times the time that passed (plus a little) between two
 /// saves was a jump, not watching, and isn't counted.
 const MAX_SPEED: f64 = 4.0;
@@ -144,6 +150,11 @@ pub struct PlayItem {
     pub name: Option<String>,
     /// Episode still, else the show's wide artwork, else its cover.
     pub image: Option<String>,
+    /// `image` is from the episode itself; and what the show has instead.
+    pub still: bool,
+    pub art: Option<String>,
+    /// Watched before, ever.
+    pub seen: bool,
     pub resume: Option<f64>,
     pub duration: Option<f64>,
     /// Filler, or partly.
@@ -175,11 +186,21 @@ pub fn progress(conn: &Connection, file_id: i64) -> rusqlite::Result<Option<Prog
     .optional()
 }
 
-/// Progress of every file of a title.
+/// How it stands in the round being watched (see rounds.rs).
+fn progress_now(conn: &Connection, file_id: i64) -> rusqlite::Result<Option<Progress>> {
+    conn.query_row(
+        "SELECT position, duration, watched, updated_at FROM now_watch WHERE file_id = ?1",
+        [file_id],
+        |r| Ok(Progress { position: r.get(0)?, duration: r.get(1)?, watched: r.get(2)?, updated_at: r.get(3)? }),
+    )
+    .optional()
+}
+
+/// Progress of every file of a title, in the round being watched.
 pub fn progress_for_title(conn: &Connection, title_id: i64) -> rusqlite::Result<HashMap<i64, Progress>> {
     let mut stmt = conn.prepare(
         "SELECT w.file_id, w.position, w.duration, w.watched, w.updated_at
-         FROM watch w JOIN files f ON f.id = w.file_id WHERE f.title_id = ?1",
+         FROM now_watch w JOIN files f ON f.id = w.file_id WHERE f.title_id = ?1",
     )?;
     let rows = stmt.query_map([title_id], |r| {
         Ok((r.get(0)?, Progress { position: r.get(1)?, duration: r.get(2)?, watched: r.get(3)?, updated_at: r.get(4)? }))
@@ -187,12 +208,12 @@ pub fn progress_for_title(conn: &Connection, title_id: i64) -> rusqlite::Result<
     rows.collect()
 }
 
-/// Records how far a file has been played. Returns true when it just became watched.
+/// Records how far a file has been played. Returns true when it just became watched (in this round).
 /// `session`: the player's opening of the file this is part of, for its viewings (none when it
 /// wasn't played: "play from the beginning" sets it back first).
 pub fn save_progress(conn: &Connection, file_id: i64, position: f64, duration: f64, session: Option<i64>) -> rusqlite::Result<bool> {
     let before = progress(conn, file_id)?;
-    let was_watched = before.as_ref().is_some_and(|p| p.watched);
+    let was_watched = progress_now(conn, file_id)?.is_some_and(|p| p.watched);
     let finished = duration > 0.0 && position >= duration * WATCHED_AT;
     let time = now();
     conn.execute(
@@ -293,10 +314,22 @@ pub fn stats(conn: &Connection) -> rusqlite::Result<WatchStats> {
     )?;
     let time = stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?.collect::<rusqlite::Result<_>>()?;
     let mut stmt = conn.prepare(
-        "SELECT f.title_id, f.role, w.updated_at FROM watch w JOIN files f ON f.id = w.file_id
+        "SELECT f.title_id, f.role, w.updated_at, f.id, f.title_id IN (SELECT title_id FROM rounds)
+         FROM watch w JOIN files f ON f.id = w.file_id
          WHERE w.watched = 1 AND w.duration > 0 AND f.role IN ('episode', 'movie')",
     )?;
-    let finished = stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?.collect::<rusqlite::Result<_>>()?;
+    let rows: Vec<(i64, String, i64, i64, bool)> = stmt
+        .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)))?
+        .collect::<rusqlite::Result<_>>()?;
+    let mut finished = Vec::with_capacity(rows.len());
+    for (title, role, last, file, again) in rows {
+        if again {
+            // Watched again: the first time still counts, when it was.
+            finished.extend(rounds::finishes(conn, file, title, last)?.into_iter().map(|at| (title, role.clone(), at)));
+        } else {
+            finished.push((title, role, last));
+        }
+    }
     Ok(WatchStats { time, finished })
 }
 
@@ -327,7 +360,7 @@ pub fn finished_season(conn: &Connection, file_id: i64) -> rusqlite::Result<Opti
     let unwatched = |filter: &str, id: i64| -> rusqlite::Result<i64> {
         conn.query_row(
             &format!(
-                "SELECT COUNT(*) FROM files f LEFT JOIN watch w ON w.file_id = f.id
+                "SELECT COUNT(*) FROM files f LEFT JOIN now_watch w ON w.file_id = f.id
                  WHERE {filter} = ?1 AND f.present = 1 AND f.role = 'episode' AND COALESCE(w.watched, 0) = 0
                    AND f.id NOT IN (SELECT file_id FROM filler_skipped)"
             ),
@@ -342,17 +375,21 @@ pub fn finished_season(conn: &Connection, file_id: i64) -> rusqlite::Result<Opti
     Ok(Some(Finished { title_id, title_name, season, show_done }))
 }
 
-/// Marks files as watched or not (by hand). Either way they start from the beginning next time.
+/// Marks files as watched or not (by hand). Either way they start from the beginning next time. In a show
+/// that's being watched again, "not watched" is only about this round: they were watched before.
 pub fn set_watched(conn: &mut Connection, file_ids: &[i64], watched: bool) -> rusqlite::Result<()> {
     let tx = conn.transaction()?;
     {
         let mut stmt = tx.prepare(
             "INSERT INTO watch (file_id, position, duration, watched, updated_at) VALUES (?1, 0, 0, ?2, ?3)
-             ON CONFLICT (file_id) DO UPDATE SET position = 0, watched = ?2, updated_at = ?3",
+             ON CONFLICT (file_id) DO UPDATE SET position = 0, updated_at = ?3,
+                 watched = ?2 OR watched AND EXISTS (SELECT 1 FROM files f JOIN rounds r ON r.title_id = f.title_id WHERE f.id = ?1)",
         )?;
+        let mut mark = tx.prepare("INSERT OR REPLACE INTO marks (file_id, watched, at) VALUES (?1, ?2, ?3)")?;
         let time = now();
         for id in file_ids {
             stmt.execute(params![id, watched, time])?;
+            mark.execute(params![id, watched, time])?;
         }
     }
     tx.commit()
@@ -381,10 +418,10 @@ pub fn set_title_watched(conn: &mut Connection, title_id: i64, watched: bool) ->
     set_watched(conn, &ids, watched)
 }
 
-/// Number of watched files (episodes and movies) per title.
+/// Number of watched files (episodes and movies) per title, in the round being watched.
 pub fn watched_counts(conn: &Connection) -> rusqlite::Result<HashMap<i64, i64>> {
     let mut stmt = conn.prepare(
-        "SELECT f.title_id, COUNT(*) FROM watch w JOIN files f ON f.id = w.file_id
+        "SELECT f.title_id, COUNT(*) FROM now_watch w JOIN files f ON f.id = w.file_id
          WHERE w.watched = 1 AND f.present = 1 AND f.role IN ('episode', 'movie') GROUP BY f.title_id",
     )?;
     let rows = stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?;
@@ -394,18 +431,20 @@ pub fn watched_counts(conn: &Connection) -> rusqlite::Result<HashMap<i64, i64>> 
 pub fn play_item(conn: &Connection, images: &Path, file_id: i64) -> rusqlite::Result<Option<PlayItem>> {
     let item = conn
         .query_row(
-            "SELECT f.id, f.title_id, t.name, f.path, f.role, s.number, f.episode, f.episode_end,
-                    COALESCE(f.name, fm.name), COALESCE(fm.thumb, tm.banner, tm.cover),
+            &format!("SELECT f.id, f.title_id, t.name, f.path, f.role, s.number, f.episode, f.episode_end,
+                    COALESCE(f.name, fm.name), fm.thumb,
                     (SELECT COALESCE(hand, kind) FROM filler WHERE file_id = f.id),
                     NOT EXISTS (SELECT 1 FROM files e WHERE e.title_id = f.title_id AND e.season_id IS f.season_id AND e.role = f.role
-                                AND e.present = 1 AND e.sort < f.sort)
+                                AND e.present = 1 AND e.sort < f.sort),
+                    COALESCE(tm.banner, tm.cover), {SEEN}
              FROM files f JOIN titles t ON t.id = f.title_id
              LEFT JOIN seasons s ON s.id = f.season_id
              LEFT JOIN file_meta fm ON fm.file_id = f.id
              LEFT JOIN title_meta tm ON tm.title_id = f.title_id
-             WHERE f.id = ?1",
+             WHERE f.id = ?1"),
             [file_id],
             |r| {
+                let (still, art) = (image_path(images, r.get(9)?), image_path(images, r.get(12)?));
                 Ok(PlayItem {
                     file_id: r.get(0)?,
                     title_id: r.get(1)?,
@@ -416,7 +455,10 @@ pub fn play_item(conn: &Connection, images: &Path, file_id: i64) -> rusqlite::Re
                     episode: r.get(6)?,
                     episode_end: r.get(7)?,
                     name: r.get(8)?,
-                    image: image_path(images, r.get(9)?),
+                    still: still.is_some(),
+                    image: still.or_else(|| art.clone()),
+                    art,
+                    seen: r.get(13)?,
                     resume: None,
                     duration: None,
                     filler: r.get::<_, Option<String>>(10)?.as_deref().and_then(Filler::parse),
@@ -429,10 +471,10 @@ pub fn play_item(conn: &Connection, images: &Path, file_id: i64) -> rusqlite::Re
         .optional()?;
     let Some(mut item) = item else { return Ok(None) };
     if let Some(p) = progress(conn, file_id)? {
-        item.resume = p.resume_at();
         item.duration = (p.duration > 0.0).then_some(p.duration);
         item.before = Some(p);
     }
+    item.resume = progress_now(conn, file_id)?.and_then(|p| p.resume_at());
     Ok(Some(item))
 }
 
@@ -480,7 +522,7 @@ fn viewing_order(conn: &Connection, title_id: i64) -> rusqlite::Result<(Vec<Plac
         "SELECT f.id, COALESCE(s.number = 0, 0), f.role = 'movie', t.is_movie,
                 w.position, w.duration, w.watched, w.updated_at, COALESCE(m.hand, m.kind) = 'filler'
          FROM files f JOIN titles t ON t.id = f.title_id LEFT JOIN seasons s ON s.id = f.season_id
-         LEFT JOIN watch w ON w.file_id = f.id LEFT JOIN filler m ON m.file_id = f.id
+         LEFT JOIN now_watch w ON w.file_id = f.id LEFT JOIN filler m ON m.file_id = f.id
          WHERE f.title_id = ?1 AND f.present = 1 AND f.role IN ('episode', 'movie')
          ORDER BY COALESCE(s.number = 0, 0), f.role = 'movie', s.sort, f.sort",
     )?;
@@ -616,7 +658,7 @@ pub fn filler_ahead(conn: &Connection, images: &Path, file_id: i64) -> rusqlite:
 pub fn continue_watching(conn: &Connection, images: &Path) -> rusqlite::Result<Vec<ContinueItem>> {
     // The latest activity of each title (on files that are still there).
     let mut stmt = conn.prepare(
-        "SELECT f.title_id, MAX(w.updated_at) FROM watch w
+        "SELECT f.title_id, MAX(w.updated_at) FROM now_watch w
          JOIN files f ON f.id = w.file_id JOIN titles t ON t.id = f.title_id
          WHERE f.present = 1 AND t.present = 1 AND f.role IN ('episode', 'movie')
          GROUP BY f.title_id ORDER BY MAX(w.updated_at) DESC, MAX(w.file_id) DESC",

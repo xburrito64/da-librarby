@@ -6,6 +6,8 @@ import { img, itemCode, itemName, type FillerAhead, type PlayItem } from "../lib
 import { areFiller, stretch } from "../library/fillerRules";
 import { CheckIcon, MuteIcon, PlayIcon, VolumeIcon, VolumeLowIcon } from "../ui/icons";
 import type { Skip } from "../library/api";
+import { PictureVeil, Veiled } from "../library/Veil";
+import { coveredItem, useVeil } from "../library/veilRules";
 import { delayText } from "./rules";
 import type { Strength } from "./sound";
 import { trackDetail, trackLabel, type Chapter, type Track, type TrackPrefs } from "./tracks";
@@ -313,12 +315,14 @@ export function UpNextCard({
   onClose: () => void;
 }) {
   const which = ahead && stretch(ahead);
+  const hidden = coveredItem(useVeil().of(next.titleId), next);
   return (
     <div className="upnext">
       <div className="upnext__label">{countdown != null ? `Next episode in ${Math.max(countdown, 0)}` : "Next episode"}</div>
       <button className="upnext__card" onClick={onPlay}>
         <span className="upnext__still">
           {next.image && <img src={img(next.image)} alt="" />}
+          {hidden.pictures && <PictureVeil src={img(next.image)} />}
           <span className="upnext__play">
             <PlayIcon />
           </span>
@@ -328,7 +332,9 @@ export function UpNextCard({
         </span>
         <span className="upnext__text">
           <span className="upnext__code">{itemCode(next)}</span>
-          <span className="upnext__name">{itemName(next)}</span>
+          <span className="upnext__name">
+            <Veiled on={hidden.names}>{itemName(next)}</Veiled>
+          </span>
           {next.passed > 0 && <span className="upnext__passed">{next.passed} filler skipped</span>}
         </span>
       </button>

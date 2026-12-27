@@ -215,7 +215,7 @@ export function watchingRows(file: FileRow | undefined, watched: FileWatch | nul
   if (p?.watched && !(p.position >= 30 && p.position < p.duration * 0.9)) rows.push(["Status", "Watched"]);
   else if (p && p.position >= 30 && p.duration > 0)
     rows.push(["Status", `Stopped at ${clock(p.position)}, ${Math.max(1, Math.round((p.duration - p.position) / 60))} min left`]);
-  else rows.push(["Status", "Not watched yet"]);
+  else rows.push(["Status", file?.seen ? "Not this time around yet" : "Not watched yet"]);
   const views = watched?.viewings ?? [];
   if (views.length > 0) rows.push(["Watched", views.length === 1 ? "Once" : `${views.length} times`]);
   if (watched && watched.seconds >= 60) rows.push(["Time watched", formatDuration(watched.seconds)]);

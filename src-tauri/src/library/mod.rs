@@ -13,6 +13,7 @@ pub mod drives;
 pub mod filler;
 pub mod parse;
 pub mod rating;
+pub mod rounds;
 pub mod scan;
 pub mod watch;
 pub mod watcher;
@@ -395,6 +396,22 @@ pub async fn library_search(library: State<'_, Library>, query: String) -> Resul
 #[tauri::command]
 pub async fn watch_set_title(app: AppHandle, library: State<'_, Library>, title_id: i64, watched: bool) -> Result<(), String> {
     library.with_db(|c| watch::set_title_watched(c, title_id, watched))?;
+    let _ = app.emit("library:changed", json!({}));
+    Ok(())
+}
+
+/// Watches a show again from the start, as a round of its own. False if it isn't all watched yet.
+#[tauri::command]
+pub async fn watch_again(app: AppHandle, library: State<'_, Library>, title_id: i64) -> Result<bool, String> {
+    let started = library.with_db(|c| rounds::start(c, title_id))?;
+    let _ = app.emit("library:changed", json!({}));
+    Ok(started)
+}
+
+/// Leaves that round: the show counts as watched, as it was.
+#[tauri::command]
+pub async fn watch_not_again(app: AppHandle, library: State<'_, Library>, title_id: i64) -> Result<(), String> {
+    library.with_db(|c| rounds::stop(c, title_id))?;
     let _ = app.emit("library:changed", json!({}));
     Ok(())
 }

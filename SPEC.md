@@ -181,6 +181,7 @@ src-tauri/
                           (re-match markers), tmdb_info.rs, one_pace.rs), anilist.rs,
                           anime_match.rs, tmdb.rs, tmdb_match.rs, onepace.rs, images.rs
   src/player.rs, mpv.rs   visible player; libmpv binding
+  src/library/rounds.rs   watching a show again, with its own progress (§8)
   src/skips.rs            where the opening and ending are (chapters, sound, AniSkip; §9.7)
   src/openings.rs         finds an opening by comparing how two episodes sound
   src/thumbnails.rs       hidden mpv worker: seek pictures, episode frames, file probes
@@ -196,7 +197,9 @@ src/
                           nav, search, settings, messages), Browse.tsx (home, grids, search, cards),
                           TitlePage.tsx (show/movie page), MovieParts.tsx, EpisodeInfo.tsx,
                           details.tsx, Settings.tsx, WatchStats.tsx, MatchPicker.tsx,
-                          BannerPicker.tsx, SafetyCopies.tsx, AwakeNote.tsx, filler.tsx, fillerRules.ts, shuffle.ts, grimoire.ts
+                          BannerPicker.tsx, SafetyCopies.tsx, AwakeNote.tsx, filler.tsx, fillerRules.ts,
+                          Veil.tsx + VeilChoices.tsx + veilRules.ts (spoilers), Story.tsx + storyRules.ts
+                          (films in place, the story so far, watch again), shuffle.ts, grimoire.ts
   player/                 PlayerView.tsx (state and layout, + .css), controls.tsx (volume, menus,
                           next-episode card, questions), rules.ts (its decisions, without a screen), sound.ts
                           (clear voices, night sound), tracks.ts (track names, remembered choices), mpv.ts,
@@ -208,7 +211,7 @@ src/
                           mochi.css, snowdin/, hollow/, theme.ts, themes.ts, options.ts, copy.ts,
                           sound.ts, synth.ts, music.ts, ownFiles.ts, autoscroll.ts
   ui/                     icons.tsx, ContextMenu.tsx, Typed.tsx, UpdateNote.tsx, keyboardNav.ts,
-                          scale.ts, settings.ts, transition.ts
+                          scale.ts, settings.ts, transition.ts, useClosing.ts (Esc and the mouse's back button close a dialog)
   perf/                   meter.ts (Ctrl+Shift+P), recorder.ts, stress.ts
 .debug/                   (gitignored) local scratch: dev-copy scripts, DB probes, perf results
 ```
@@ -254,7 +257,7 @@ uses a private test database. To touch the real data, start a process through WM
 
 ## 5. The database
 
-`src-tauri/src/library/db/mod.rs`. `SCHEMA_VERSION = 18`, kept in `PRAGMA user_version`. Migrations run
+`src-tauri/src/library/db/mod.rs`. `SCHEMA_VERSION = 19`, kept in `PRAGMA user_version`. Migrations run
 in order in `db::upgrade` (`if version < N { … }`); **add a new step at the end and bump
 `SCHEMA_VERSION`; never edit an old step.** Foreign keys on, `ON DELETE CASCADE` from libraries →
 titles → seasons/files → meta/watch rows.
@@ -289,6 +292,12 @@ their history along (§6.6). Only "Forget for good" on a folder that was set asi
 | `filler` | file_id | `kind` `filler`/`mixed`, and `hand` when marked by hand |
 | `filler_choice` | title_id | `mode` `skip`/`watch` (no row: ask). The view `filler_skipped` lists what's passed over |
 | `move_answers` | (old_title, new_title) | "Is this the same show?" answered |
+| `rounds` | (title_id, started_at) | Each time a show was started over (§8). No row: the first time around |
+| `marks` | file_id | The last mark by hand: `watched`, `at` (so a mark counts in the round it was made in) |
+
+The view `now_watch` is `watch` as it stands in the round being watched: what's older than the round counts as
+not watched. **`watch.watched` keeps meaning "ever".** Read `now_watch` for progress, what's next and counts;
+read `watch` for "ever", "last watched" and the numbers of the watch-time page.
 
 Image columns hold **file names** inside the images folder; the reads turn them into full paths.
 
@@ -304,6 +313,9 @@ never read the TMDB key. Values written by the page are JSON.
 | `filler_version` | backend | Which filler list the marks were made with |
 | `backup.*` | backup.rs | The second place, whether it was asked about, what the last copies held |
 | `ui.fillerWatched.<titleId>` | filler.tsx | "Watch them" was picked once (the second time it isn't asked again) |
+| `ui.veil`, `ui.veil.<titleId>` | veilRules.ts | What the spoiler veil covers (`pictures`, `names`, `texts`): everywhere, and a show's own choice |
+| `ui.veilAsked` | veilRules.ts | The one offer of the veil was answered |
+| `ui.lookedBack.<titleId>` | Story.tsx | The look back was offered and answered since the show was last watched |
 | `ui.theme` | theme.ts | Chosen theme id |
 | `ui.seasonal` / `ui.seasonalSkip` | theme.ts | October switch on/off; year a theme was picked by hand in October |
 | `ui.theme.<id>` | options.ts | That theme's option values |
@@ -419,7 +431,7 @@ non-locked `file_meta` so it is looked up again.
 
 ### 6.6 Nothing gets lost: moves, folders set aside, safety copies, filler (round 1)
 
-*Where this and older text in §5, §8, §9 or §10 disagree, this is how it works now (schema 18).*
+*Where this and older text in §5, §8, §9 or §10 disagree, this is how it works now.*
 
 **History follows the files** (`db/moves.rs`). A scan inserts new rows as before; then `carry_over` merges the
 history, ratings, My List and hand-made fixes of files that are gone into the new rows of the same files, and
@@ -452,7 +464,8 @@ show page and on the player's next-episode card. In the interface: `filler.tsx`,
 tested), `theme/base/filler.css`, each theme's own dressing, texts in `copy.ts`.
 
 **Trying it on a copy of a real library:** `MOVES_DB=` / `FILLER_DB=<copy of library.db>` with
-`cargo test moves_in_a_real_library` / `filler_in_a_real_library -- --ignored --nocapture`.
+`cargo test moves_in_a_real_library` / `filler_in_a_real_library -- --ignored --nocapture`; `ROUNDS_DB=` with
+`rounds_in_a_real_library` finishes and restarts every started show and checks that no number moves.
 
 ---
 
@@ -606,6 +619,13 @@ Code: `library/watch.rs` (`up_next` decides what plays), `src/library/api.ts` (`
   "Remove from Continue watching" hides the title until something of it is watched again.
 - **The big Play button** on a show page (`watch::up_next`, the same rule as Continue watching): the episode stopped part-way, else the next
   unwatched after the last finished, else the first.
+- **Watching a show again** (`rounds.rs`, `Story.tsx`): once every episode is watched (skipped filler aside), the page's
+  main button is "Watch again". That starts a round with its own progress for Play, Continue watching, the season
+  cards and covers; the page says "Second time around". Nothing of the first round is copied, changed or
+  reset: `stats()` counts one finish per episode per round (`rounds::finishes`), so the watch-time page doesn't move by
+  starting one. In a round, unmarking by hand only counts for that round. "Stop this round" (asks once) leaves it again: the
+  show is finished, as it was. Rounds, marks and the per-show settings follow a moved show (`db/moves.rs`,
+  `TITLE_SETTINGS`). Movies have no rounds: playing one again already just works.
 - **Season finished:** when the last unwatched episode of a season becomes watched,
   `library:finished` fires and the library shows the theme's line (`copy.seasonDone`/`showDone`) a
   moment after it's back on screen, with the "save" sound.
@@ -802,6 +822,17 @@ theme's** (§12).
 - **Episodes:** number, still (online picture or frame from the video), watched tick or progress,
   rating on the picture (optional), name, code, length, state, "Up next", "New", description,
   watched toggle, **i** button → episode card (picture, description, your watching, file details).
+- **The spoiler veil** (`Veil.tsx`, `VeilChoices.tsx`, `veilRules.ts`, `theme/base/veil.css`): pictures, titles and
+  descriptions of episodes never watched stay covered, each with its own switch (Settings → General, or a show's own
+  choice behind "Hide spoilers" in its note line). Off until asked for: offered once, on the first show opened that nobody
+  started. Resting the mouse on one for 0.45 s peeks. Watched once, ever = open for good, also in a second round; started
+  (≥ 30 s) = only the description stays covered. Also covers the episode card, search, tooltips, the rating menu, the
+  filler question, the player's heading and next-episode card; Continue watching shows the show's own picture instead.
+  Never `filter: blur()`: the picture's colours come from a 16×9 canvas (`Glow`), loaded only near the screen.
+- **Films in their place** (`filmsAfter` in `storyRules.ts`): a slim card after the episode a film came out after. Only when
+  both dates are known and in order; a film more than about two years after the last episode isn't placed.
+- **The story so far** (`storySoFar`): offered when a show is opened after more than 30 days, and always behind a link in
+  the "where you are" line: the last four finished episodes and where you stopped, nothing beyond.
 - **Extras** (collapsible), grouped under their headings; with both seasons and movies, the Movies
   tab shows movie extras and the seasons the rest.
 - **Movie pages** (`tp--movie`): artwork fills the window, then **About** (the film, your copy of it
@@ -813,7 +844,7 @@ theme's** (§12).
 Sections: **Appearance** (interface size 70–160 % + grow with window; theme cards with live
 previews; Hollow's Eve in October switch; the current theme's options; its own-files folder),
 **Ratings** (§11), **General** (Start with Windows, Keep playing in the corner, the next episode's countdown, Notice when I
-fall asleep, Look up openings online, note on automatic finding), **Library folders** (list/add/set aside/bring back/forget, Look for new files, safety copies,
+fall asleep, Look up openings online, Hide spoilers, note on automatic finding), **Library folders** (list/add/set aside/bring back/forget, Look for new files, safety copies,
 Copy everything for Grimoire),
 **Online info** (TMDB key with a step-by-step guide, shown only by its last 4 characters),
 **Shortcuts**, **About** (version, check for updates, auto-check switch, credits).
@@ -876,6 +907,10 @@ extras API). This section is the summary plus what's not written there.
   `typing`, `music`, `intro` are understood by the app), `apply`, `copy` (texts, see `copy.ts`),
   `typing`, `sounds` (synth tones or recordings), `icons` (pixel icons), `ownFiles` (owner's own
   font/sounds/music folder), `brandClick`, `PlayIntro`, `Decor` (drawn behind the library).
+- **The veil in each theme:** a curtain that parts (Velvet), a censor's bar (Paper), a channel without a signal (Neon), a
+  sleeping cloud that floats off (Mochi), frost wiped away (Snowdin), fog, sometimes with eyes in it (Hollow's Eve). A film
+  between the episodes: a signpost on the path in Snowdin, a headstone with its poster in Hollow's Eve. Words in `copy.ts`
+  (`veilOffer`, `filmHere`, `lookBack`, `storySoFar`). Covered words need `text-shadow: none`, or they can be read by their shadow.
 - **Rule:** every new interface piece uses theme variables (no fixed colours/fonts) and is checked
   in **all six themes, including the small previews in Settings → Appearance**.
 
@@ -1072,9 +1107,9 @@ this is fine even while the owner watches something.
   and `openings_in_a_real_library` (by ear only, `SKIPS_SHOW` picks a show). Quicker with
   `--config 'profile.dev.package.da-librarby.opt-level=2'`. Needs ffprobe.
 - `npx tsc --noEmit` type-checks the frontend (clean on 2026-12-05; strict, no unused locals/params).
-- `npm test` runs the interface checks (Vitest, 44 on 2026-12-26, about a second), kept beside the
+- `npm test` runs the interface checks (Vitest, 56 on 2026-12-27, about a second), kept beside the
   code they check: `library/watching.test.ts` (`canResume`, `timeLeft`, filler,
-  episode codes and names, cover descriptions), `rating/scale.test.ts` (every rating style turns a
+  episode codes and names, cover descriptions), `library/story.test.ts` (the veil, films in place, the look back, starting over), `rating/scale.test.ts` (every rating style turns a
   choice into the same 10–100 score and back), `player/tracks.test.ts` (track names, remembered
   audio/subtitle choices, times), `player/rules.test.ts` (which subtitles, skipping by itself, nobody there) and `library/grimoire.test.ts` (the exact text "Copy for Grimoire"
   makes, which Grimoire depends on). They run in Node with the backend faked (`vi.mock`); a check
@@ -1173,18 +1208,14 @@ exports, clippy) was done on 2026-12-05.
 1. `PlayerView.tsx` still holds a lot of state (its timers moved into hooks on 2026-12-26); the corner box and the
    seek bar could follow.
 
-**Gaps in behaviour (read in the code on 2026-12-26, not tried out)**
-3. **A second round of a finished show isn't offered on Home:** `watch::up_next` skips watched episodes,
-   so after finishing one there's nothing left to continue with (idea 11, §18).
-
 ---
 
 ## 18. Ideas and plans
 
 **The plan:** `docs/plans/next-rounds.md` (2026-12-26) turns the researched ideas into six rounds: 1 nothing
 gets lost (+ filler marks), 2 the player, 3 spoilers and coming back, 4 choosing, 5 channels, 6 memories.
-It has a verdict on all 26 ideas, open questions for the owner and technical notes per round. **Rounds 1
-and 2 are built and installed** (2026-12-26; not released on GitHub yet: the owner wants one release after all six).
+It has a verdict on all 26 ideas, open questions for the owner and technical notes per round. **Rounds 1,
+2 and 3 are built** (2026-12-27; not released on GitHub yet: the owner wants one release after all six).
 Night sound has his OK; clear voices in surround too; still to hear: the gentler stereo version (2026-12-27). "Pick together" is
 talked through with the owner before it's built. Keep it current: tick rounds off there as they're released.
 
@@ -1229,6 +1260,9 @@ From earlier sessions (owner's wishes or postponed):
 Newest first. One line per change (or batch), dated. Version releases are described in detail in
 `docs/release-notes/`.
 
+- **2026-12-27** — Round 3, "The story stays yours", built (§8, §10.3, §12.1; schema 19): the spoiler veil with its own look in
+  every theme, films shown between the episodes they came out between, "The story so far" after a long break, and
+  watching a finished show again as a round of its own that changes no watch-time number.
 - **2026-12-27** — Sound check of clear voices and night sound: no more jump in loudness, music stays wide, the
   background no longer swells between words, lips fit again in stereo (§9.2). After the owner listened: voices
   themselves come forward (louder, crisper), instead of only the music going down. Then stereo without picking the

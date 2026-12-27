@@ -1,6 +1,7 @@
 //! Search: titles, and episodes or movies by name.
 
 use super::*;
+use crate::library::watch::SEEN;
 
 /// An episode or movie found by search.
 #[derive(Debug, Serialize)]
@@ -15,6 +16,9 @@ pub struct FoundFile {
     pub episode_end: Option<f64>,
     pub name: Option<String>,
     pub thumb: Option<String>,
+    /// Watched before, ever; and how far in it was stopped.
+    pub seen: bool,
+    pub stopped_at: f64,
 }
 
 #[derive(Debug, Serialize)]
@@ -52,7 +56,8 @@ pub fn search(conn: &Connection, images: &Path, query: &str) -> rusqlite::Result
         .collect::<rusqlite::Result<_>>()?;
 
     let sql = format!(
-        "SELECT f.id, f.title_id, t.name, f.role, s.number, f.episode, f.episode_end, COALESCE(f.name, fm.name), fm.thumb
+        "SELECT f.id, f.title_id, t.name, f.role, s.number, f.episode, f.episode_end, COALESCE(f.name, fm.name), fm.thumb,
+                {SEEN}, COALESCE((SELECT w.position FROM watch w WHERE w.file_id = f.id), 0)
          FROM files f JOIN titles t ON t.id = f.title_id
          LEFT JOIN seasons s ON s.id = f.season_id LEFT JOIN file_meta fm ON fm.file_id = f.id
          WHERE f.present = 1 AND t.present = 1 AND f.role IN ('episode', 'movie') AND ({})
@@ -72,6 +77,8 @@ pub fn search(conn: &Connection, images: &Path, query: &str) -> rusqlite::Result
                 episode_end: r.get(6)?,
                 name: r.get(7)?,
                 thumb: image_path(images, r.get(8)?),
+                seen: r.get(9)?,
+                stopped_at: r.get(10)?,
             })
         })?
         .collect::<rusqlite::Result<_>>()?;

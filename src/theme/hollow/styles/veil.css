@@ -1,0 +1,117 @@
+/* The veil: fog, with something in it looking back. It drifts apart when you peek, and whatever it was is gone.
+   A film between the episodes has a stone of its own in the graveyard. */
+
+:root[data-theme="hollow"] .veil__over {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 20'%3E%3Cdefs%3E%3CradialGradient id='g'%3E%3Cstop offset='0' stop-color='%23ffb347' stop-opacity='.75'/%3E%3Cstop offset='1' stop-color='%23ff7518' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='13' cy='10' r='10' fill='url(%23g)'/%3E%3Ccircle cx='31' cy='10' r='10' fill='url(%23g)'/%3E%3Cg fill='%23ffdc7d'%3E%3Cpath d='M6 7q7-3 13 4q-9 5-13-4zM38 7q-7-3-13 4q9 5 13-4z'/%3E%3C/g%3E%3Cg fill='%232a1208'%3E%3Cellipse cx='13' cy='9.400' rx='1.200' ry='2.600'/%3E%3Cellipse cx='31' cy='9.400' rx='1.200' ry='2.600'/%3E%3C/g%3E%3C/svg%3E") 64% 38% / 22% auto no-repeat,
+    linear-gradient(rgba(22, 13, 33, 0.84), rgba(36, 23, 53, 0.78));
+  transition: opacity 0.7s ease;
+}
+
+/* (Not always from the same spot, and sometimes it's only fog.) */
+:root[data-theme="hollow"] .ep:nth-child(5n + 2) .veil__over {
+  background-position: 22% 58%, 0 0;
+  background-size: 15% auto, auto;
+}
+
+:root[data-theme="hollow"] .ep:nth-child(5n + 3) .veil__over {
+  background-position: 88% 24%, 0 0;
+  background-size: 11% auto, auto;
+}
+
+:root[data-theme="hollow"] .ep:nth-child(5n + 4) .veil__over {
+  background-size: 0 0, auto;
+}
+
+:root[data-theme="hollow"] .veil__over::before {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 90' preserveAspectRatio='none'%3E%3Cdefs%3E%3CradialGradient id='a'%3E%3Cstop offset='0' stop-color='%23c3b3de' stop-opacity='.62'/%3E%3Cstop offset='.5' stop-color='%239a87bd' stop-opacity='.3'/%3E%3Cstop offset='1' stop-color='%238a78ad' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cg fill='url(%23a)'%3E%3Cellipse cx='14' cy='78' rx='74' ry='22'/%3E%3Cellipse cx='70' cy='86' rx='60' ry='16'/%3E%3Cellipse cx='22' cy='22' rx='58' ry='11'/%3E%3Cellipse cx='4' cy='50' rx='48' ry='12'/%3E%3Cellipse cx='92' cy='64' rx='40' ry='8'/%3E%3C/g%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  transition: transform 1s ease;
+}
+
+:root[data-theme="hollow"] .veil__over::after {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 90' preserveAspectRatio='none'%3E%3Cdefs%3E%3CradialGradient id='a'%3E%3Cstop offset='0' stop-color='%23c3b3de' stop-opacity='.62'/%3E%3Cstop offset='.5' stop-color='%239a87bd' stop-opacity='.3'/%3E%3Cstop offset='1' stop-color='%238a78ad' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cg fill='url(%23a)'%3E%3Cellipse cx='150' cy='80' rx='70' ry='20'/%3E%3Cellipse cx='104' cy='90' rx='56' ry='15'/%3E%3Cellipse cx='142' cy='14' rx='52' ry='10'/%3E%3Cellipse cx='166' cy='46' rx='44' ry='13'/%3E%3Cellipse cx='74' cy='8' rx='46' ry='7'/%3E%3C/g%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  transition: transform 1s ease;
+}
+
+:root[data-theme="hollow"] :hover > .veil .veil__over {
+  opacity: 0;
+}
+
+:root[data-theme="hollow"] :hover > .veil .veil__over::before {
+  transform: translateX(-60%);
+}
+
+:root[data-theme="hollow"] :hover > .veil .veil__over::after {
+  transform: translateX(60%);
+}
+
+:root[data-theme="hollow"] .veil-text {
+  border-radius: 99px;
+  background-image: linear-gradient(90deg, rgba(150, 132, 184, 0.05), rgba(180, 164, 210, 0.42) 14%, rgba(140, 122, 174, 0.3) 50%, rgba(180, 164, 210, 0.42) 82%, rgba(150, 132, 184, 0.05));
+  background-size: 100% 66%;
+  transition:
+    background-size 0.7s ease,
+    -webkit-text-fill-color 0.5s;
+}
+
+:root[data-theme="hollow"] .veil-text:hover {
+  background-size: 0% 66%;
+}
+
+:root[data-theme="hollow"] .film-here {
+  gap: 20px;
+  margin: 0 14px;
+  padding: 8px 18px 0 60px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: inset 0 -1px 0 rgba(201, 182, 238, 0.08);
+}
+
+:root[data-theme="hollow"] .film-here:hover {
+  background: rgba(107, 63, 160, 0.16);
+}
+
+/* The headstone: the film's poster set into it, moss at its foot. */
+:root[data-theme="hollow"] .film-here__art {
+  width: 62px;
+  aspect-ratio: auto;
+  height: 96px;
+  box-sizing: border-box;
+  padding: 11px 9px 10px;
+  border-radius: 31px 31px 0 0 / 26px 26px 0 0;
+  background:
+    linear-gradient(#5d7a3a, #33491f) 0 100% / 100% 5px no-repeat,
+    linear-gradient(100deg, #7d7489, #5b5268 45%, #423a50);
+  box-shadow:
+    inset 2px 2px 0 rgba(255, 255, 255, 0.16),
+    inset -3px 0 6px rgba(0, 0, 0, 0.4);
+}
+
+:root[data-theme="hollow"] .film-here__art img {
+  border-radius: 20px 20px 1px 1px / 16px 16px 1px 1px;
+  filter: saturate(0.75);
+  box-shadow: 0 0 0 1.5px rgba(20, 12, 30, 0.7);
+}
+
+:root[data-theme="hollow"] .film-here:hover .film-here__art img {
+  filter: none;
+}
+
+:root[data-theme="hollow"] .film-here__label {
+  color: var(--he-ember);
+}
+
+:root[data-theme="hollow"] .film-here__name {
+  font-family: var(--font-display);
+  font-size: 21px;
+  font-weight: 400;
+  line-height: 1.15;
+  color: var(--he-bone);
+}
+
+:root[data-theme="hollow"] .so-far__name {
+  font-family: var(--font-display);
+  font-size: 21px;
+  font-weight: 400;
+}

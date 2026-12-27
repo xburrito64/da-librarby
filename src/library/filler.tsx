@@ -3,6 +3,7 @@
 // (src-tauri/src/library/filler.rs and watch.rs).
 import { filler, watch, type FileRow, type Filler, type TitleDetail } from "./api";
 import { stretch } from "./fillerRules";
+import { coveredItem, useVeil } from "./veilRules";
 import { getSetting, setSetting } from "../ui/settings";
 import { NextIcon, PlayIcon } from "../ui/icons";
 import { useCopy } from "../theme/copy";
@@ -53,16 +54,19 @@ export async function watchThem(titleId: number) {
 /** On the show page, when filler is what's next: skip it, watch it, or always skip it. */
 export function FillOffer({ title, onPlay }: { title: TitleDetail; onPlay: (fileId: number) => void }) {
   const copy = useCopy();
+  const veil = useVeil().of(title.id);
   const ahead = title.fillerAhead;
   if (!ahead) return null;
   const which = stretch(ahead);
   const one = ahead.count === 1;
+  // (The next part of the story's title may be under the veil.)
+  const named = !!ahead.then.name && !coveredItem(veil, ahead.then).names;
   return (
     <div className="ask fill-offer" role="group" aria-label="Filler ahead">
       <Typed as="p" className="ask__title" text={copy.fillerAhead({ which, count: ahead.count })} />
       <p className="ask__text">
         {one ? "It isn't" : `Those ${ahead.count} episodes aren't`} part of the original story. That goes on with episode {ahead.then.episode}
-        {ahead.then.name ? `, “${ahead.then.name}”` : ""}.
+        {named ? `, “${ahead.then.name}”` : ""}.
       </p>
       <div className="ask__actions">
         <button className="btn btn--small btn--primary" onClick={() => onPlay(ahead.then.fileId)}>

@@ -29,7 +29,7 @@ pub use moves::*;
 pub use read::*;
 pub use search::*;
 
-pub const SCHEMA_VERSION: i32 = 18;
+pub const SCHEMA_VERSION: i32 = 19;
 
 const SCHEMA_V1: &str = "
 CREATE TABLE libraries (
@@ -260,6 +260,10 @@ pub fn upgrade(conn: &Connection) -> rusqlite::Result<()> {
         // moved files (moves.rs), and filler episodes (filler.rs).
         conn.execute_batch(SCHEMA_V18)?;
         conn.execute_batch(super::filler::SCHEMA_V18)?;
+    }
+    if version < 19 {
+        // Watching a show again, with its own progress.
+        conn.execute_batch(super::rounds::SCHEMA_V19)?;
     }
     conn.pragma_update(None, "user_version", SCHEMA_VERSION)
 }

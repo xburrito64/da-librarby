@@ -40,6 +40,7 @@ function episode(seasonId: number | null, n: number, p: Progress | null = null, 
     meta: null,
     providerEpisode: null,
     progress: p,
+    seen: !!p?.watched,
     isNew: false,
     addedAt: 0,
     aired: null,
@@ -53,7 +54,7 @@ function episode(seasonId: number | null, n: number, p: Progress | null = null, 
 const season = (id: number, number: number | null): SeasonRow => ({ id, number, label: number === 0 ? "Specials" : `Season ${number}`, meta: null, rating: null });
 
 function show(seasons: SeasonRow[], files: FileRow[], isMovie = false): TitleDetail {
-  return { id: 1, kind: "anime", name: "Show", year: 2020, isMovie, folder: "D:/Anime/Show", meta: null, seasons, files, listedAt: null, parentId: null, parentName: null, rating: null, upNext: null, fillerChoice: null, fillerAhead: null, historyOffer: null };
+  return { id: 1, kind: "anime", name: "Show", year: 2020, isMovie, folder: "D:/Anime/Show", meta: null, seasons, files, listedAt: null, parentId: null, parentName: null, rating: null, upNext: null, round: null, fillerChoice: null, fillerAhead: null, historyOffer: null };
 }
 
 describe("canResume (stopped part-way, worth picking up)", () => {
@@ -145,7 +146,7 @@ describe("labels", () => {
 
   const item = (extra: Partial<PlayItem>): PlayItem => ({
     fileId: 1, titleId: 1, titleName: "Show", path: "D:/Anime/Show/file.mkv", role: "episode", seasonNumber: 1, episode: 3,
-    episodeEnd: null, name: null, image: null, resume: null, duration: null, filler: null, passed: 0, seasonStart: false, before: null, ...extra,
+    episodeEnd: null, name: null, image: null, still: false, art: null, seen: false, resume: null, duration: null, filler: null, passed: 0, seasonStart: false, before: null, ...extra,
   });
 
   it("names what the player plays, never empty", () => {

@@ -39,6 +39,11 @@ import EpisodeInfo from "./EpisodeInfo";
 import { FillBar, FillOffer, FillTag, HistoryOffer } from "./filler";
 import { isSkipped } from "./fillerRules";
 import { useCopy } from "../theme/copy";
+import { PictureVeil, Veiled } from "./Veil";
+import { VeilLink, VeilOffer } from "./VeilChoices";
+import { covered, hasName, useVeil, veilable, type Veil } from "./veilRules";
+import { FilmHere, LookBack, LookBackOffer, RoundNote, WatchAgain } from "./Story";
+import { canWatchAgain, filmsAfter, storySoFar } from "./storyRules";
 
 type Picking = { kind: "title" } | { kind: "season"; season: SeasonRow } | { kind: "banner" };
 
@@ -70,6 +75,10 @@ export default function TitlePage({ id, initial, still, onBack, onPlay, onOpen, 
   /** The episode (or extra) whose card is open. */
   const [infoId, setInfoId] = useState<number | null>(null);
   const closeInfo = useCallback(() => setInfoId(null), []);
+  /** "The story so far" is open. */
+  const [lookingBack, setLookingBack] = useState(false);
+  const closeLookBack = useCallback(() => setLookingBack(false), []);
+  const veil = useVeil().of(id);
   const ref = useRef<HTMLDivElement>(null);
   const movieFile = title?.isMovie ? title.files.find((f) => f.role === "movie") : undefined;
   const info = useFileInfo(movieFile?.path);
@@ -108,6 +117,8 @@ export default function TitlePage({ id, initial, still, onBack, onPlay, onOpen, 
   const movies = title.isMovie
     ? []
     : all.filter((t) => t.parentId === title.id && t.isMovie).sort((a, b) => (a.year ?? 0) - (b.year ?? 0) || a.name.localeCompare(b.name));
+  const films = filmsAfter(title, movies);
+  const story = storySoFar(title);
   const up = upNext(title);
   // Opens on the season being watched (else the first season, else the movies).
   const current =
@@ -128,6 +139,7 @@ export default function TitlePage({ id, initial, still, onBack, onPlay, onOpen, 
       : null;
   const year = title.year ?? meta?.year;
   const where = whereYouAre(title, up?.file ?? null, upLength);
+  const again = canWatchAgain(title);
   const seasonDone = (id: number) => {
     const eps = title.files.filter((f) => f.role === "episode" && f.seasonId === id);
     return eps.some((f) => f.progress?.watched) && eps.every((f) => f.progress?.watched || isSkipped(f, title));
@@ -161,7 +173,7 @@ export default function TitlePage({ id, initial, still, onBack, onPlay, onOpen, 
   /** "S1E5 · Hisoka × is × Sneaky", or an extra's name. */
   const fileTitle = (f: FileRow) =>
     f.role === "episode"
-      ? [episodeCode(f, title.seasons.find((s) => s.id === f.seasonId)?.number ?? null), episodeName(f)].filter(Boolean).join(" · ")
+      ? [episodeCode(f, title.seasons.find((s) => s.id === f.seasonId)?.number ?? null), covered(veil, veilable(f)).names && hasName(f) ? null : episodeName(f)].filter(Boolean).join(" · ")
       : (f.name ?? fileName(f.path));
   // Right-click menu of an episode or movie.
   const fileMenu = (e: React.MouseEvent, file: FileRow) => {
@@ -177,7 +189,7 @@ export default function TitlePage({ id, initial, still, onBack, onPlay, onOpen, 
       {
         label: file.rating == null ? "Rate…" : "Change rating…",
         icon: <StarIcon />,
-        onSelect: () => openRate({ kind: "file", id: file.id, name: fileTitle(file), thumb: file.meta?.thumb, score: file.rating }),
+        onSelect: () => openRate({ kind: "file", id: file.id, name: fileTitle(file), thumb: covered(veil, veilable(file)).pictures ? null : file.meta?.thumb, score: file.rating }),
       },
       "divider",
       file.progress?.watched
@@ -269,8 +281,9 @@ export default function TitlePage({ id, initial, still, onBack, onPlay, onOpen, 
             </div>
           )}
           <div className="tp__actions">
+            {again && <WatchAgain title={title} onPlay={onPlay} />}
             {up && (
-              <button className="btn btn--primary" onClick={() => playFile(up.file)}>
+              <button className={`btn ${again ? "" : "btn--primary"}`} onClick={() => playFile(up.file)}>
                 <PlayIcon />
                 {[up.mode === "resume" ? "Resume" : "Play", upCode].filter(Boolean).join(" ")}
               </button>
@@ -307,7 +320,21 @@ export default function TitlePage({ id, initial, still, onBack, onPlay, onOpen, 
               </button>
             )}
           </div>
-          {(where ?? watchedOn) && <div className="tp__where">{where ?? watchedOn}</div>}
+          {(where ?? watchedOn ?? title.round) && (
+            <div className="tp__where">
+              {title.round && <RoundNote title={title} />}
+              {title.round && where && " · "}
+              {where ?? watchedOn}
+              {story && (
+                <>
+                  {" · "}
+                  <button className="link" onClick={() => setLookingBack(true)}>
+                    {copy.storySoFar}
+                  </button>
+                </>
+              )}
+            </div>
+          )}
           {upLeft != null && (
             <div className="tp__resume">
               <span className="progress tp__resume-bar">
@@ -317,7 +344,9 @@ export default function TitlePage({ id, initial, still, onBack, onPlay, onOpen, 
             </div>
           )}
           <HistoryOffer title={title} />
+          <LookBackOffer title={title} onLook={() => setLookingBack(true)} />
           <FillOffer title={title} onPlay={onPlay} />
+          <VeilOffer title={title} />
           <div className="tp__note">
             {matchNote(title)} · {title.folder}
             {meta?.banners && (
@@ -326,6 +355,12 @@ export default function TitlePage({ id, initial, still, onBack, onPlay, onOpen, 
                 <button className="tp__notelink" onClick={() => setPicking({ kind: "banner" })} title="AniList's or TMDB's">
                   Background picture
                 </button>
+              </>
+            )}
+            {!title.isMovie && title.files.some((f) => f.role === "episode") && (
+              <>
+                {" · "}
+                <VeilLink title={title} />
               </>
             )}
           </div>
@@ -389,6 +424,8 @@ export default function TitlePage({ id, initial, still, onBack, onPlay, onOpen, 
                   title={title}
                   episodes={episodes}
                   next={up?.file ?? null}
+                  films={films}
+                  onOpen={onOpen}
                   onPlay={playFile}
                   onMenu={fileMenu}
                   onInfo={(f) => setInfoId(f.id)}
@@ -452,6 +489,7 @@ export default function TitlePage({ id, initial, still, onBack, onPlay, onOpen, 
           onClose={closeInfo}
         />
       )}
+      {lookingBack && story && <LookBack title={title} story={story} onPlay={playFile} onClose={closeLookBack} />}
       {picking?.kind === "title" && (
         <MatchPicker
           heading={`Which ${title.isMovie ? "movie" : "show"} is "${title.name}"?`}
@@ -547,7 +585,9 @@ function SeasonEpisodes({
   title,
   episodes,
   next,
+  films,
   note,
+  onOpen,
   onPlay,
   onMenu,
   onInfo,
@@ -556,13 +596,17 @@ function SeasonEpisodes({
   title: TitleDetail;
   episodes: FileRow[];
   next: FileRow | null;
+  /** The show's films, by the episode they came out after. */
+  films: Map<number, TitleSummary[]>;
   note: React.ReactNode;
+  onOpen: (id: number, from?: HTMLElement | null) => void;
   onPlay: (file: FileRow) => void;
   onMenu: (e: React.MouseEvent, file: FileRow) => void;
   onInfo: (file: FileRow) => void;
 }) {
   const length = useLengths(episodes);
   const copy = useCopy();
+  const veil = useVeil().of(title.id);
   // (Filler that's skipped isn't something left to watch.)
   const story = episodes.filter((f) => !isSkipped(f, title));
   const allWatched = story.length > 0 && story.every((f) => f.progress?.watched);
@@ -617,10 +661,11 @@ function SeasonEpisodes({
       </div>
       <FillBar title={title} episodes={episodes} />
       <div className="eps">
-        {episodes.map((f) => (
+        {episodes.flatMap((f) => [
           <Episode
             key={f.id}
             file={f}
+            hidden={covered(veil, veilable(f))}
             code={episodeCode(f, season.number)}
             next={f === next}
             skipped={isSkipped(f, title)}
@@ -628,8 +673,9 @@ function SeasonEpisodes({
             onPlay={() => onPlay(f)}
             onMenu={(e) => onMenu(e, f)}
             onInfo={() => onInfo(f)}
-          />
-        ))}
+          />,
+          ...(films.get(f.id) ?? []).map((film) => <FilmHere key={`film-${film.id}`} film={film} onOpen={onOpen} />),
+        ])}
       </div>
     </>
   );
@@ -637,6 +683,7 @@ function SeasonEpisodes({
 
 function Episode({
   file,
+  hidden,
   code,
   next,
   skipped,
@@ -646,6 +693,8 @@ function Episode({
   onInfo,
 }: {
   file: FileRow;
+  /** What stays covered until it's been watched. */
+  hidden: Veil;
   code: string;
   /** The one to watch next. */
   next: boolean;
@@ -688,6 +737,7 @@ function Episode({
             onLoad={(e) => e.currentTarget.classList.add("is-loaded")}
           />
         )}
+        {hidden.pictures && <PictureVeil src={file.meta?.thumb ? img(file.meta.thumb) : frame ? convertFileSrc(frame) : undefined} />}
         <span className="ep__play">
           <PlayIcon />
         </span>
@@ -702,7 +752,9 @@ function Episode({
         {next && <span className="ep__upnext">Up next</span>}
         <span className="ep__top">
           {code && <span className="ep__code">{code}</span>}
-          <span className="ep__name">{episodeName(file)}</span>
+          <span className="ep__name">
+            <Veiled on={hidden.names && hasName(file)}>{episodeName(file)}</Veiled>
+          </span>
           {file.isNew && <span className="ep__new">New</span>}
           <FillTag kind={file.filler} />
         </span>
@@ -713,7 +765,7 @@ function Episode({
           {seconds > 60 && <span>{Math.round(seconds / 60)} min</span>}
           {state && <span className="ep__state">{state}</span>}
         </span>
-        {file.meta?.description && <span className="ep__desc">{file.meta.description}</span>}
+        {file.meta?.description && <span className="ep__desc"><Veiled on={hidden.texts}>{file.meta.description}</Veiled></span>}
       </span>
       <button
         className={`ep__toggle ${watched ? "is-on" : ""}`}

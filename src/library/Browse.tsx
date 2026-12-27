@@ -30,6 +30,8 @@ import Typed from "../ui/Typed";
 import WatchStats from "./WatchStats";
 import { useShuffle } from "./shuffle";
 import { FillTag } from "./filler";
+import { PictureVeil, Veiled } from "./Veil";
+import { covered, coveredItem, hasName, useVeil } from "./veilRules";
 import { useCopy } from "../theme/copy";
 import { playSound } from "../theme/sound";
 
@@ -94,6 +96,8 @@ const NO_FILTERS: Filters = { status: "all", genre: null, myList: false };
 function statusOf(t: TitleSummary): Exclude<Status, "all" | "new"> {
   const total = Math.max(1, t.episodes + t.movies);
   if (t.watched >= total) return "finished";
+  // Being watched again, however far along.
+  if (t.round != null) return "started";
   // Only what's really been watched counts: opening something for a moment, or progress taken
   // away again ("Mark as unwatched", "Play from the beginning"), doesn't.
   return t.watched > 0 || t.started > 0 ? "started" : "unstarted";
@@ -395,6 +399,7 @@ function Search({
   }, [query]);
 
   const copy = useCopy();
+  const veil = useVeil();
   const nothing = !!results && results.titles.length === 0 && results.files.length === 0;
   const secret = copy.searchSecrets[query.toLowerCase()];
   useEffect(() => {
@@ -442,7 +447,9 @@ function Search({
         <>
           <h2 className="section-title">Episodes</h2>
           <div className="search__files">
-            {files.map((f) => (
+            {files.map((f) => {
+              const hidden = covered(veil.of(f.titleId), f);
+              return (
               <button
                 key={f.fileId}
                 className="found"
@@ -457,6 +464,7 @@ function Search({
               >
                 <span className="found__still">
                   {f.thumb && <img src={img(f.thumb)} alt="" loading="lazy" decoding="async" />}
+                  {hidden.pictures && <PictureVeil src={img(f.thumb)} />}
                   <span className="found__play">
                     <PlayIcon />
                   </span>
@@ -465,11 +473,12 @@ function Search({
                   <span className="found__show">{f.titleName}</span>
                   <span className="found__name">
                     {code(f) && <span className="found__code">{code(f)}</span>}
-                    {f.name ?? (f.episode != null ? `Episode ${f.episode}` : "Movie")}
+                    <Veiled on={hidden.names && hasName(f)}>{f.name ?? (f.episode != null ? `Episode ${f.episode}` : "Movie")}</Veiled>
                   </span>
                 </span>
               </button>
-            ))}
+              );
+            })}
           </div>
         </>
       )}
@@ -631,6 +640,9 @@ function Row({ label, count, wide, onMore, children }: { label: string; count: n
 function ContinueCard({ item, onPlay, onOpen }: { item: ContinueItem; onPlay: (fileId: number) => void; onOpen: (id: number) => void }) {
   const openMenu = useContextMenu();
   const code = itemCode(item);
+  // The show's own picture instead of a covered one: Home stays pretty.
+  const hidden = coveredItem(useVeil().of(item.titleId), item);
+  const picture = hidden.pictures ? item.art : item.image;
   const left = item.reason === "resume" && item.resume != null && item.duration ? Math.max(1, Math.round((item.duration - item.resume) / 60)) : null;
   return (
     <div
@@ -647,9 +659,9 @@ function ContinueCard({ item, onPlay, onOpen }: { item: ContinueItem; onPlay: (f
         ])
       }
     >
-      <button className="ccard__main" onClick={() => onPlay(item.fileId)} title={`Play ${itemName(item)}`}>
+      <button className="ccard__main" onClick={() => onPlay(item.fileId)} title={`Play ${hidden.names ? code || "it" : itemName(item)}`}>
         <span className="ccard__art">
-          {item.image && <img src={img(item.image)} alt="" loading="lazy" decoding="async" onLoad={(e) => e.currentTarget.classList.add("is-loaded")} />}
+          {picture && <img key={picture} src={img(picture)} alt="" loading="lazy" decoding="async" onLoad={(e) => e.currentTarget.classList.add("is-loaded")} />}
           <span className="ccard__play">
             <PlayIcon />
           </span>
@@ -664,7 +676,7 @@ function ContinueCard({ item, onPlay, onOpen }: { item: ContinueItem; onPlay: (f
           <span className="ccard__show">{item.titleName}</span>
           <span className="ccard__ep">
             {code && <span className="ccard__code">{code}</span>}
-            {itemName(item)}
+            <Veiled on={hidden.names}>{itemName(item)}</Veiled>
             <FillTag kind={item.filler === "filler" ? "filler" : null} />
           </span>
           {left != null && <span className="ccard__left">{left} min left</span>}

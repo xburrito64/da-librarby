@@ -217,6 +217,7 @@ pub(super) fn merge_file(conn: &Connection, old: i64, new: i64, gone: bool) -> r
          ON CONFLICT (file_id, hour) DO UPDATE SET seconds = watch_log.seconds + excluded.seconds",
         [old, new],
     )?;
+    copy_row(conn, "marks", "file_id", old, new, "", false)?;
     merge_rating(conn, "file", old, new)?;
     // Its subtitle timing, and a subtitle file given to it.
     conn.execute(
@@ -256,27 +257,33 @@ pub(super) fn merge_file(conn: &Connection, old: i64, new: i64, gone: bool) -> r
         )?;
         conn.execute("DELETE FROM files WHERE id = ?1", [old])?;
     } else {
-        for table in ["watch", "viewings", "watch_log"] {
+        for table in ["watch", "viewings", "watch_log", "marks"] {
             conn.execute(&format!("DELETE FROM {table} WHERE file_id = ?1"), [old])?;
         }
     }
     Ok(())
 }
 
+/// What's kept for one show each, by its id: its sound and subtitles, its spoiler veil, whether it was
+/// looked back at.
+const TITLE_SETTINGS: [&str; 3] = ["ui.tracks.", "ui.veil.", "ui.lookedBack."];
+
 /// Gives what belongs to a whole show (or movie) to another: My List, ratings, the match, the picture
 /// picked, its sound and subtitle choice, and the same for its seasons.
 fn merge_title(conn: &Connection, old: i64, new: i64, gone: bool) -> rusqlite::Result<()> {
     merge_rating(conn, "title", old, new)?;
-    for table in ["my_list", "banner_choice", "continue_hidden", "filler_choice"] {
+    for table in ["my_list", "banner_choice", "continue_hidden", "filler_choice", "rounds"] {
         copy_row(conn, table, "title_id", old, new, "", false)?;
         if !gone {
             conn.execute(&format!("DELETE FROM {table} WHERE title_id = ?1"), [old])?;
         }
     }
-    conn.execute(
-        "INSERT OR IGNORE INTO settings (key, value) SELECT 'ui.tracks.' || ?2, value FROM settings WHERE key = 'ui.tracks.' || ?1",
-        [old, new],
-    )?;
+    for setting in TITLE_SETTINGS {
+        conn.execute(
+            "INSERT OR IGNORE INTO settings (key, value) SELECT ?3 || ?2, value FROM settings WHERE key = ?3 || ?1",
+            params![old, new, setting],
+        )?;
+    }
     conn.execute(
         "UPDATE titles SET added_at = MIN(added_at, (SELECT added_at FROM titles WHERE id = ?1)) WHERE id = ?2",
         [old, new],
@@ -343,7 +350,9 @@ fn merge_title(conn: &Connection, old: i64, new: i64, gone: bool) -> rusqlite::R
             "UPDATE files SET title_id = ?2, season_id = NULL, library_id = ?3 WHERE title_id = ?1",
             params![old, new, library],
         )?;
-        conn.execute("DELETE FROM settings WHERE key = 'ui.tracks.' || ?1", [old])?;
+        for setting in TITLE_SETTINGS {
+            conn.execute("DELETE FROM settings WHERE key = ?2 || ?1", params![old, setting])?;
+        }
         conn.execute("DELETE FROM titles WHERE id = ?1", [old])?;
     }
     Ok(())
@@ -509,7 +518,12 @@ mod tests {
             self.conn
                 .execute("INSERT INTO title_meta (title_id, provider, provider_id, locked, name, updated_at) VALUES (?1, 'anilist', '42', 1, 'Picked', 0)", [title])
                 .unwrap();
-            self.conn.execute("INSERT INTO settings (key, value) VALUES ('ui.tracks.' || ?1, 'japanese')", [title]).unwrap();
+            for setting in TITLE_SETTINGS {
+                self.conn.execute("INSERT INTO settings (key, value) VALUES (?2 || ?1, 'japanese')", params![title, setting]).unwrap();
+            }
+            // The second time around, since long ago; episode 3 marked as not watched in it.
+            self.conn.execute("INSERT INTO rounds (title_id, started_at) VALUES (?1, 1)", [title]).unwrap();
+            self.conn.execute("INSERT INTO marks (file_id, watched, at) VALUES (?1, 0, 1)", [self.episode(3)]).unwrap();
         }
 
         /// Everything from `live_in` belongs to the show called `name` now, and nothing is left over.
@@ -527,7 +541,13 @@ mod tests {
             assert_eq!(detail.up_next.unwrap(), watch::UpNext { file_id: self.episode(2), mode: watch::Why::Resume });
             let meta = detail.meta.unwrap();
             assert!(meta.base.locked && meta.base.name.as_deref() == Some("Picked"));
-            assert_eq!(self.number(&format!("SELECT COUNT(*) FROM settings WHERE key = 'ui.tracks.{title}'")), 1);
+            for setting in TITLE_SETTINGS {
+                assert_eq!(self.number(&format!("SELECT COUNT(*) FROM settings WHERE key LIKE '{setting}%'")), 1);
+                assert_eq!(self.number(&format!("SELECT COUNT(*) FROM settings WHERE key = '{setting}{title}'")), 1);
+            }
+            assert_eq!(detail.round.unwrap().number, 2);
+            assert_eq!(self.number("SELECT COUNT(*) FROM rounds"), 1);
+            assert_eq!(self.number(&format!("SELECT COUNT(*) FROM marks WHERE file_id = {}", self.episode(3))), 1);
             assert_eq!(self.number("SELECT CAST(SUM(seconds) AS INTEGER) FROM watch_log"), 1010, "watch time is moved, not doubled");
             assert_eq!(self.number("SELECT COUNT(*) FROM viewings"), 2);
             assert_eq!(self.number("SELECT COUNT(*) FROM ratings"), 3);

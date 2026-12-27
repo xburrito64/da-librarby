@@ -96,7 +96,12 @@ pub struct TitleSummary {
     pub banner: Option<String>,
     pub score: Option<i32>,
     /// Episodes and movies watched.
+    /// (In the round being watched, for a show that's being watched again.)
     pub watched: i64,
+    /// Being watched again: 2 = the second time around.
+    pub round: Option<i64>,
+    /// When a movie came out ("1988-04-16"), if known.
+    pub released: Option<String>,
     /// Filler that's skipped, and not watched: not counted as something left to watch.
     pub skipped: i64,
     /// Episodes and movies that are new (see `new_files`).
@@ -156,7 +161,7 @@ pub fn titles(conn: &Connection, images: &Path) -> rusqlite::Result<Vec<TitleSum
                 t.added_at > COALESCE(l.first_scan, 0) + ?1
                   AND t.added_at > ?2,
                 (SELECT added_at FROM my_list WHERE title_id = t.id),
-                (SELECT COUNT(*) FROM watch w JOIN files f ON f.id = w.file_id
+                (SELECT COUNT(*) FROM now_watch w JOIN files f ON f.id = w.file_id
                   WHERE f.title_id = t.id AND f.present = 1 AND f.role IN ('episode', 'movie')
                     AND w.watched = 0 AND w.position >= ?3),
                 m.studio, m.extra, (SELECT p.name FROM titles p WHERE p.id = t.parent_id),
@@ -167,8 +172,9 @@ pub fn titles(conn: &Connection, images: &Path) -> rusqlite::Result<Vec<TitleSum
                   ORDER BY w.updated_at DESC LIMIT 1),
                 (SELECT score FROM ratings WHERE kind = 'title' AND item_id = t.id),
                 m.banner_tmdb, (SELECT source FROM banner_choice WHERE title_id = t.id),
-                (SELECT COUNT(*) FROM filler_skipped k JOIN files f ON f.id = k.file_id LEFT JOIN watch w ON w.file_id = f.id
-                  WHERE f.title_id = t.id AND f.present = 1 AND COALESCE(w.watched, 0) = 0)
+                (SELECT COUNT(*) FROM filler_skipped k JOIN files f ON f.id = k.file_id LEFT JOIN now_watch w ON w.file_id = f.id
+                  WHERE f.title_id = t.id AND f.present = 1 AND COALESCE(w.watched, 0) = 0),
+                (SELECT COUNT(*) + 1 FROM rounds WHERE title_id = t.id)
          FROM titles t JOIN libraries l ON l.id = t.library_id
          LEFT JOIN title_meta m ON m.title_id = t.id
          WHERE t.present = 1",
@@ -205,6 +211,8 @@ pub fn titles(conn: &Connection, images: &Path) -> rusqlite::Result<Vec<TitleSum
             score: r.get(18)?,
             watched: watched.get(&id).copied().unwrap_or(0),
             skipped: r.get(32)?,
+            round: Some(r.get::<_, i64>(33)?).filter(|n| *n > 1),
+            released: extra.as_ref().and_then(|e| e.release_date.clone()),
             new_count: new_counts.get(&id).copied().unwrap_or(0),
             added_at: r.get::<_, Option<i64>>(19)?.unwrap_or(0),
             last_watched: r.get(20)?,
@@ -340,7 +348,10 @@ pub struct FileRow {
     pub meta: Option<Meta>,
     /// Episode number within the AniList entry in `meta.provider_ids[0]`.
     pub provider_episode: Option<i32>,
+    /// (In the round being watched.)
     pub progress: Option<crate::library::watch::Progress>,
+    /// Watched before, ever.
+    pub seen: bool,
     pub is_new: bool,
     /// For extras: the heading it's listed under ("Season 15", "TV Shorts"), if any.
     pub extra_group: Option<String>,
@@ -389,6 +400,8 @@ pub struct TitleDetail {
     pub rating: Option<i64>,
     /// What its Play button starts.
     pub up_next: Option<crate::library::watch::UpNext>,
+    /// Being watched again: which time around, and since when.
+    pub round: Option<crate::library::rounds::Round>,
     /// What was decided about its filler: "skip", "watch", or None.
     pub filler_choice: Option<String>,
     /// Filler just ahead, not decided about yet.
@@ -497,13 +510,14 @@ pub fn title_detail(conn: &Connection, id: i64, images: &Path) -> rusqlite::Resu
     let progress = crate::library::watch::progress_for_title(conn, id)?;
     let filler = crate::library::filler::of_title(conn, id)?;
     let new: HashSet<i64> = new_files(conn)?.into_iter().filter(|(_, t)| *t == id).map(|(f, _)| f).collect();
-    let mut stmt = conn.prepare(
+    let mut stmt = conn.prepare(&format!(
         "SELECT f.id, f.path, f.role, f.season_id, f.episode, f.episode_end, f.name, f.year, f.size,
                 fm.file_id IS NOT NULL, fm.provider_id, fm.locked, fm.name, fm.description, fm.year,
-                fm.cover, fm.thumb, fm.provider_episode, f.extra_group, f.extra_movie, f.added_at, fm.air_date
+                fm.cover, fm.thumb, fm.provider_episode, f.extra_group, f.extra_movie, f.added_at, fm.air_date, {}
          FROM files f LEFT JOIN file_meta fm ON fm.file_id = f.id
          WHERE f.title_id = ?1 AND f.present = 1 ORDER BY f.sort",
-    )?;
+        crate::library::watch::SEEN,
+    ))?;
     let files = stmt
         .query_map([id], |r| {
             let has_meta: bool = r.get(9)?;
@@ -535,6 +549,7 @@ pub fn title_detail(conn: &Connection, id: i64, images: &Path) -> rusqlite::Resu
                 meta,
                 provider_episode: r.get(17)?,
                 progress: progress.get(&r.get::<_, i64>(0)?).cloned(),
+                seen: r.get(22)?,
                 is_new: new.contains(&r.get::<_, i64>(0)?),
                 extra_group: r.get(18)?,
                 extra_movie: r.get(19)?,
@@ -558,6 +573,7 @@ pub fn title_detail(conn: &Connection, id: i64, images: &Path) -> rusqlite::Resu
         id, kind, name, year, is_movie, folder, meta, seasons, files, listed_at, parent_id, parent_name, rating, up_next,
         filler_choice: crate::library::filler::choice(conn, id)?,
         filler_ahead,
+        round: crate::library::rounds::current(conn, id)?,
         history_offer: history_offers(conn)?.into_iter().find(|o| o.new_title == id),
     }))
 }

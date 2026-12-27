@@ -55,6 +55,13 @@ export interface Copy {
   fillerPartTag: string;
   /** Filler is next (`which`: "57 to 71" or "26", null when they aren't numbered in a row). */
   fillerAhead: (ahead: { which: string | null; count: number }) => string;
+  /** The first offer to cover what hasn't been watched. */
+  veilOffer: string;
+  /** Over a film's name, between the episodes it came out between. */
+  filmHere: string;
+  /** A show is opened after a long break ("6 weeks"); and what the look back is called. */
+  lookBack: (away: string) => string;
+  storySoFar: string;
   /** A movie page's "Check" button shows this in place of the description. None by default.
    *  Lines after the first that start with "* " get the same mark as a text box's first line. */
   check?: (movie: CheckInfo) => string;
@@ -98,6 +105,10 @@ const COPY: Copy = {
   fillerTag: "Filler",
   fillerPartTag: "Part filler",
   fillerAhead: (a) => `${areFiller(a)}. Skip ${a.count === 1 ? "it" : "them"}?`,
+  veilOffer: "Hide spoilers until you've watched an episode?",
+  filmHere: "This film came out here",
+  lookBack: (away) => `It's been ${away}. A quick look back?`,
+  storySoFar: "The story so far",
   statsTab: "Watch time",
   statsEmpty: "Nothing watched yet. Once you've watched something, how much and when shows up here.",
   statsFacts: { longest: "Longest day", late: "Night owl", day: "Favourite day", binge: "Biggest binge", peak: "Busiest hour" },

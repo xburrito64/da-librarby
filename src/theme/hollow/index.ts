@@ -154,6 +154,9 @@ export const HOLLOW: Theme = {
     copy: {
       searchNone: "Nothing here but cobwebs. Try another word.",
       fillerAhead: (a) => `Nothing but cobwebs ahead: ${areFiller(a)}.`,
+      veilOffer: "Let the fog lie over what you haven't seen yet?",
+      filmHere: "A film rose here",
+      lookBack: (away) => `${away[0].toUpperCase()}${away.slice(1)}, and the candles burned down. Light one and look back?`,
       emptyTitle: "This place is empty. Spooky.",
       emptyText: "Add the folders or drives where your anime, shows and movies live, and they'll fill this place up.",
       emptyScanTitle: "Nothing has crept in yet",

@@ -75,8 +75,12 @@ export interface TitleSummary {
   /** Full path of the wide artwork, if downloaded. */
   banner: string | null;
   score: number | null;
-  /** Episodes and movies watched. */
+  /** Episodes and movies watched (this time around, for a show being watched again). */
   watched: number;
+  /** Being watched again: 2 = the second time around. */
+  round: number | null;
+  /** When a movie came out ("1988-04-16"), if known. */
+  released: string | null;
   /** Filler that's skipped, and not watched: not counted as something left to watch. */
   skipped: number;
   /** Episodes and movies added recently and not started yet. */
@@ -264,7 +268,10 @@ export interface FileRow {
   size: number;
   meta: Meta | null;
   providerEpisode: number | null;
+  /** (This time around, for a show being watched again.) */
   progress: Progress | null;
+  /** Watched before, ever. */
+  seen: boolean;
   /** Added recently and not started yet. */
   isNew: boolean;
   /** When it showed up in the library (seconds). */
@@ -327,6 +334,8 @@ export interface TitleDetail {
   /** What its Play button starts (worked out once, in src-tauri/src/library/watch.rs, for the button,
    *  "continue watching" and the player alike). */
   upNext: { fileId: number; mode: "resume" | "next" | "start" } | null;
+  /** Being watched again: which time around (2 = the second), and since when. */
+  round: { number: number; startedAt: number } | null;
   /** What was decided about its filler (null: asked when it comes up). */
   fillerChoice: "skip" | "watch" | null;
   fillerAhead: FillerAhead | null;
@@ -474,6 +483,11 @@ export interface PlayItem {
   name: string | null;
   /** Episode still, else the show's artwork. */
   image: string | null;
+  /** `image` is from the episode itself; and what the show has instead. */
+  still: boolean;
+  art: string | null;
+  /** Watched before, ever. */
+  seen: boolean;
   /** Where it was stopped last time. */
   resume: number | null;
   duration: number | null;
@@ -528,6 +542,10 @@ export const watch = {
   /** Removes a show from "continue watching" until something of it is watched again. */
   hide: (titleId: number) => invoke<void>("watch_hide", { titleId }),
   setTitle: (titleId: number, watched: boolean) => invoke<void>("watch_set_title", { titleId, watched }),
+  /** Starts a show over, as a round with its own progress; false if it isn't all watched yet. */
+  again: (titleId: number) => invoke<boolean>("watch_again", { titleId }),
+  /** Leaves that round again. */
+  notAgain: (titleId: number) => invoke<void>("watch_not_again", { titleId }),
   /** The answer to "is this the same show as before?" */
   answerOffer: (oldTitle: number, newTitle: number, yes: boolean) => invoke<void>("history_answer", { oldTitle, newTitle, yes }),
   /** How much and when a file was watched. */
@@ -679,6 +697,9 @@ export interface FoundFile {
   episodeEnd: number | null;
   name: string | null;
   thumb: string | null;
+  /** Watched before, ever; and how far in it was stopped (seconds). */
+  seen: boolean;
+  stoppedAt: number;
 }
 
 export interface SearchResults {
