@@ -28,3 +28,6 @@ src-tauri/lib/
 
 # Local debugging output
 .debug/
+
+# Python leftovers
+__pycache__/
