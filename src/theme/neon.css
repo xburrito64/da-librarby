@@ -665,30 +665,30 @@
   text-transform: uppercase;
 }
 
-:root[data-theme="neon"] :hover > .veil {
+:root[data-theme="neon"] :is(:hover, .is-peek) > .veil {
   --veil-gap: 50%;
   transition: --veil-gap 0.5s cubic-bezier(0.5, 0, 0.1, 1) 0.72s;
 }
 
-:root[data-theme="neon"] :hover > .veil :is(.veil__glow, .veil__over) {
+:root[data-theme="neon"] :is(:hover, .is-peek) > .veil :is(.veil__glow, .veil__over) {
   transition: none;
 }
 
-:root[data-theme="neon"] :hover > .veil .veil__glow {
+:root[data-theme="neon"] :is(:hover, .is-peek) > .veil .veil__glow {
   opacity: 1;
 }
 
-:root[data-theme="neon"] :hover > .veil .veil__over {
+:root[data-theme="neon"] :is(:hover, .is-peek) > .veil .veil__over {
   animation: neon-static 0.32s steps(1) 4;
 }
 
-:root[data-theme="neon"] :hover > .veil .veil__over::before {
+:root[data-theme="neon"] :is(:hover, .is-peek) > .veil .veil__over::before {
   content: "Tuning in";
   color: #ff3fd4;
 }
 
 /* The line, and then the two edges of the tear. */
-:root[data-theme="neon"] :hover > .veil::before {
+:root[data-theme="neon"] :is(:hover, .is-peek) > .veil::before {
   content: "";
   position: absolute;
   z-index: 1;
@@ -704,7 +704,7 @@
 }
 
 /* The picture's colours haven't found each other yet. */
-:root[data-theme="neon"] :hover > .veil::after {
+:root[data-theme="neon"] :is(:hover, .is-peek) > .veil::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -716,7 +716,7 @@
   animation: neon-lock 0.85s steps(7) 0.72s both;
 }
 
-:root[data-theme="neon"] :hover:has(> .veil) > img {
+:root[data-theme="neon"] :is(:hover, .is-peek):has(> .veil) > img {
   animation: neon-hold 0.62s steps(1) 0.72s both;
 }
 
@@ -767,7 +767,7 @@
   background-clip: text, border-box, border-box;
 }
 
-:root[data-theme="neon"] :hover > .veil-text {
+:root[data-theme="neon"] :is(:hover, .is-peek) > .veil-text {
   background-size: 100% 100%, 9px 78%, calc(100% - var(--veil-r)) 72%;
   transition-timing-function: linear;
 }

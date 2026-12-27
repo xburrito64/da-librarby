@@ -33,15 +33,15 @@
   transition: transform 1s ease;
 }
 
-:root[data-theme="hollow"] :hover > .veil .veil__over {
+:root[data-theme="hollow"] :is(:hover, .is-peek) > .veil .veil__over {
   opacity: 0;
 }
 
-:root[data-theme="hollow"] :hover > .veil .veil__over::before {
+:root[data-theme="hollow"] :is(:hover, .is-peek) > .veil .veil__over::before {
   transform: translateX(-60%);
 }
 
-:root[data-theme="hollow"] :hover > .veil .veil__over::after {
+:root[data-theme="hollow"] :is(:hover, .is-peek) > .veil .veil__over::after {
   transform: translateX(60%);
 }
 
@@ -56,7 +56,7 @@
     -webkit-text-fill-color 0.5s;
 }
 
-:root[data-theme="hollow"] :hover > .veil-text {
+:root[data-theme="hollow"] :is(:hover, .is-peek) > .veil-text {
   background-size: 0% 66%;
   -webkit-text-fill-color: currentcolor;
   text-shadow: inherit;

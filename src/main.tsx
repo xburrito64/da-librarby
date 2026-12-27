@@ -8,6 +8,9 @@ import { forceTheme, initTheme, preloadFonts } from "./theme/theme";
 import { installInterfaceSounds, installSoundFocus, warmSounds } from "./theme/sound";
 import { installMusic } from "./theme/music";
 import { initScale } from "./ui/scale";
+import { initPad } from "./controller/pad";
+import { initMoving } from "./controller/moving";
+import { initRumble } from "./controller/rumble";
 import { installMeter } from "./perf/meter";
 import type { StressArgs } from "./perf/stress";
 
@@ -18,6 +21,9 @@ installInterfaceSounds();
 installSoundFocus();
 warmSounds();
 installMusic();
+initPad();
+initMoving();
+initRumble();
 installMeter();
 
 // Dev builds only: lets scripts/shot.mjs show each theme for a screenshot without saving it.

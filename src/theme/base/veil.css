@@ -37,13 +37,13 @@
   content: "";
 }
 
-:hover > .veil :is(.veil__glow, .veil__over),
-:hover > .veil .veil__over::before,
-:hover > .veil .veil__over::after {
+:is(:hover, .is-peek) > .veil :is(.veil__glow, .veil__over),
+:is(:hover, .is-peek) > .veil .veil__over::before,
+:is(:hover, .is-peek) > .veil .veil__over::after {
   transition-delay: 0.45s;
 }
 
-:hover > .veil .veil__glow {
+:is(:hover, .is-peek) > .veil .veil__glow {
   opacity: 0;
 }
 
@@ -52,7 +52,7 @@
   opacity: 0;
 }
 
-:is(.ep__still, .epi__still, .ccard__art):has(> .veil):hover :is(.ep__play, .ccard__play) {
+:is(.ep__still, .epi__still, .ccard__art):has(> .veil):is(:hover, .is-peek) :is(.ep__play, .ccard__play) {
   opacity: 1;
   transition: opacity 0.3s 1.35s;
 }
@@ -89,7 +89,7 @@
 }
 
 /* (The whole line counts, not just its letters: between two lines it would come and go.) */
-:hover > .veil-text {
+:is(:hover, .is-peek) > .veil-text {
   --veil-r: calc(100% + var(--soft) + var(--lag) + var(--past));
   transition: --veil-r var(--time) ease-in-out 0.45s;
 }
@@ -104,13 +104,13 @@
   -webkit-text-fill-color: transparent;
 }
 
-:is(.ep__desc, .ccard__ep, .found__name):has(> .veil-text):hover {
+:is(.ep__desc, .ccard__ep, .found__name):has(> .veil-text):is(:hover, .is-peek) {
   -webkit-text-fill-color: currentcolor;
   transition: -webkit-text-fill-color 0.3s calc(0.45s + var(--dots, 0.8s));
 }
 
 /* (The dots are only drawn again when something else in the text changes: this does, invisibly.) */
-:is(.ep__desc, .ccard__ep, .found__name):has(> .veil-text):hover {
+:is(.ep__desc, .ccard__ep, .found__name):has(> .veil-text):is(:hover, .is-peek) {
   animation: veil-dots 0.4s calc(0.5s + var(--dots, 0.8s));
 }
 

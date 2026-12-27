@@ -20,11 +20,12 @@ import { setSeasonalSwitch, setTheme, useSeasonalSwitch, useTheme, useThemeInfo 
 import { setThemeOption, useThemeOptions } from "../theme/options";
 import { loadOwnFiles, musicFiles, openOwnFolder, useOwnFiles } from "../theme/ownFiles";
 import { CheckIcon, CloseIcon, FolderIcon, RefreshIcon } from "../ui/icons";
+import PadSettings from "../controller/PadSettings";
 import { Stickers } from "../rating/Rating";
 import { STYLES, type CoverMode, type TabMode } from "../rating/scale";
 import { setRatingSettings, useRatingSettings } from "../rating/settings";
 
-export type SettingsSection = "appearance" | "ratings" | "general" | "library" | "online" | "shortcuts" | "about";
+export type SettingsSection = "appearance" | "ratings" | "general" | "library" | "online" | "controller" | "shortcuts" | "about";
 
 const SECTIONS: { id: SettingsSection; label: string }[] = [
   { id: "appearance", label: "Appearance" },
@@ -32,6 +33,7 @@ const SECTIONS: { id: SettingsSection; label: string }[] = [
   { id: "general", label: "General" },
   { id: "library", label: "Library folders" },
   { id: "online", label: "Online info" },
+  { id: "controller", label: "Controller" },
   { id: "shortcuts", label: "Shortcuts" },
   { id: "about", label: "About" },
 ];
@@ -75,6 +77,7 @@ export default function Settings({ section, onSection, libraries, titles, onLibr
           {section === "library" && <SafetyCopies onError={onError} />}
           {section === "library" && <GrimoireCopy onError={onError} />}
           {section === "online" && <Online onError={onError} />}
+          {section === "controller" && <PadSettings />}
           {section === "shortcuts" && <Shortcuts />}
           {section === "about" && <About />}
         </div>
@@ -689,7 +692,7 @@ function About() {
           is on GitHub at xburrito64/da-librarby.
         </p>
         <p>
-          <strong>Playback</strong> is done by mpv (GPL), whose source code is at github.com/mpv-player/mpv. Fonts (SIL Open Font License, via Fontsource): Manrope, Fraunces, Inter, Chakra Petch, JetBrains Mono,
+          <strong>Playback</strong> is done by mpv (GPL), whose source code is at github.com/mpv-player/mpv. Controllers are read by SDL (zlib licence). Fonts (SIL Open Font License, via Fontsource): Manrope, Fraunces, Inter, Chakra Petch, JetBrains Mono,
           Fredoka, Nunito, Pixelify Sans, Creepster, Baloo 2, Germania One, Cinzel Decorative, Metamorphous, IM Fell English, Jolly Lodger,
           Pirata One, EB Garamond, Spectral, Almendra and Fondamento.
         </p>

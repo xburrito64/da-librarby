@@ -188,10 +188,19 @@ export function warmSounds() {
   );
 }
 
+const listening = new Set<(name: SoundName) => void>();
+
+/** Calls `listener` for every sound's moment in the library, heard or not (a controller is felt then). */
+export function onSound(listener: (name: SoundName) => void) {
+  listening.add(listener);
+  return () => void listening.delete(listener);
+}
+
 /** Plays one of the theme's sounds. Resolves with how long it lasts (seconds) when that's known (a
  *  recording), else null (made-up sounds, or none played). */
 export function playSound(name: SoundName): Promise<number | null> {
   if (muted || silenced || !appInFront()) return Promise.resolve(null);
+  listening.forEach((l) => l(name));
   const theme = findTheme(currentTheme());
   const sound = theme?.extras?.sounds?.[name];
   const file = own.get(name);

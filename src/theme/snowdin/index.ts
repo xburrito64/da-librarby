@@ -121,6 +121,8 @@ export const SNOWDIN: Theme = {
       veilOffer: "* The windows ahead are frosted over.\n* (Leave the frost on until you've watched an episode?)",
       filmHere: "* A film came out here.",
       lookBack: (away) => `* You've been gone for ${away}.\n* (Look back at your footprints?)`,
+      padHello: "* You pick up the controller.\n* It's warm. Somebody has been sitting on it.\n* (It was the dog.)",
+      padSleepy: "* Your controller is falling asleep.\n* (Its battery is nearly empty.)",
       tonight: {
         button: "What shall we watch?",
         title: "* Three presents in the snow. No name tags.",

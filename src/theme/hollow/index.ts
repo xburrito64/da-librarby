@@ -156,6 +156,8 @@ export const HOLLOW: Theme = {
       fillerAhead: (a) => `Nothing but cobwebs ahead: ${areFiller(a)}.`,
       veilOffer: "Let the fog lie over what you haven't seen yet?",
       filmHere: "A film rose here",
+      padHello: "Something cold slips into your hands. Oh. Only the controller.",
+      padSleepy: "Your controller is fading away. Feed it, before it haunts you.",
       tonight: {
         button: "Three doors. Dare to knock?",
         title: "Something waits behind each door",

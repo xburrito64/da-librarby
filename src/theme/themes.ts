@@ -90,6 +90,8 @@ export const THEMES: Theme[] = [
         filmHere: "On the big screen around here",
         lookBack: (away) => `You've been away for ${away}. Shall we rewind a little?`,
         storySoFar: "Previously",
+        padHello: "The best seat in the house, and the remote is yours.",
+        padSleepy: "Your controller is dimming. It could use a charge.",
         tonight: {
           button: "What's on tonight?",
           title: "Three tickets. Which one?",
@@ -117,6 +119,8 @@ export const THEMES: Theme[] = [
         filmHere: "Meanwhile, a film came out",
         lookBack: (away) => `Last issue was ${away} ago. A short recap?`,
         storySoFar: "In our last issues",
+        padHello: "Our reader has taken to the armchair. Controller in hand, we're told.",
+        padSleepy: "Brief notice: your controller's battery is running out.",
         tonight: {
           button: "Our critics' picks",
           title: "Tonight, our critics recommend",
@@ -146,6 +150,8 @@ export const THEMES: Theme[] = [
         filmHere: "Bonus stage: a film came out here",
         lookBack: (away) => `Save file is ${away} old. Show the quest log?`,
         storySoFar: "Quest log",
+        padHello: "Player 1 has joined.",
+        padSleepy: "Low power! Player 1's controller needs a recharge.",
         tonight: {
           button: "Pull the lever",
           title: "Three in a row",
@@ -172,6 +178,8 @@ export const THEMES: Theme[] = [
         veilOffer: "Let little clouds nap in front of the spoilers?",
         filmHere: "Popcorn! A film came out here",
         lookBack: (away) => `It's been ${away}! Want a cosy little catch-up?`,
+        padHello: "Yay, comfy time! Snuggle up, your controller's here.",
+        padSleepy: "Your controller is getting sleepy. Tuck it in on its charger?",
         tonight: {
           button: "Turn the capsule machine",
           title: "Pop! Pop! Pop!",

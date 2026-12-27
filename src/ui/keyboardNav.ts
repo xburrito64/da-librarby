@@ -45,10 +45,16 @@ export function choose(el: HTMLElement | null | undefined) {
   el.focus({ preventScroll: true });
 }
 
-function candidates(): HTMLElement[] {
+/** Forgets where you were (another page is opening). */
+export function forget() {
+  last = null;
+}
+
+/** `all`: the search box and the buttons beside it too (for a controller, which has no other way there). */
+export function libraryTargets(all = false): HTMLElement[] {
   // The show page covers the rest; otherwise the browse screen. The navigation is always there.
   const page = document.querySelector(".tp") ?? document.querySelector(".people-page") ?? document.querySelector(".browse");
-  const els = [...document.querySelectorAll<HTMLElement>(".nav__tab"), ...(page?.querySelectorAll<HTMLElement>(TARGETS) ?? [])];
+  const els = [...document.querySelectorAll<HTMLElement>(all ? ".nav__tab, .nav__search input, .nav__end > .icon-btn, .browse .sort-select, .update-note button" : ".nav__tab"), ...(page?.querySelectorAll<HTMLElement>(TARGETS) ?? [])];
   return [...new Set(els)].filter((el) => {
     if ((el as HTMLButtonElement).disabled || el.closest(".is-covered")) return false;
     const r = el.getBoundingClientRect();
@@ -77,18 +83,41 @@ function distance(a: DOMRect, b: DOMRect, dir: Dir): number | null {
   }
 }
 
-function moveTo(el: HTMLElement) {
+/** The nearest of `all` from `from`, going `dir`; null: nothing that way. */
+export function nearest(from: HTMLElement, all: HTMLElement[], dir: "up" | "down" | "left" | "right") {
+  const key = `Arrow${dir[0].toUpperCase()}${dir.slice(1)}` as Dir;
+  const here = from.getBoundingClientRect();
+  let best: HTMLElement | null = null;
+  let bestScore = Infinity;
+  for (const el of all) {
+    if (el === from) continue;
+    const score = distance(here, el.getBoundingClientRect(), key);
+    if (score != null && score < bestScore) {
+      best = el;
+      bestScore = score;
+    }
+  }
+  return best;
+}
+
+export function moveTo(el: HTMLElement, quiet = false) {
   last = el;
   el.focus({ preventScroll: true });
-  el.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
-  playSound("move");
+  bringIntoView(el);
+  if (!quiet) playSound("move");
+}
+
+/** With a controller the row you're in comes to the middle of the screen, so what's next is always in sight. */
+function bringIntoView(el: HTMLElement) {
+  const pad = document.documentElement.classList.contains("is-pad");
+  el.scrollIntoView({ block: pad && !el.closest(".nav, .hero") ? "center" : "nearest", inline: "nearest", behavior: "smooth" });
 }
 
 /** Call with an arrow key's event while the library is showing; true if it moved somewhere. */
 export function arrowMove(e: KeyboardEvent): boolean {
   const dir = e.key as Dir;
   if (!["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(dir)) return false;
-  const all = candidates();
+  const all = libraryTargets();
   if (all.length === 0) return false;
   const focused = document.activeElement as HTMLElement | null;
   const from = focused && all.includes(focused) ? focused : last && all.includes(last) ? last : null;
@@ -112,17 +141,7 @@ export function arrowMove(e: KeyboardEvent): boolean {
     return first != null;
   }
 
-  const here = from.getBoundingClientRect();
-  let best: HTMLElement | null = null;
-  let bestScore = Infinity;
-  for (const el of all) {
-    if (el === from) continue;
-    const score = distance(here, el.getBoundingClientRect(), dir);
-    if (score != null && score < bestScore) {
-      best = el;
-      bestScore = score;
-    }
-  }
+  const best = nearest(from, all, dir.slice(5).toLowerCase() as "up" | "down" | "left" | "right");
   if (best) moveTo(best);
   return best != null;
 }

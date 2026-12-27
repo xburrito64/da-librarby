@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import LibraryView from "./library/LibraryView";
 import PlayerView from "./player/PlayerView";
+import PadScreen from "./controller/PadScreen";
 import { mpv } from "./player/mpv";
 import { cornerHole, type CornerRect } from "./player/corner";
 import { library, watch, type PlayItem } from "./library/api";
@@ -165,6 +166,7 @@ export default function App() {
           onDone={() => setIntro(null)}
         />
       )}
+      <PadScreen />
       {error && (
         <button className="toast" onClick={() => setError(null)}>
           {error}

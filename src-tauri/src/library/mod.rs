@@ -375,10 +375,10 @@ pub async fn watch_undo(app: AppHandle, library: State<'_, Library>, slept: Vec<
     Ok(())
 }
 
-/// Seconds since the mouse or keyboard was last touched.
+/// Seconds since the mouse, the keyboard or a controller was last touched.
 #[tauri::command]
 pub fn idle_seconds() -> f64 {
-    asleep::idle_seconds()
+    asleep::idle_seconds().min(crate::controller::idle_seconds())
 }
 
 #[tauri::command]

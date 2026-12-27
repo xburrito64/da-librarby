@@ -65,6 +65,10 @@ export interface Copy {
   /** "What shall we watch?": the button on Home; the three cards' heading; asking for others, and, once
    *  that's been done twice, for the app to pick; what it says then, and the way out of that; and when
    *  there's nothing that fits. */
+  /** A controller is picked up (once each time the app runs)... */
+  padHello: string;
+  /** ...and when its battery is nearly empty. */
+  padSleepy: string;
   tonight: { button: string; title: string; again: string; decide: string; decided: string; refuse: string; none: string };
   /** A movie page's "Check" button shows this in place of the description. None by default.
    *  Lines after the first that start with "* " get the same mark as a text box's first line. */
@@ -113,6 +117,8 @@ const COPY: Copy = {
   filmHere: "This film came out here",
   lookBack: (away) => `It's been ${away}. A quick look back?`,
   storySoFar: "The story so far",
+  padHello: "Controller in hand. Lean back.",
+  padSleepy: "Your controller's battery is nearly empty.",
   tonight: {
     button: "What shall we watch?",
     title: "One of these?",

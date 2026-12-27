@@ -89,6 +89,7 @@ solves problems before asking (see `CLAUDE.md`).
 │ skips.rs + openings.rs   where openings and endings are              │
 │ thumbnails.rs + fileinfo.rs   a second, hidden mpv (seek pictures,   │
 │                               episode frames, file details)          │
+│ controller.rs   game controllers, through SDL                        │
 │ mini_player.rs, update.rs, grimoire.rs, theme_files.rs, perf.rs      │
 └───────────────────────────────────────────────────────────────────────┘
 ```
@@ -159,6 +160,7 @@ scripts/
   install.ps1             build release + install for current user (via WMI, see §15)
   install-app.ps1         the install step itself (closes app, silent install, shortcuts)
   setup-mpv.ps1           downloads libmpv-2.dll (pinned shinchiro build 20261005) into src-tauri/lib
+  setup-sdl.ps1           downloads SDL3.dll (controllers; pinned 3.4.18, checksum checked) into src-tauri/lib
   stress.ps1              runs the stress test in the installed app (§14)
   perf-report.mjs         turns stress results into a report
   dev-copy.ps1 (+ .json)  runs a separate dev copy with debugging on (§15.4); dev-copy-stop.ps1 stops it
@@ -188,6 +190,7 @@ src-tauri/
   src/thumbnails.rs       hidden mpv worker: seek pictures, episode frames, file probes
   src/fileinfo.rs         what's in a video file (codec, HDR, tracks…), cached as JSON
   src/mini_player.rs      window → small always-on-top video and back
+  src/controller.rs       reads game controllers and makes them vibrate, through SDL3.dll (§10.7)
   src/update.rs           GitHub latest-release check
   src/grimoire.rs         drive labels + clipboard for "Copy for Grimoire"
   src/theme_files.rs      per-theme "your own files" folder
@@ -208,6 +211,10 @@ src/
                           (clear voices, night sound), tracks.ts (track names, remembered choices), mpv.ts,
                           corner.ts, thumbs.ts, sitting.ts; one hook per habit: useProgress, useSleepTimer,
                           useUpNext, useSkips, useSaidAgain, useSitting, useSubtitleFixes
+  controller/             (§10.7) rules.ts (buttons, sticks, signs, keyboard; no screen needed), pad.ts (who's
+                          asked, picked up and put down), moving.ts (the library), usePadPlayer.ts (a video),
+                          rumble.ts, PadScreen.tsx (PadHints, PadKeys, PadChoices), PadSign.tsx,
+                          PadSettings.tsx, controller.css
   rating/                 Rating.tsx, art.ts, scale.ts, settings.ts
   theme/                  README.md (how themes work), base.css (shared layout: a list of the parts
                           in base/, by screen), velvet/paper/neon/
@@ -336,6 +343,7 @@ never read the TMDB key. Values written by the page are JSON.
 | `ui.aniskip` | skips.rs | Whether AniSkip may be asked |
 | `ui.cornerPlayer`, `ui.cornerWidth` | player/corner.ts | Corner player on/off, its width |
 | `ui.mini` | mini_player.rs | Mini player position and width |
+| `ui.pad` | controller/pad.ts | Controller: vibration (`off`/`soft`/`full`), how much bigger while it's used |
 | `ui.rating` | rating/settings.ts | Rating style and where ratings show |
 | `ui.updates`, `ui.updateSkipped` | UpdateNote | Auto update check on/off; version dismissed |
 
@@ -694,7 +702,7 @@ next episode sat there paused).
   onto the video is used and remembered (`useSubtitleFixes`).
 - **In this film / In this show** (`CastMenu`, the two people in the bar): who's in it, whom they play, and on a click what
   else here they're in (the same part in other films is said once). Not "who's this": the app doesn't know who's on screen.
-- **Fallen asleep** (`useSitting`, `asleep.rs`): Windows' last mouse or key press counts (`GetLastInputInfo`), so
+- **Fallen asleep** (`useSitting`, `asleep.rs`): Windows' last mouse or key press counts (`GetLastInputInfo`), or the controller's, so
   working with the mini player on is being awake. After 3 episodes and an hour without one, the next episode waits
   and the theme asks if anyone's there; any touch plays it. Back more than 2 minutes later (or after a sleep timer
   that ran out 25+ minutes after the last touch, with another episode begun): "You were last awake around...", in the
@@ -878,7 +886,7 @@ previews; Hollow's Eve in October switch; the current theme's options; its own-f
 fall asleep, Look up openings online, Hide spoilers, note on automatic finding, Home's rows, hidden titles), **Library folders** (list/add/set aside/bring back/forget, Look for new files, safety copies,
 Copy everything for Grimoire),
 **Online info** (TMDB key with a step-by-step guide, shown only by its last 4 characters),
-**Shortcuts**, **About** (version, check for updates, auto-check switch, credits).
+**Controller** (§10.7), **Shortcuts**, **About** (version, check for updates, auto-check switch, credits).
 
 ### 10.5 Watch time page (`WatchStats.tsx`)
 
@@ -894,6 +902,43 @@ day/month, by hour (+ clock). Most watched (top 6). Your favourites (ratings, av
 per-item sound), `Typed.tsx` (typing text in themes that want it; click finishes), `scale.ts`
 (whole-app zoom via the webview zoom; grows past 1440 px wide unless turned off), `settings.ts`
 (`ui.*` get/set), `transition.ts` (view transitions), `keyboardNav.ts`, `UpdateNote.tsx`.
+
+### 10.7 With a controller (`controller.rs`, `src/controller/`)
+
+**Reading them.** A thread of its own in `controller.rs` reads them through SDL (`SDL3.dll`, loaded at runtime like mpv; without it
+there's simply no controller support) and sends a `controller` event when something changes. Known as `xbox`, `playstation`,
+`switch` or `steam`. **They're only held while the app is in front** (let go after 2 s in the background), so games and Steam have
+them for themselves. A press counts as being awake (§9.2, fallen asleep) and keeps the screen on.
+
+**Picked up and put down** (`pad.ts`). The first press shows where you are and presses nothing (a video just pauses). `is-pad` on `<html>`:
+no mouse pointer, thicker outlines, everything bigger (`setSofaScale`, 120 % at first, never so much that less than 1060 px is left
+across). A sweep of the mouse or a key puts it down; small nudges don't. The size, and a library that fills the screen, only go
+back at a real click. Steam can turn a controller into a mouse and keyboard as well: what arrives within 120 ms of a press is dropped.
+
+**The library** (`moving.ts`), with the arrow keys' way of choosing (`ui/keyboardNav.ts`), always in what's in front (menu, dialog, page):
+
+| Button (Xbox) | Does |
+|---|---|
+| D-pad, left stick | Moves; held on, faster and faster. A slider: less and more |
+| A / B | Opens or plays / one step back: menu, page, search, Home, top |
+| X / Y | The right-click menu / search, with the keyboard on the screen |
+| LB RB / LT RT | The page, season or part of Settings beside it / a screenful |
+| Right stick | Scrolls; pressed, fills the screen |
+| View / Menu | "What shall we watch?" / Settings, or back to what plays in the corner |
+| Left stick pressed | Peeks under the veil of what's chosen (`is-peek`), else the theme's toy (Snowdin's sign) |
+
+**A video** (`usePadPlayer.ts`): A pauses, left and right 10 s, the triggers wind (further is faster), LB and RB chapters, X takes what's
+offered (skip the opening, next episode; its sign is on the button), Y "What did they say?", Menu sound and subtitles, View the cast, the right stick
+volume. Down goes to the buttons on the screen, B leaves them. B again: the library, screen still filled, on what you played it from.
+
+**On the screen:** the hints (`PadHints`, with the signs and colours of the controller in hand; a Switch's A and B are where Nintendo has
+them), the keyboard (`PadKeys`, each theme's own: letters that shiver in Snowdin, a board with a wandering light in Hollow's Eve)
+and lists as menus (`PadChoices`). Each theme says something of its own when one is picked up, and when its battery is at 15 % or less.
+
+**Vibration** (`rumble.ts`): goes by the theme's sounds, felt also when sounds are off; the three cards feel different in every theme, the end
+of a row is a small bump. A PlayStation controller's light takes the theme's colour.
+
+**Not tried yet** (2026-12-27): a real controller of any kind, and Steam running beside it. The older Steam Controller (2015) can't vibrate.
 
 ---
 
@@ -1108,7 +1153,8 @@ in `C:\Projects`). Nothing in the repo depends on the location; after moving it 
 `src-tauri/target` (it stores full paths) and let it build fresh.
 
 Rust (rustup), Node.js, Visual Studio C++ build tools, `libmpv-2.dll` in `src-tauri/lib`
-(`scripts/setup-mpv.ps1`, pinned to shinchiro release 20261005, ~120 MB, not in git), `npm install`.
+(`scripts/setup-mpv.ps1`, pinned to shinchiro release 20261005, ~120 MB, not in git), `SDL3.dll` beside it
+(`scripts/setup-sdl.ps1`, SDL's own Windows build 3.4.18, 2.8 MB, zlib licence, not in git), `npm install`.
 
 **Tools on this PC** (checked 2026-12-05; add a line whenever Claude installs something): git, GitHub
 CLI `gh` (releases), Node 24/npm, Rust stable with `clippy` and `rustfmt`, Visual Studio Build Tools
@@ -1150,9 +1196,9 @@ this is fine even while the owner watches something.
 - **Search and Tonight in the real library**: with `SEARCH_DB` = a *copy* of library.db, `cargo test search_in_a_real_library -- --ignored
   --nocapture` (`SEARCH_FOR=a,b,c`; `TITLES_TO` writes the titles as the interface gets them, to deal cards from with `suggest`). Keep both files out of the repo.
 - `npx tsc --noEmit` type-checks the frontend (clean on 2026-12-05; strict, no unused locals/params).
-- `npm test` runs the interface checks (Vitest, 70 on 2026-12-27, about a second), kept beside the
+- `npm test` runs the interface checks (Vitest, 80 on 2026-12-27, about a second), kept beside the
   code they check: `library/watching.test.ts` (`canResume`, `timeLeft`, filler,
-  episode codes and names, cover descriptions), `library/story.test.ts` (the veil, films in place, the look back, starting over), `library/tonight.test.ts` (which cards and why, the filters, Home's rows), `rating/scale.test.ts` (every rating style turns a
+  episode codes and names, cover descriptions), `library/story.test.ts` (the veil, films in place, the look back, starting over), `library/tonight.test.ts` (which cards and why, the filters, Home's rows), `controller/rules.test.ts` (whose buttons say what, sticks, winding, the keyboard on the screen), `rating/scale.test.ts` (every rating style turns a
   choice into the same 10–100 score and back), `player/tracks.test.ts` (track names, remembered
   audio/subtitle choices, times), `player/rules.test.ts` (which subtitles, skipping by itself, nobody there) and `library/grimoire.test.ts` (the exact text "Copy for Grimoire"
   makes, which Grimoire depends on). They run in Node with the backend faked (`vi.mock`); a check
@@ -1182,6 +1228,10 @@ real data with ~4,300 pictures as of 2026-12). Stop it with
 `powershell -ExecutionPolicy Bypass -File scripts/dev-copy-stop.ps1`. **Never stop processes by
 matching command-line text** (it also kills the shell doing the search and can hit other projects);
 the stop script follows the process tree instead.
+
+**A pretend controller:** in a dev build, `controller_pretend` (`kind`: xbox, playstation, switch, steam or null to unplug;
+`buttons` as bits, `axes`) makes one through SDL itself, so everything but the real hands is tried, and gives back
+what it would have felt. The window must count as in front (`Emulation.setFocusEmulationEnabled`).
 
 **Screenshots:** with the dev copy running, `node scripts/shot.mjs --themes all --name home --size 1440x900`
 saves `.debug/shots/home-<theme>.png` for every theme (themes shown with the dev-only hook
@@ -1220,6 +1270,8 @@ Roaming/Local `com.dalibrarby.dev` folders aside; adding `"version": "0.1.0"` to
   embedding mpv was the riskiest piece and was built first.
 - **Video under a transparent web page** in one window: smooth, any format mpv plays, no
   transcoding; the cost is that the mini player has to be the whole window.
+- **Controllers through SDL** (`SDL3.dll`), not the browser's own gamepad support: that doesn't know the Steam Controller
+  (the owner's main one, once it's there), can't tell a Switch controller's buttons apart and has no light or battery.
 - **No folder watchers:** F: and H: are USB drives; watching holds folders open and Windows then
   refuses "safely remove". Instead: drive letters every 20 s + rescans on window focus.
 - **Never delete rows** for missing files (`present = 0`): unplugged drives must not lose history.
@@ -1258,7 +1310,8 @@ exports, clippy) was done on 2026-12-05.
 **The plan:** `docs/plans/next-rounds.md` (2026-12-26) turns the researched ideas into six rounds: 1 nothing
 gets lost (+ filler marks), 2 the player, 3 spoilers and coming back, 4 choosing, 5 channels, 6 memories.
 It has a verdict on all 26 ideas, open questions for the owner and technical notes per round. **Rounds 1
-to 4 are built** (2026-12-27; not released on GitHub yet: the owner wants one release after all six). Next: controller support, as a round of its own.
+to 4 and controller support are built** (2026-12-27; not released on GitHub yet: the owner wants one release after all six).
+Next: 5, channels, starting with a mock-up to talk about. Controllers still need real hands: only pretend ones were tried (§10.7).
 Night sound has his OK; clear voices in surround too; still to hear: the gentler stereo version (2026-12-27). "Pick together" is
 talked through with the owner before it's built. Keep it current: tick rounds off there as they're released.
 
@@ -1303,6 +1356,8 @@ From earlier sessions (owner's wishes or postponed):
 Newest first. One line per change (or batch), dated. Version releases are described in detail in
 `docs/release-notes/`.
 
+- **2026-12-27** — Controllers (§10.7): the whole app from the sofa with an Xbox, PlayStation, Switch or Steam controller. Bigger while it's
+  used, a line saying what the buttons do, a keyboard on the screen, a remote while watching, vibration. Settings → Controller.
 - **2026-12-27** — The three cards light up when pointed at, in each theme's own way (Snowdin: the yellow border, as on the shelves).
 - **2026-12-27** — Snowdin's choices above the three cards: they light up yellow when pointed at, and the heart has its own room in
   front of the words (it lay over them, half faded).

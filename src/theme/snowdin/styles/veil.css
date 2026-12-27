@@ -16,7 +16,7 @@
   transition: --ice 0.6s linear;
 }
 
-:root[data-theme="snowdin"] :hover > .veil {
+:root[data-theme="snowdin"] :is(:hover, .is-peek) > .veil {
   --ice: 21;
   transition: --ice 1.6s linear;
 }
@@ -29,7 +29,7 @@
 
 /* (The colours behind the ice are gone from the frame in which it breaks.) */
 :root[data-theme="snowdin"] .veil__glow,
-:root[data-theme="snowdin"] :hover > .veil .veil__glow {
+:root[data-theme="snowdin"] :is(:hover, .is-peek) > .veil .veil__glow {
   image-rendering: pixelated;
   opacity: clamp(0, 8 - var(--ice), 1);
   transition: none;
@@ -54,7 +54,7 @@
   transition: --veil-r 0.3s steps(8);
 }
 
-:root[data-theme="snowdin"] :hover > .veil-text {
+:root[data-theme="snowdin"] :is(:hover, .is-peek) > .veil-text {
   background-size: 100% 100%, 34px 20px, calc(100% - var(--veil-r)) 66%;
   transition: --veil-r var(--time) linear 0.4s;
 }

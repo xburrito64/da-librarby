@@ -46,6 +46,8 @@ Windows only for now.
 - **Filters, sorting, right-click menus,** "Surprise me", arrow-key browsing and keyboard
   shortcuts for everything. Everything grows with the window on big screens, and an interface size
   slider makes it bigger or smaller.
+- **From the sofa.** Plug in an Xbox, PlayStation, Switch or Steam controller and everything works with it: bigger, with
+  a keyboard on the screen, a remote while you watch, and little moments you can feel.
 - **Six themes**, each with its own season cards and scrollbars, switchable any time in Settings →
   Appearance: **Velvet** (dark and cinematic),
   **Paper** (a film magazine), **Neon** (synthwave arcade), **Mochi** (soft pastel), **Snowdin**
@@ -120,11 +122,12 @@ tools. Then, once:
 
 ```
 powershell -ExecutionPolicy Bypass -File scripts/setup-mpv.ps1
+powershell -ExecutionPolicy Bypass -File scripts/setup-sdl.ps1
 npm install
 ```
 
 `setup-mpv.ps1` downloads `libmpv-2.dll` (shinchiro's Windows build of mpv, ~120 MB, not stored in
-git). Build and install the app with:
+git), and `setup-sdl.ps1` downloads `SDL3.dll`, which reads game controllers. Build and install the app with:
 
 ```
 powershell -ExecutionPolicy Bypass -File scripts/install.ps1
@@ -145,6 +148,7 @@ Da Librarby is free software under the [GNU GPL v3](LICENSE) (or later).
 - Playback by [mpv](https://mpv.io) (GPLv2+), using the Windows builds from
   [shinchiro/mpv-winbuild-cmake](https://github.com/shinchiro/mpv-winbuild-cmake). mpv's source code
   is available at [github.com/mpv-player/mpv](https://github.com/mpv-player/mpv).
+- Game controllers through [SDL](https://github.com/libsdl-org/SDL) (zlib licence).
 - Anime info from [AniList](https://anilist.co).
 - Opening times of anime from [AniSkip](https://api.aniskip.com), a list made by viewers.
 - Show and movie info from [TMDB](https://www.themoviedb.org). This product uses the TMDB API but is

@@ -666,7 +666,7 @@
     opacity 0.3s ease;
 }
 
-:root[data-theme="paper"] :hover > .veil {
+:root[data-theme="paper"] :is(:hover, .is-peek) > .veil {
   --veil-dot: 0%;
   opacity: 0;
   transition:
@@ -675,11 +675,11 @@
 }
 
 /* (The print stays as it is meanwhile: fading its layers one by one made it darker first.) */
-:root[data-theme="paper"] :hover > .veil .veil__glow {
+:root[data-theme="paper"] :is(:hover, .is-peek) > .veil .veil__glow {
   opacity: 1;
 }
 
-:root[data-theme="paper"] :hover > .veil .veil__over::before {
+:root[data-theme="paper"] :is(:hover, .is-peek) > .veil .veil__over::before {
   transform: rotate(-4deg) translateX(114%);
   transition: transform 0.6s cubic-bezier(0.6, 0, 0.3, 1) 0.4s;
 }

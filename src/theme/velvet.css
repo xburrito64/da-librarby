@@ -201,15 +201,15 @@
   transform-origin: 100% 0;
 }
 
-:root[data-theme="velvet"] :hover > .veil :is(.veil__over::before, .veil__over::after) {
+:root[data-theme="velvet"] :is(:hover, .is-peek) > .veil :is(.veil__over::before, .veil__over::after) {
   transition: transform 1.15s cubic-bezier(0.6, 0.02, 0.25, 1) 0.4s;
 }
 
-:root[data-theme="velvet"] :hover > .veil .veil__over::before {
+:root[data-theme="velvet"] :is(:hover, .is-peek) > .veil .veil__over::before {
   transform: translateX(-52%) scaleX(0.5);
 }
 
-:root[data-theme="velvet"] :hover > .veil .veil__over::after {
+:root[data-theme="velvet"] :is(:hover, .is-peek) > .veil .veil__over::after {
   transform: translateX(52%) scaleX(0.5);
 }
 

@@ -1,3 +1,4 @@
+mod controller;
 mod library;
 mod metadata;
 mod mini_player;
@@ -100,6 +101,7 @@ pub fn run() {
             library::watcher::start(app.handle().clone());
             // A copy of the watch history every day something changed.
             library::backup::start(app.handle().clone());
+            controller::start(app.handle().clone());
             // The window starts hidden and the page shows it once it has drawn its first frame
             // (no black flash). Should that never happen, show it anyway.
             let handle = app.handle().clone();
@@ -129,6 +131,10 @@ pub fn run() {
             theme_files::theme_files,
             theme_files::theme_files_open,
             mini_player::player_mini,
+            controller::controller_state,
+            controller::controller_rumble,
+            controller::controller_light,
+            controller::controller_pretend,
             library::library_list,
             library::library_add,
             library::library_remove,

@@ -1,0 +1,431 @@
+/* With a controller in hand: no mouse pointer (nor anything lit up under it), the buttons' signs, the line of
+   hints and the keyboard on the screen. Each theme's look comes from its variables, and its own rules below. */
+
+html.is-pad,
+html.is-pad body,
+:root.is-pad.is-pad.is-pad :is(*, *::before) {
+  cursor: none !important;
+}
+
+/* (A mouse lying on something would light that up too, beside what's chosen.) */
+html.is-pad body {
+  pointer-events: none;
+}
+
+/* What's chosen, seen from the sofa. */
+html.is-pad .app :focus-visible,
+html.is-pad .player :focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
+html.is-pad .app .nav__search input:focus-visible {
+  outline: none;
+}
+
+.pad-hints,
+.pad-keys,
+.pad-choices {
+  color: var(--text);
+  font-family: var(--font-body);
+}
+
+/* (Above the line of hints.) */
+html.is-pad.is-pad.is-pad .say {
+  bottom: 78px;
+  white-space: pre-line;
+}
+
+html.is-pad.is-pad .update-note {
+  bottom: 78px;
+}
+
+/* (The end of a page or a dialog can be scrolled clear of it.) */
+html.is-pad .settings__main {
+  padding-bottom: 90px;
+}
+
+/* (Less room across, since everything is bigger.) */
+html.is-pad .nav__tab {
+  white-space: nowrap;
+}
+
+@media (max-width: 1190px) {
+  html.is-pad .nav__tab {
+    padding-inline: 10px;
+  }
+  html.is-pad[data-theme="snowdin"] .nav__tab {
+    padding-inline: 24px 6px;
+  }
+  html.is-pad[data-theme="paper"] .nav::after {
+    display: none;
+  }
+}
+
+/* ---------- Signs ---------- */
+
+.pad-sign {
+  --sign: currentColor;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  box-sizing: border-box;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  border: 1.5px solid var(--sign);
+  border-radius: 7px;
+  color: var(--sign);
+  font: 700 12px/1 var(--font-body);
+  text-shadow: none;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.pad-sign--round {
+  width: 24px;
+  padding: 0;
+  border-radius: 50%;
+}
+
+/* In the colours they have on the controller. */
+.pad-sign--xbox.pad-sign--ok {
+  --sign: #7ccf5b;
+}
+.pad-sign--xbox.pad-sign--back {
+  --sign: #ff6b5e;
+}
+.pad-sign--xbox.pad-sign--more {
+  --sign: #5ba8ff;
+}
+.pad-sign--xbox.pad-sign--search {
+  --sign: #f5c542;
+}
+.pad-sign--playstation.pad-sign--ok {
+  --sign: #8fb4ff;
+}
+.pad-sign--playstation.pad-sign--back {
+  --sign: #ff7a86;
+}
+.pad-sign--playstation.pad-sign--more {
+  --sign: #f09ad6;
+}
+.pad-sign--playstation.pad-sign--search {
+  --sign: #56d6b0;
+}
+
+.pad-sign--playstation.pad-sign--round {
+  font-size: 14px;
+}
+
+/* (Too pale on a light page: filled there instead.) */
+:root:is([data-theme="paper"], [data-theme="mochi"]) .pad-sign--round:is(.pad-sign--xbox, .pad-sign--playstation) {
+  border-color: transparent;
+  background: var(--sign);
+  color: #1d1a22;
+}
+
+/* ---------- The line of hints ---------- */
+
+.pad-hints {
+  position: fixed;
+  z-index: 60;
+  right: 22px;
+  bottom: 18px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px 18px;
+  max-width: calc(100vw - 44px);
+  box-sizing: border-box;
+  padding: 9px 16px;
+  border: 1px solid var(--line-soft, var(--surface-hover));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg) 97%, transparent);
+  color: var(--text);
+  font-size: 13.5px;
+  font-weight: 600;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+  animation: pad-hints-in 0.35s var(--ease) backwards;
+  pointer-events: none;
+}
+
+@keyframes pad-hints-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+.pad-hints__one {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+}
+
+/* Over a video: just above the seek bar, beside where "Skip intro" is, and gone with the controls. */
+.player:not(.player--corner) ~ .pad-hints {
+  left: 24px;
+  right: auto;
+  bottom: 132px;
+  max-width: calc(100vw - 300px);
+  justify-content: flex-start;
+  padding: 0 !important;
+  border: 0 !important;
+  clip-path: none !important;
+  background: none !important;
+  color: #fff;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
+  box-shadow: none !important;
+  animation: none;
+  transition: opacity 0.25s ease;
+}
+
+.player--hidden:not(.player--corner) ~ .pad-hints {
+  opacity: 0;
+}
+
+/* (The corner player sits where the hints would be.) */
+.player--corner ~ .pad-hints {
+  right: auto;
+  left: 22px;
+}
+
+/* (Everything is bigger from the sofa, so there's less room: the three cards still fit.) */
+@media (max-height: 700px) {
+  html.is-pad .tonight .tonight__title {
+    font-size: 26px;
+  }
+  html.is-pad .tonight .tonight__wishes {
+    gap: 6px;
+    margin-top: 10px;
+  }
+  html.is-pad .tonight .pick__text {
+    margin-top: 10px;
+  }
+  html.is-pad .tonight .pick__name {
+    -webkit-line-clamp: 1;
+  }
+  html.is-pad .tonight .pick__why {
+    min-height: 0;
+  }
+  html.is-pad[data-theme="snowdin"] .tonight .filter {
+    padding-inline: 27px 14px;
+    font-size: 14px;
+  }
+  html.is-pad[data-theme="snowdin"] .tonight .filter::before {
+    left: 2px;
+  }
+}
+
+/* ---------- The keyboard ---------- */
+
+.pad-keys {
+  position: fixed;
+  z-index: 70;
+  left: 50%;
+  bottom: 22px;
+  width: min(680px, calc(100vw - 40px));
+  box-sizing: border-box;
+  padding: 16px 18px 18px;
+  transform: translateX(-50%);
+  border: 1px solid var(--line-soft, var(--surface-hover));
+  border-radius: calc(var(--radius-card) + 6px);
+  background: color-mix(in srgb, var(--bg) 97%, transparent);
+  color: var(--text);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.5);
+  animation: pad-keys-in 0.3s var(--ease) backwards;
+}
+
+@keyframes pad-keys-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 40px);
+  }
+}
+
+.pad-keys__text {
+  display: flex;
+  align-items: center;
+  min-height: 34px;
+  margin-bottom: 10px;
+  padding: 0 6px;
+  font-size: 22px;
+  font-weight: 700;
+  white-space: pre;
+  overflow: hidden;
+}
+
+.pad-keys__hint {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.pad-keys__caret {
+  width: 2px;
+  height: 24px;
+  margin-left: 2px;
+  background: var(--accent);
+  animation: pad-caret 1s steps(2, jump-none) infinite;
+}
+
+@keyframes pad-caret {
+  to {
+    opacity: 0;
+  }
+}
+
+.pad-keys__row {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 6px;
+}
+
+.pad-keys__row + .pad-keys__row {
+  margin-top: 6px;
+}
+
+.pad-keys__key {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 42px;
+  border-radius: min(var(--btn-radius), 12px);
+  background: var(--surface);
+  font-size: 18px;
+  font-weight: 600;
+  transition:
+    transform 0.12s var(--ease),
+    background-color 0.12s ease;
+}
+
+.pad-keys__key--space {
+  grid-column: span 5;
+}
+.pad-keys__key--delete {
+  grid-column: span 2;
+}
+.pad-keys__key--done {
+  grid-column: span 3;
+}
+
+.pad-keys__key:is(.pad-keys__key--space, .pad-keys__key--delete, .pad-keys__key--done) {
+  font-size: 14px;
+}
+
+.pad-keys__key.is-at {
+  background: var(--accent);
+  color: var(--on-accent);
+  transform: scale(1.1);
+}
+
+.pad-keys__key.is-at .pad-sign {
+  --sign: currentColor;
+}
+
+/* (What's found stays above it.) */
+body:has(.pad-keys) .browse {
+  padding-bottom: 380px;
+}
+
+/* ---------- Each theme ---------- */
+
+:root[data-theme="paper"] :is(.pad-hints, .pad-keys, .pad-keys__key) {
+  border-radius: 0;
+}
+
+:root[data-theme="paper"] :is(.pad-hints, .pad-keys) {
+  border: 1px solid var(--line);
+  box-shadow: 6px 6px 0 rgba(28, 22, 14, 0.18);
+}
+
+:root[data-theme="neon"] :is(.pad-hints, .pad-keys) {
+  border: 1px solid var(--accent-2);
+  border-radius: 0;
+  clip-path: var(--btn-clip);
+}
+
+:root[data-theme="neon"] .pad-keys__key {
+  border-radius: 0;
+  clip-path: var(--btn-clip);
+}
+
+:root[data-theme="mochi"] :is(.pad-hints, .pad-keys) {
+  border: 0;
+  background: #fff;
+  box-shadow: 0 16px 44px rgba(160, 120, 210, 0.32);
+}
+
+/* Snowdin: letters without keys, on a black box, the chosen one yellow and shivering. */
+:root[data-theme="snowdin"] :is(.pad-hints, .pad-keys) {
+  border: 3px solid var(--line);
+  border-radius: 0;
+  background: var(--sd-box);
+  box-shadow: none;
+}
+
+:root[data-theme="snowdin"] .pad-hints {
+  font-size: 15px;
+}
+
+:root[data-theme="snowdin"] .pad-sign {
+  border-width: 3px;
+  border-radius: 0;
+}
+
+:root[data-theme="snowdin"] .pad-keys__key {
+  background: none;
+  font-size: 24px;
+  transition: none;
+}
+
+:root[data-theme="snowdin"] .pad-keys__key:is(.pad-keys__key--space, .pad-keys__key--delete, .pad-keys__key--done) {
+  font-size: 18px;
+}
+
+:root[data-theme="snowdin"] .pad-keys__key.is-at {
+  background: none;
+  color: var(--accent);
+  transform: none;
+  animation: pad-shiver 0.28s steps(1) infinite;
+}
+
+@keyframes pad-shiver {
+  0% {
+    transform: translate(0, 0);
+  }
+  25% {
+    transform: translate(1px, -2px);
+  }
+  50% {
+    transform: translate(-1px, 1px);
+  }
+  75% {
+    transform: translate(2px, 1px);
+  }
+}
+
+/* Hollow's Eve: a board with letters, and a light that wanders over it. */
+:root[data-theme="hollow"] .pad-keys {
+  border: 2px solid #5b3a1c;
+  background: linear-gradient(160deg, #2c1a10, #1a0f0b 70%);
+}
+
+:root[data-theme="hollow"] .pad-keys__key {
+  background: none;
+  color: #e0b98a;
+  font-family: var(--font-display);
+  font-size: 23px;
+}
+
+:root[data-theme="hollow"] .pad-keys__key:is(.pad-keys__key--space, .pad-keys__key--delete, .pad-keys__key--done) {
+  font-size: 17px;
+}
+
+:root[data-theme="hollow"] .pad-keys__key.is-at {
+  background: radial-gradient(closest-side, rgba(255, 140, 50, 0.55), rgba(255, 117, 24, 0.12) 70%, transparent);
+  color: #fff2dc;
+  text-shadow: 0 0 14px rgba(255, 150, 60, 0.9);
+}

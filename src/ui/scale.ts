@@ -13,14 +13,20 @@ const MAX_GROW = 1.6;
 let applied = 1;
 let percent = 100;
 let auto = true;
+/** From the sofa it only grows as far as the pages still have this much room across. */
+const SOFA_WIDTH = 1060;
+/** Bigger from the sofa, while a controller is used (src/controller/pad.ts). */
+let sofa = 1;
 let timer = 0;
 
 function target() {
   // The window's width as it would be at 100%.
   const width = window.innerWidth * applied;
   const grow = auto ? Math.min(MAX_GROW, Math.max(1, width / DESIGN_WIDTH)) : 1;
+  const usual = grow * (percent / 100);
+  const zoom = sofa > 1 ? Math.max(usual, Math.min(usual * sofa, width / SOFA_WIDTH)) : usual;
   // In steps of 5%, so resizing doesn't keep nudging it.
-  return Math.round(grow * (percent / 100) * 20) / 20;
+  return Math.round(zoom * 20) / 20;
 }
 
 function apply() {
@@ -40,6 +46,12 @@ export async function initScale() {
     window.clearTimeout(timer);
     timer = window.setTimeout(apply, 200);
   });
+}
+
+export function setSofaScale(times: number) {
+  if (times === sofa) return;
+  sofa = times;
+  apply();
 }
 
 export function scaleSettings() {

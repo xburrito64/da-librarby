@@ -9,6 +9,7 @@ import { CheckIcon, MuteIcon, PlayIcon, VolumeIcon, VolumeLowIcon } from "../ui/
 import type { Skip } from "../library/api";
 import { PictureVeil, Veiled } from "../library/Veil";
 import { coveredItem, useVeil } from "../library/veilRules";
+import { PadSign } from "../controller/PadSign";
 import { Face, playedAs } from "../library/Face";
 import { delayText } from "./rules";
 import type { Strength } from "./sound";
@@ -362,7 +363,7 @@ export function UpNextCard({
   const hidden = coveredItem(useVeil().of(next.titleId), next);
   return (
     <div className="upnext">
-      <div className="upnext__label">{countdown != null ? `Next episode in ${Math.max(countdown, 0)}` : "Next episode"}</div>
+      <div className="upnext__label">{!ahead && <PadSign b="more" />} {countdown != null ? `Next episode in ${Math.max(countdown, 0)}` : "Next episode"}</div>
       <button className="upnext__card" onClick={onPlay}>
         <span className="upnext__still">
           {next.image && <img src={img(next.image)} alt="" />}
@@ -386,7 +387,7 @@ export function UpNextCard({
         <div className="upnext__filler">
           <span className="upnext__filler-text">{areFiller({ which, count: ahead.count })}</span>
           <button className="upnext__filler-btn is-main" onClick={onSkip}>
-            Skip to {itemCode(ahead.then) || "the story"}
+            <PadSign b="more" /> Skip to {itemCode(ahead.then) || "the story"}
           </button>
           <button className="upnext__filler-btn" onClick={onAlwaysSkip}>
             Always skip

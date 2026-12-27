@@ -61,6 +61,8 @@ import {
   type SubStyle,
 } from "./controls";
 import { CORNER_DEFAULT_WIDTH, CORNER_SETTING, CORNER_WIDTH_SETTING, cornerRect, type CornerRect } from "./corner";
+import { PadSign } from "../controller/PadSign";
+import { usePadPlayer } from "../controller/usePadPlayer";
 import "./PlayerView.css";
 
 const HIDE_CONTROLS_AFTER_MS = 2800;
@@ -370,20 +372,21 @@ export default function PlayerView({ item, onNext, onBack, corner, onCorner, onC
   );
 
   /** Stops and goes back to the library. */
-  const stop = useCallback(async () => {
+  const stop = useCallback(async (full = false) => {
     await mpv.command("stop").catch(() => {});
     await setMiniPlayer(false);
-    if (await getCurrentWindow().isFullscreen()) await setWindowFullscreen(false);
+    if (!full && (await getCurrentWindow().isFullscreen())) await setWindowFullscreen(false);
     onBack();
   }, [onBack, setMiniPlayer, setWindowFullscreen]);
 
-  /** Back to the library: it plays on in the corner (unless that's turned off, or it's over). */
-  const back = useCallback(async () => {
+  /** Back to the library: it plays on in the corner (unless that's turned off, or it's over).
+   *  `full`: the screen stays filled (from the sofa). */
+  const back = useCallback(async (full = false) => {
     const keepPlaying = (await getSetting<boolean>(CORNER_SETTING)) !== false && !ended;
-    if (!keepPlaying) return stop();
+    if (!keepPlaying) return stop(full);
     setMenu(null);
     await setMiniPlayer(false);
-    if (await getCurrentWindow().isFullscreen()) await setWindowFullscreen(false);
+    if (!full && (await getCurrentWindow().isFullscreen())) await setWindowFullscreen(false);
     onCorner(true);
   }, [ended, stop, onCorner, setMiniPlayer, setWindowFullscreen]);
 
@@ -398,6 +401,11 @@ export default function PlayerView({ item, onNext, onBack, corner, onCorner, onC
     if (fromMini) await setMiniPlayer(false);
     await setWindowFullscreen(fromMini || !(await getCurrentWindow().isFullscreen()));
   }, [setMiniPlayer, setWindowFullscreen]);
+
+  // (The library can fill the screen too, with a controller.)
+  useEffect(() => {
+    getCurrentWindow().isFullscreen().then(setFullscreen).catch(() => {});
+  }, [corner]);
 
   const seekBy = (seconds: number) => mpv.command("seek", seconds, "relative");
   const changeVolume = (delta: number) => {
@@ -482,6 +490,21 @@ export default function PlayerView({ item, onNext, onBack, corner, onCorner, onC
     };
   });
   useEffect(() => () => window.clearTimeout(hideTimer.current), []);
+  usePadPlayer({
+    corner,
+    visible: !away && (controlsVisible || paused || menu != null || ended),
+    menuOpen: menu != null,
+    pause: togglePause,
+    seek: seekBy,
+    volume: changeVolume,
+    chapter: (by) => mpv.command("add", "chapter", by),
+    said: said.again,
+    back: () => void back(true),
+    closeMenu: () => setMenu(null),
+    openMenu: (id) => (id !== "cast" || cast.length > 0) && setMenu(id),
+    showControls,
+    fullscreen: () => void toggleFullscreen(),
+  });
   useEffect(() => {
     const onOut = (e: MouseEvent) => e.relatedTarget == null && setAway(true);
     document.addEventListener("mouseout", onOut);
@@ -701,7 +724,7 @@ export default function PlayerView({ item, onNext, onBack, corner, onCorner, onC
                 <span className="player__spacer" />
               </>
             )}
-            <button className="player__btn" onClick={stop} title={corner ? "Stop" : "Stop and go back to the library"}>
+            <button className="player__btn" onClick={() => stop()} title={corner ? "Stop" : "Stop and go back to the library"}>
               <CloseIcon />
             </button>
           </div>
@@ -722,7 +745,7 @@ export default function PlayerView({ item, onNext, onBack, corner, onCorner, onC
         </>
       ) : (
         <div className="player__top">
-          <button className="player__btn" onClick={back} title="Back (Esc)">
+          <button className="player__btn" onClick={() => back()} title="Back (Esc)">
             <BackIcon />
           </button>
           <div className="player__heading">
@@ -771,6 +794,7 @@ export default function PlayerView({ item, onNext, onBack, corner, onCorner, onC
 
       {skips.kind && !showUpNext && !showOffer && !showAsking && (
         <button className="player__skip" onClick={skips.skip}>
+          <PadSign b="more" />
           {skips.kind === "intro" ? "Skip intro" : "Skip credits"}
           <NextIcon />
         </button>
@@ -814,7 +838,7 @@ export default function PlayerView({ item, onNext, onBack, corner, onCorner, onC
       {showOffer && sitting.offer && (
         <AskCard title={copy.lastAwake(`${sitting.offer.where}, at ${formatTime(sitting.offer.time)}`)} text="Going back makes what played since unwatched again.">
           <button className="upnext__filler-btn is-main" onClick={() => sitting.goBack().then((i) => i && onNext(i))}>
-            Go back there
+            <PadSign b="more" /> Go back there
           </button>
           <button className="upnext__filler-btn" onClick={sitting.sawIt}>
             I was awake

@@ -1,7 +1,7 @@
 # The plan: what Da Librarby learns next
 
 Written 26 December 2026. It turns the research in [`other-apps.md`](../research/other-apps.md) (26 numbered
-ideas) into six rounds of work. **Rounds 1 to 4 are built and installed (2026-12-27);** the rest isn't started. The numbers in brackets, like (2), are the
+ideas) into six rounds of work. **Rounds 1 to 4 and controller support (24) are built and installed (2026-12-27);** the rest isn't started. The numbers in brackets, like (2), are the
 research's idea numbers.
 
 **In a hurry?** Read §1 and §8.
@@ -271,7 +271,7 @@ So that six rounds don't turn into a cluttered app:
 | 21 | Diary | **Round 6** |
 | 22 | Forgiving search | **Round 4** |
 | 23 | Pick together | Wanted. **Talk it through with the owner first**, then build |
-| 24 | Sofa mode | Wanted: controller support, after round 4 |
+| 24 | Sofa mode | **Built** (2026-12-27), as controller support |
 | 25 | Several versions of one film | No. It hardly happens here |
 | 26 | Hide a title | **Round 4** |
 
@@ -297,8 +297,7 @@ Everything in the research's "what not to copy" list (§8 there) stays out.
 1. **The order:** as planned. Rounds 1 to 3 are done.
 2. **AniSkip:** yes, the app may ask it, with a switch to turn it off.
 3. **Spoiler veil:** off at first, with one friendly offer the first time a show is opened that isn't started.
-4. **Sofa, bed, together:** yes, both. **Controller support (24)** is wanted: planned as its own round
-   once round 4 is there (it needs "Tonight" and the filters to be worth steering from the sofa).
+4. **Sofa, bed, together:** yes, both. **Controller support (24)** is built, as a round of its own (2026-12-27).
    **Pick together (23)** is wanted too, but **not to be built before going through it with the owner.**
 
 ---

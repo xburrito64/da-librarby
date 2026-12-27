@@ -174,15 +174,16 @@ export function useThemeInfo(): Theme | undefined {
   return findTheme(useTheme());
 }
 
-function subscribe(listener: () => void) {
+/** Calls `listener` whenever another theme shows. */
+export function onTheme(listener: () => void) {
   listeners.add(listener);
   return () => void listeners.delete(listener);
 }
 
 export function useTheme() {
-  return useSyncExternalStore(subscribe, () => current);
+  return useSyncExternalStore(onTheme, () => current);
 }
 
 export function useSeasonalSwitch() {
-  return useSyncExternalStore(subscribe, () => seasonalOn);
+  return useSyncExternalStore(onTheme, () => seasonalOn);
 }
