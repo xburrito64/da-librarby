@@ -211,10 +211,13 @@ to switch with the mood, perhaps changing by itself every few hours; all needed 
 day, `docs/tv/looks/` (`node docs/tv/looks/build.mjs OUT.html`; the 3D one's pictures come from `docs/tv/build/hollow.py`): which TV is
 picked in the options on the TV, each has a few options of its own, and the small one on the home page is always the chosen one.
 **Hollow's Eve is done (2026-12-27): "I love it"** (their one catch, the eyes sitting beside their rings in the 3D one, is fixed).
-**Snowdin (2026-12-27, first version, waiting for the verdict):** `docs/tv/snowdin/` (`node docs/tv/snowdin/build.mjs OUT.html`). The TV is
-somebody: a shy one in earmuffs, scarf and boots that walked out into the snow by itself. All in pixels worked out live (`world.js`): what's
-on, a fire and a lamp light the snow in dithered steps, with northern lights above. A snowball changes the channel; without a picture it has a
-face, and it sleeps when it's off. Clicking anything gets a line in the game's box; the earmuffs are the plan for quieter sound.
+**Snowdin (2026-12-27): the shy one is liked ("this is very good"), three more made, waiting for the verdict.** `docs/tv/snowdin/`
+(`node docs/tv/snowdin/build.mjs OUT.html`), all in pixels worked out live, lit by what's on. Each is a place with its own way to zap and to
+switch off: **the shy one** (`shy.js`: earmuffs, scarf and boots, out in the snow; a snowball; it falls asleep), **the shop window** (`shop.js`:
+in town, small sets beside it show the same, each broken in its own way, people stop to watch; the glass frosts over and a mitten wipes it;
+a shutter), **the ice cave** (`ice.js`: frozen into the ice, the lake mirrors it, penguins and a seal; the ice cracks off with the old picture
+in it; something big swims past in the dark), **the encounter** (`fight.js`: only the dark, every channel has a host of its own, all made up
+here; zapping is dodging what the next one throws; "You got away!").
 Ideas for the others, each its own thing: Velvet a tiny picture palace whose curtain closes between channels
 (begun: `build/velvet.py`), Paper the front page itself with a moving photo and pages that turn, Neon a wall of monitors in an alley, Mochi a
 bunny that is the TV with friends watching in front of it.
@@ -227,7 +230,7 @@ bunny that is the TV with friends watching in front of it.
   what's on when must not be worked out in the PC's page only.
 - Hollow's Eve has four TVs to pick from (attic, big pumpkin, ghost's cinema, the old one in 3D), and one of the options lets it change by
   itself: every few hours, every day or every time. Never while it's being watched, only while they're away from it or it's off.
-  The other five themes get one great TV each first: Snowdin, then the rest.
+  **Every theme gets four TVs of its own** (owner, 2026-12-27), picked on the TV itself or changing by themselves. Snowdin's four, then the rest.
 - Opening it shows the whole set. On the home page there's a small, live version of the same TV. It has sounds.
 - The TV's options are on the TV itself, not in Settings.
 - It always keeps going; switching off by itself is an option (a timer).
