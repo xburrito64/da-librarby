@@ -15,7 +15,15 @@ html.is-pad.is-pad.is-pad :is(.app, .player) :is(:focus-visible, [data-at]) {
   top: 0;
   left: 0;
   display: block;
+  transform-origin: 0 0;
+  will-change: transform;
   pointer-events: none;
+}
+
+/* (Ears and hearts peek out from behind the name of the row.) */
+html.is-pad .row__head {
+  position: relative;
+  z-index: 7;
 }
 
 .pad-mark * {
@@ -25,16 +33,6 @@ html.is-pad.is-pad.is-pad :is(.app, .player) :is(:focus-visible, [data-at]) {
 .pad-mark :is(i, svg) {
   position: absolute;
   overflow: visible;
-}
-
-/* (Rows of covers cut off what sticks out above them: room for ears and hearts, taken from the heading's.) */
-html.is-pad:not([data-theme="hollow"]) .row__track.row__track.row__track {
-  margin-top: -40px;
-  padding-top: 56px;
-}
-
-html.is-pad:not([data-theme="hollow"]) .row__head {
-  position: relative;
 }
 
 @media (prefers-reduced-motion: reduce) {

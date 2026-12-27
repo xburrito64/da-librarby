@@ -2,8 +2,8 @@
 // box round it. A will-o'-the-wisp in Hollow's Eve, the heart in Snowdin, a lock-on in Neon, a poster's bulbs
 // in Velvet, the editor's red pencil in Paper, a ring with rabbit ears in Mochi. How they look: highlight.css.
 //
-// It lies beside the chosen thing, in whatever scrolls it, so it moves along with it by itself and isn't cut
-// off by a button's corners; and it stays one and the same while you move, so it can travel.
+// It's one and the same all the time, and follows what's chosen as if on a rubber band: the further behind,
+// the faster, so it never jumps however fast you go. It lies in the page itself, so it scrolls along.
 import { currentTheme } from "../theme/theme";
 
 /** `cover`: round a picture, with all there is to show; `row`: something wide; `small`: a button, a tab. */
@@ -12,9 +12,23 @@ type Kind = "cover" | "row" | "small";
 const still = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 let mark: HTMLElement | null = null;
-/** What it's on now, and where that was: it's only drawn again when that changes. */
-let at = "";
+/** What it's on now, and its part that's lit up. */
 let on: HTMLElement | null = null;
+let lit: HTMLElement | null = null;
+/** What's drawn: it's only drawn anew when that changes, or when it arrives somewhere in peace. */
+let drawn = "";
+/** Where it is now (x, y, width, height), how fast that's changing, and the size it was drawn for. */
+let now = [0, 0, 0, 0];
+let speed = [0, 0, 0, 0];
+let size = [1, 1];
+let frame = 0;
+let lastFrame = 0;
+let lastMove = 0;
+/** Still on its way, or what it's on may be (a row that's scrolling), until then (`performance.now()`). */
+let awake = 0;
+/** The row it's riding in, and how far that had scrolled. */
+let row: HTMLElement | null = null;
+let rowAt = 0;
 
 /** The part of it that lights up: its picture, not its name under it (Mochi's covers are one white card). */
 function partOf(el: HTMLElement): HTMLElement {
@@ -30,12 +44,15 @@ function kindOf(el: HTMLElement, w: number, h: number): Kind {
   return w <= 340 && h <= 84 ? "small" : "row";
 }
 
-/** What it's laid in: the nearest thing around it that scrolls or floats. */
+const PAGES = ".browse, .tp, .people-page, .settings__main";
+
+/** What it's laid in: the page or list that scrolls up and down around it, or what floats. Not the row it's in:
+ *  that would cut it off on its way to the next one. */
 function groundOf(el: HTMLElement) {
   let ground = el.parentElement;
   for (; ground && ground !== document.body; ground = ground.parentElement) {
     const s = getComputedStyle(ground);
-    if (/auto|scroll/.test(s.overflowX + s.overflowY)) {
+    if (/auto|scroll/.test(s.overflowY) && (ground.scrollHeight > ground.clientHeight + 1 || ground.matches(PAGES))) {
       // (Things are placed from it only when it's positioned itself.)
       if (s.position === "static") ground.setAttribute("data-pad-ground", "");
       return ground;
@@ -63,10 +80,14 @@ function placeIn(ground: HTMLElement, el: HTMLElement) {
   if (!up) {
     const a = el.getBoundingClientRect();
     const b = ground.getBoundingClientRect();
-    x = a.left - b.left - ground.clientLeft + ground.scrollLeft;
-    y = a.top - b.top - ground.clientTop + ground.scrollTop;
+    return [a.left - b.left - ground.clientLeft + ground.scrollLeft, a.top - b.top - ground.clientTop + ground.scrollTop];
   }
-  return { x, y };
+  // (A row in between has scrolled by itself.)
+  for (let row = el.parentElement; row && row !== ground; row = row.parentElement) {
+    x -= row.scrollLeft;
+    y -= row.scrollTop;
+  }
+  return [x, y];
 }
 
 /** Whether it can be seen yet: a card that's still opening fades its buttons in. */
@@ -121,16 +142,74 @@ function draw(theme: string, kind: Kind, w: number, h: number, radius: string) {
   }
 }
 
-// ---------- Going there ----------
+// ---------- Following ----------
 
-/** How long it's on its way (ms), and how: some fly, some hop, some are simply there. */
-const TRAVEL: Record<string, [number, string]> = {
-  hollow: [260, "cubic-bezier(0.3, 0.9, 0.3, 1)"],
-  snowdin: [170, "steps(6)"],
-  neon: [110, "cubic-bezier(0.2, 0.9, 0.3, 1)"],
-  mochi: [260, "cubic-bezier(0.3, 1.45, 0.5, 1)"],
-  velvet: [190, "cubic-bezier(0.2, 0.8, 0.2, 1)"],
+/** How each one follows: how hard it's pulled, and how much it's held back (1: it stops dead, less: it bounces). */
+const PULL: Record<string, [number, number]> = {
+  hollow: [620, 0.9],
+  snowdin: [900, 1],
+  neon: [1500, 1],
+  mochi: [620, 0.68],
+  velvet: [800, 1],
+  paper: [900, 1],
 };
+
+function put() {
+  if (!mark) return;
+  mark.style.transform = `translate(${now[0].toFixed(2)}px,${now[1].toFixed(2)}px) scale(${(now[2] / size[0]).toFixed(4)},${(now[3] / size[1]).toFixed(4)})`;
+}
+
+/** A row that slides takes it along with its covers: only the way from one to the next is its own. */
+function ride() {
+  const track = lit?.closest<HTMLElement>(".row__track") ?? null;
+  const at = track?.scrollLeft ?? 0;
+  if (track && track === row) now[0] -= at - rowAt;
+  row = track;
+  rowAt = at;
+}
+
+function goal(): number[] | null {
+  const ground = mark?.parentElement;
+  if (!ground || !lit?.isConnected) return null;
+  return [...placeIn(ground, lit), lit.offsetWidth, lit.offsetHeight];
+}
+
+function follow(time: number) {
+  frame = 0;
+  const to = goal();
+  if (!to) return;
+  ride();
+  const [pull, hold] = PULL[currentTheme()] ?? PULL.velvet;
+  const drag = 2 * Math.sqrt(pull) * hold;
+  // (After a hiccup it carries on from where it was, rather than making up for it in one jump.)
+  let left = Math.min(0.018, (time - lastFrame) / 1000);
+  lastFrame = time;
+  // (In small steps, so it behaves the same on every screen.)
+  for (; left > 0; left -= 0.004) {
+    const dt = Math.min(0.004, left);
+    for (let i = 0; i < 4; i++) {
+      speed[i] += (pull * (to[i] - now[i]) - drag * speed[i]) * dt;
+      now[i] += speed[i] * dt;
+    }
+  }
+  const there = to.every((t, i) => Math.abs(t - now[i]) < 0.3 && Math.abs(speed[i]) < 4);
+  if (there) {
+    now = to;
+    speed = [0, 0, 0, 0];
+  }
+  put();
+  if (!there || time < awake) frame = requestAnimationFrame(follow);
+}
+
+function wake(ms: number) {
+  awake = Math.max(awake, performance.now() + ms);
+  if (frame) return;
+  lastFrame = performance.now();
+  frame = requestAnimationFrame(follow);
+}
+
+// (The row it's in scrolls: along with it.)
+document.addEventListener("scroll", (e) => mark && on && (e.target as Node).contains(on) && e.target !== mark.parentElement && wake(150), { capture: true, passive: true });
 
 /** Puts it on `el`; null: nothing's chosen with the controller any more. */
 export function highlight(el: HTMLElement | null) {
@@ -138,41 +217,58 @@ export function highlight(el: HTMLElement | null) {
     // (Looked at again in a moment: moving.ts's keepWatch.)
     mark?.remove();
     mark = null;
-    on = null;
-    at = "";
+    on = lit = row = null;
+    drawn = "";
     return;
   }
   const theme = currentTheme();
   const part = partOf(el);
   const w = part.offsetWidth;
   const h = part.offsetHeight;
+  if (!w || !h) return;
   const ground = groundOf(part);
-  const { x, y } = placeIn(ground, part);
-  const now = `${theme} ${x} ${y} ${w} ${h}`;
-  if (on === el && now === at && mark?.parentElement === ground) return;
-
+  const moved = on !== el;
   const before = mark?.isConnected ? mark.getBoundingClientRect() : null;
-  const moved = on !== el || !mark?.isConnected || !at.startsWith(theme);
+  const fresh = !mark;
   if (!mark) {
     mark = document.createElement("span");
     mark.setAttribute("aria-hidden", "true");
   }
-  if (mark.parentElement !== ground) ground.append(mark);
-  const kind = kindOf(el, w, h);
-  const radius = getComputedStyle(part).borderTopLeftRadius;
-  // (Only just grown or moved a little: it doesn't arrive all over again. With a border of its own, that's lit up.)
-  mark.className = `pad-mark pad-mark--${kind}${moved ? "" : " is-there"}${parseFloat(getComputedStyle(part).borderTopWidth) >= 2 ? " has-border" : ""}`;
-  mark.style.cssText = `width:${w}px;height:${h}px;transform:translate(${x}px,${y}px);--r:${radius.endsWith("%") ? "999px" : radius}`;
-  mark.innerHTML = draw(theme, kind, w, h, radius);
   on = el;
-  at = now;
+  lit = part;
 
-  const travel = TRAVEL[theme];
-  if (!moved || !before || !travel || still.matches) return;
-  const here = mark.getBoundingClientRect();
-  const dx = before.left - here.left;
-  const dy = before.top - here.top;
-  // (From another page or far down this one it's simply there.)
-  if (Math.hypot(dx, dy) > window.innerWidth * 0.8) return;
-  mark.animate([{ transform: `translate(${x + dx}px,${y + dy}px)` }, { transform: `translate(${x}px,${y}px)` }], { duration: travel[0], easing: travel[1] });
+  let there = fresh || still.matches;
+  if (mark.parentElement !== ground) {
+    ground.append(mark);
+    // From one page or dialog to another: from where it was on the screen, unless that's far off.
+    const box = ground.getBoundingClientRect();
+    const x = (before?.left ?? 0) - box.left - ground.clientLeft + ground.scrollLeft;
+    const y = (before?.top ?? 0) - box.top - ground.clientTop + ground.scrollTop;
+    const to = placeIn(ground, part);
+    if (!before || Math.hypot(x - to[0], y - to[1]) > window.innerWidth * 0.8) there = true;
+    else now = [x, y, now[2], now[3]];
+  }
+
+  // Going fast it's only carried along; when it gets somewhere in peace it arrives in style.
+  const quick = moved && performance.now() - lastMove < 240;
+  if (moved) lastMove = performance.now();
+  const style = getComputedStyle(part);
+  const radius = style.borderTopLeftRadius;
+  const kind = kindOf(el, w, h);
+  const bordered = parseFloat(style.borderTopWidth) >= 2;
+  const picture = [theme, kind, w, h, radius, bordered].join(" ");
+  if (picture !== drawn || (moved && !quick && /paper|neon/.test(theme))) {
+    mark.className = `pad-mark pad-mark--${kind}${moved && !quick ? "" : " is-there"}${bordered ? " has-border" : ""}`;
+    mark.style.cssText = `width:${w}px;height:${h}px;--r:${radius.endsWith("%") ? "999px" : radius}`;
+    mark.innerHTML = draw(theme, kind, w, h, radius);
+    size = [w, h];
+    drawn = picture;
+  }
+  ride();
+  if (there) {
+    now = goal() ?? now;
+    speed = [0, 0, 0, 0];
+  }
+  put();
+  wake(moved ? 400 : 0);
 }

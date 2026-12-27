@@ -930,8 +930,10 @@ back at a real click. Steam can turn a controller into a mouse and keyboard as w
 **What's chosen** (`highlight.ts`, `highlight.css`) isn't a box: each theme has something of its own that goes from thing to thing. Hollow's Eve:
 a will-o'-the-wisp whose light makes the stone frame glow, embers rising. Snowdin: the heart hops over, the border turns yellow, save
 stars twinkle. Neon: brackets lock on, with a "P1". Velvet: a poster's box of bulbs. Paper: the editor's red pencil goes round it. Mochi:
-a squishy ring with rabbit ears. Big round covers, simpler on rows and buttons. One element (`.pad-mark`), laid in whatever scrolls the
-chosen thing, so it scrolls along by itself; it waits until the thing can be seen. A new theme needs a look here (Velvet's is the fallback).
+a squishy ring with rabbit ears. Big round covers, simpler on rows and buttons. One element (`.pad-mark`), laid in the page that
+scrolls up and down (not in the row, which would cut it off between two). It follows what's chosen like on a rubber band, place and size
+at once: the further behind, the faster, so holding a direction never makes it jump; a sliding row takes it along. Going fast it's only
+carried, stopping it arrives in style. It waits until the thing can be seen. A new theme needs a look here (Velvet's is the fallback).
 
 **The pointer** (`controller_pointer`): the page asks for none, but Windows only listens once the mouse moves, so it's nudged by a pixel; if it
 can still be seen then, it's tucked into the screen's corner and put back when the mouse is used. Only over the app's own window.
@@ -1372,6 +1374,8 @@ From earlier sessions (owner's wishes or postponed):
 Newest first. One line per change (or batch), dated. Version releases are described in detail in
 `docs/release-notes/`.
 
+- **2026-12-27** — The controller's highlight follows smoothly however fast you go, and changes its size on the way rather than before it
+  sets off (§10.7). Not installed yet: comes with the next round.
 - **2026-12-27** — With a controller, what's chosen is shown in each theme's own way instead of a box (§10.7); the mouse pointer is really
   gone while it's used, and the highlight goes when the mouse takes over. The dev copy keeps running behind other windows.
 - **2026-12-27** — With a controller, what's chosen stays highlighted after the mouse was used (it vanished for good after closing the corner
