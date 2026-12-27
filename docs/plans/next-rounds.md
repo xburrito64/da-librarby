@@ -203,11 +203,16 @@ middle of a scene in that sample; nothing in the corner or mini player broke.
 
 ### Round 5: Da Librarby TV (7)
 
-The showpiece. It gets its own mock-up first, and we talk before I build it. **Mock-up made 2026-12-27:** `docs/tv/mockup.html`
-(needs `npm install` for its fonts; made-up shows, no sound). Waiting for the owner's verdict.
+The showpiece. It gets its own mock-up first, and we talk before I build it. **First mock-up (2026-12-27): six sets at once, "cool but could be better", too zoomed out, Snowdin's vibe "totally off"**
+(in git: `docs/tv/mockup.html` before this line changed). So now one TV at a time until the owner loves it: Hollow's Eve first,
+`docs/tv/hollow.html`, built in 3D (`docs/tv/build/hollow.py`), put together with `python docs/tv/build/page.py hollow OUT.html`.
+Waiting for their verdict. Ideas for the others, each its own thing: Velvet a tiny picture palace whose curtain closes between channels
+(begun: `build/velvet.py`), Paper the front page itself with a moving photo and pages that turn, Neon a wall of monitors in an alley, Mochi a
+bunny that is the TV with friends watching in front of it, Snowdin a shy pixel TV out in the snow at night, zapped with a snowball.
 
 **Decided by the owner (2026-12-27):**
-- An old TV set, a different one in each theme, with options of its own per theme.
+- An old TV set, a different one in each theme, with options of its own per theme (they liked those). It should fill much more of the window.
+- Opening it shows the whole set. On the home page there's a small, live version of the same TV. It has sounds.
 - The TV's options are on the TV itself, not in Settings.
 - It always keeps going; switching off by itself is an option (a timer).
 - Channels of exactly the shows you pick, including shows seen elsewhere ("I've seen it elsewhere", for the channel only).
