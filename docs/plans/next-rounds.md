@@ -205,12 +205,12 @@ middle of a scene in that sample; nothing in the corner or mini player broke.
 
 The showpiece. It gets its own mock-up first, and we talk before I build it. **First mock-up (2026-12-27): six sets at once, "cool but could be better", too zoomed out, Snowdin's vibe "totally off"**
 (in git: `docs/tv/mockup.html` before this line changed). So now one TV at a time until the owner loves it: Hollow's Eve first,
-`docs/tv/hollow.html`, built in 3D (`docs/tv/build/hollow.py`), put together with `python docs/tv/build/page.py hollow OUT.html`.
-Verdict on the 3D one (2026-12-27): much better, but "it just doesn't feel quite right yet", and they don't know what they want
-instead. The likely cause: the theme is clean, bold drawing, "cute with creepy surprises", and the 3D set is realistic and brown, so it
-seems to come from another app. So now a comparison to react to, `docs/tv/looks/` (`node docs/tv/looks/build.mjs OUT.html`): the same
-attic drawn in the theme's hand, a giant pumpkin with the picture carved into it, the ghost holding up his sheet as a cinema screen,
-and the 3D one. Waiting for which one feels right (or which parts). The small problems they saw in the 3D one wait until then; ask for them.
+then a 3D one, then a comparison of four: the attic drawn in the theme's hand, a giant pumpkin with the picture carved into it, the
+ghost holding up his sheet as a cinema screen, and the 3D one. **Verdict (2026-12-27): they like all four and want to keep all of them**,
+to switch with the mood, perhaps changing by itself every few hours; all needed more polish. Polished and put together in one page the same
+day, `docs/tv/looks/` (`node docs/tv/looks/build.mjs OUT.html`; the 3D one's pictures come from `docs/tv/build/hollow.py`): which TV is
+picked in the options on the TV, each has a few options of its own, and the small one on the home page is always the chosen one.
+Waiting for the owner's eyes on it, and for the small problems they saw in the 3D one.
 Ideas for the others, each its own thing: Velvet a tiny picture palace whose curtain closes between channels
 (begun: `build/velvet.py`), Paper the front page itself with a moving photo and pages that turn, Neon a wall of monitors in an alley, Mochi a
 bunny that is the TV with friends watching in front of it, Snowdin a shy pixel TV out in the snow at night, zapped with a snowball.
@@ -221,6 +221,9 @@ bunny that is the TV with friends watching in front of it, Snowdin a shy pixel T
 - The view never moves in on the picture by itself, only when it's clicked.
 - Later also on the owner's Android TV, which is weak (SPEC §18): so a look must also work as ready-made pictures with little movement, and
   what's on when must not be worked out in the PC's page only.
+- Hollow's Eve has four TVs to pick from (attic, big pumpkin, ghost's cinema, the old one in 3D), and one of the options lets it change by
+  itself: every few hours, every day or every time. Never while it's being watched, only while they're away from it or it's off.
+  (Suggested, not answered yet: the other five themes get one great TV each first, more later if wanted.)
 - Opening it shows the whole set. On the home page there's a small, live version of the same TV. It has sounds.
 - The TV's options are on the TV itself, not in Settings.
 - It always keeps going; switching off by itself is an option (a timer).

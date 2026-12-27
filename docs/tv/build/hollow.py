@@ -34,8 +34,8 @@ def gable(k=1.0, n=26):
 g = gable(); outline = [(SX, BOT), *g, *[(-x, z) for x, z in reversed(g[:-1])], (-SX, BOT)]
 low = [(SX, BOT), (SX, TOP), (-SX, TOP), (-SX, BOT)]; roof = [(5.45, TOP - .02), *g[1:], *[(-x, z) for x, z in reversed(g[1:-1])], (-5.45, TOP - .02)]
 hole = rrect(W + 1.15, H + 1.15, .95)
-rose = (0, 5.98)
-rosecut = [circle(*rose, .2, 24), *[circle(rose[0] + .5 * math.cos(a), rose[1] + .5 * math.sin(a), .15, 18) for a in [math.pi * i / 3 + math.pi / 6 for i in range(6)]]]
+rose = (0, 6.06)
+rosecut = [circle(*rose, .175, 24), *[circle(rose[0] + .41 * math.cos(a), rose[1] + .41 * math.sin(a), .125, 18) for a in [math.pi * i / 3 + math.pi / 6 for i in range(6)]]]
 side = [arch(s * x, 5.52, .36, h) for s in (-1, 1) for x, h in ((1.15, .72), (1.65, .58), (2.15, .46))]
 panel = [arch(x, -6.12, .4, .7) for x in [i * .58 for i in range(-4, 5)]]
 plate(low, [hole, *panel], -.55, 2.6, OAK, .07); plate(roof, [*rosecut, *side], -.6, 1.2, OAK, .05)
@@ -43,10 +43,17 @@ plate([(x * 1.0, z) for x, z in outline], [], 1.9, .2, BLACK, .01)
 # (the edge of the gable, carved, with leaves climbing up it)
 sweep([(x, z) for x, z in g], [(0, .5), (.0, .62), (-.1, .78), (-.02, .9), (.14, .94), (.26, .84), (.3, .62), (.3, -.6)], OAK, False)
 sweep([(-x, z) for x, z in g][::-1], [(0, .5), (.0, .62), (-.1, .78), (-.02, .9), (.14, .94), (.26, .84), (.3, .62), (.3, -.6)], OAK, False)
+def curl(x, z, s, k=1.0):
+    """A crocket: a stalk that rises off the edge and rolls up at its tip."""
+    pts = []
+    for i in range(15):
+        a = math.radians(-70 + i * 31); r = .2 * k * (1 - i / 17)
+        pts.append((x + s * (.16 * k + r * math.cos(a) * 1.0), -.78 - .004 * i, z + .3 * k + r * math.sin(a)))
+    tube([(x - s * .1 * k, -.74, z - .1 * k), (x + s * .1 * k, -.76, z + .02 * k), *pts], .085 * k, OAK, lambda t: 1.25 - t * .75, 5)
+    ball((pts[-1][0], -.8, pts[-1][2]), .075 * k, BRASS, 3)
 for s in (-1, 1):
-    for t in range(3, 25, 4):
-        x, z = g[t]; ball((s * (x + .06), -.75, z + .4), .17, OAK, 4, (1.25, .9, 1), .5, 2.2, t)
-        ball((s * (x + .2), -.8, z + .56), .1, OAK, 3, (1, .9, 1.2), .4, 3, t)
+    for t in range(2, 25, 4):
+        x, z = g[t]; curl(s * (x + .02), z + .22, s, 1.05)
 lathe([(0, .62), (.05, .56), (.16, .42), (.18, .34), (.08, .26), (.14, .16), (.15, .08), (.1, 0)], (0, -.7, peak + .2), BRASS, 24)
 # ---------- The frame round the glass ----------
 P = rrect(W + 1.15, H + 1.15, .95)
@@ -79,27 +86,36 @@ for s in (-1, 1): # claws
     for k in (-1, 0, 1): tube([(s * 8.6 + k * .2, -1.3, -6.3), (s * 8.6 + k * .42, -1.85, -6.2), (s * 8.6 + k * .5, -2.2, -6.36), (s * 8.6 + k * .5, -2.35, -6.55)], .2, IRON, lambda t: 1.1 - t * .85)
 # ---------- The eyes ----------
 EYE = mat("eye", (.78, .68, .56), .12, coat=1, sss=.25)
-EYES = ((5.3, .66), (7.2, .54))
+EYES = ((5.45, .5), (7.0, .42)); EZ = -5.87
 for x, r in EYES:
-    lathe([(r * 1.42, 0), (r * 1.42, .1), (r * 1.3, .2), (r * 1.18, .16), (r * 1.1, .26), (r * .98, .22), (r * .95, 0)], (x, -.56, -5.86), BRASS, 48, "y")
-    ball((x, -.45, -5.86), r * .96, EYE, 5)
-    for a in range(8): ball((x + r * 1.3 * math.cos(a * .785 + .39), -.78, -5.86 + r * 1.3 * math.sin(a * .785 + .39)), .055, BRASS, 2)
+    lathe([(r * 1.26, 0), (r * 1.26, .1), (r * 1.2, .18), (r * 1.12, .14), (r * 1.06, .24), (r * .98, .2), (r * .95, 0)], (x, -.56, EZ), BRASS, 48, "y")
+    ball((x, -.45, EZ), r * .96, EYE, 5)
+    for a in range(8): ball((x + r * 1.16 * math.cos(a * .785 + .39), -.74, EZ + r * 1.16 * math.sin(a * .785 + .39)), .035, BRASS, 2)
 # a door with a ring, for the options
-plate([(-7.35, -6.3), (-4.35, -6.3), (-4.35, -5.42), (-7.35, -5.42)], [], -.68, .2, OAKV, .06)
+plate([(-7.35, -6.3), (-4.35, -6.3), (-4.35, -5.42), (-7.35, -5.42)], [], -.68, .2, wood("doorwood", (.02, .008, .008), (.2, .085, .05), "x", .34, .5, 1.1, .4), .06)
+sweep([(-7.35, -6.3), (-4.35, -6.3), (-4.35, -5.42), (-7.35, -5.42)], [(.05, .6), (.05, .76), (-.03, .76), (-.03, .6)], BRASS)
 for x in (-7.1, -4.6): 
     for z in (-5.62, -6.1): lathe([(0, .09), (.05, .08), (.09, 0)], (x, -.7, z), IRON, 16, "y")
 bpy.ops.mesh.primitive_torus_add(major_radius=.2, minor_radius=.04, location=(-4.95, -.85, -5.95), rotation=(math.pi / 2 - .15, 0, 0)); bpy.context.object.data.materials.append(BRASS); [setattr(p, "use_smooth", True) for p in bpy.context.object.data.polygons]
 # ---------- Valves glowing inside ----------
-HOT = mat("hot", (.1, .02, .0), .4, emit=(1, .3, .05), strength=1)
-o = box(-2.7, 2.7, 1.0, 1.1, 5.45, 6.35, HOT, 0); glow("fire", o, HOT, .55)
-WIRE = mat("wire", (1, .6, .2), .4, emit=(1, .5, .14), strength=1); GLASS = mat("glass", (.9, .6, .4), .05, trans=1)
-for x in (-2.15, -1.65, -1.15, -.45, 0, .45, 1.15, 1.65, 2.15):
-    w = tube([(x - .07, .55, 5.5), (x - .07, .55, 5.98), (x + .07, .55, 5.98), (x + .07, .55, 5.5)], .035, WIRE); glow("fire", w, WIRE, 5)
-lamp("fire", "AREA", (0, .4, 6.0), (1, .45, .12), 60, 2.6, (0, -8, 6))
-HOT2 = mat("hot2", (.1, .02, .0), .4, emit=(1, .24, .04), strength=1)
-o = box(-3.1, 3.1, 1.2, 1.3, -6.4, -5.0, HOT2, 0); glow("fire", o, HOT2, .35)
-for i in range(-4, 5):
-    w = tube([(i * .58 - .06, .5, -6.2), (i * .58 - .06, .5, -5.75), (i * .58 + .06, .5, -5.75), (i * .58 + .06, .5, -6.2)], .03, WIRE); glow("fire", w, WIRE, 5)
+def amber(name, strength, z0, z1, hot, cool):
+    """Old glass with a light behind it: hot at the foot, dim at the top, a little uneven."""
+    m = mat(name, (.1, .02, 0), .25, emit=(1, .4, .08), strength=1, coat=1); t = m.node_tree; n = t.nodes
+    geo, sep, mr, nz, add, ramp = (n.new("ShaderNode" + k) for k in ("NewGeometry", "SeparateXYZ", "MapRange", "TexNoise", "Math", "ValToRGB"))
+    mr.inputs[1].default_value, mr.inputs[2].default_value = z0, z1; nz.inputs["Scale"].default_value = 3.2; add.operation = "MULTIPLY_ADD"; add.inputs[1].default_value = .34; 
+    ramp.color_ramp.elements[0].color = (*hot, 1); ramp.color_ramp.elements[1].color = (*cool, 1); ramp.color_ramp.elements[0].position = .16
+    t.links.new(geo.outputs["Position"], sep.inputs[0]); t.links.new(sep.outputs[2], mr.inputs[0]); t.links.new(geo.outputs["Position"], nz.inputs["Vector"]); t.links.new(nz.outputs[0], add.inputs[0]); t.links.new(mr.outputs[0], add.inputs[2]); t.links.new(add.outputs[0], ramp.inputs[0]); t.links.new(ramp.outputs[0], n["Principled BSDF"].inputs["Emission Color"])
+    return m
+HOT = amber("hot", 1, 5.4, 6.6, (1, .62, .2), (.62, .12, .012)); glow("fire", HOT, HOT, 1.05)
+box(-.66, .66, -.44, -.4, 5.45, 6.66, HOT, 0); [box(s * 1.62 - .8, s * 1.62 + .8, -.44, -.4, 5.45, 5.9, HOT, 0) for s in (-1, 1)]; [box(s * 1.38 - .48, s * 1.38 + .48, -.44, -.4, 5.8, 6.24, HOT, 0) for s in (-1, 1)]
+HOT2 = amber("hot2", 1, -6.2, -5.4, (1, .55, .15), (.5, .09, .01)); o = box(-2.7, 2.7, -.42, -.38, -6.2, -5.3, HOT2, 0); glow("fire", o, HOT2, .8)
+LEAD = mat("lead", (.02, .016, .02), .5, .7)
+for s in (-1, 1):
+    for x, h in ((1.15, .72), (1.65, .58), (2.15, .46)):
+        box(s * x - .022, s * x + .022, -.5, -.42, 5.5, 5.52 + h, LEAD, .008); box(s * x - .19, s * x + .19, -.5, -.42, 5.52 + h * .42 - .02, 5.52 + h * .42 + .02, LEAD, .008)
+for x in [i * .58 for i in range(-4, 5)]:
+    box(x - .02, x + .02, -.48, -.4, -6.12, -5.4, LEAD, .008); box(x - .2, x + .2, -.48, -.4, -5.84, -5.8, LEAD, .008)
+lamp("fire", "AREA", (0, -1.3, 6.3), (1, .45, .12), 5, 1.2, (0, -.6, 5.9)); lamp("fire", "AREA", (0, -2.2, -6.0), (1, .42, .1), 14, 4.2, (0, -.6, -6.2))
 # ---------- Candles, and what ran off them ----------
 flames = []
 def candle(x, y, z, h, r, seed=0):
@@ -112,12 +128,23 @@ def candle(x, y, z, h, r, seed=0):
     tube([(x, y, z + h - .1), (x, y, z + h + .06), (x + .03, y, z + h + .15)], .018, BLACK)
     flames.append((x, z + h + .14)); lamp("candleL" if x < 0 else "candleR", "POINT", (x, y - .12, z + h + .42), (1, .5, .16), 175, .1)
 for i, (x, h, r) in enumerate(((-8.45, .5, .27), (-7.75, .98, .31), (-7.05, .4, .25), (6.1, .4, .25), (6.75, .98, .29), (7.5, .5, .32), (8.25, .78, .25))):
-    candle(x, -.55 + .3 * (i % 2), TOP + .1, h, r, i + 3)
-random.seed(8) # wax over the edge
-for x in [random.uniform(-8.75, -6.75) for _ in range(14)] + [random.uniform(5.8, 8.6) for _ in range(17)]:
-    l = random.uniform(.12, .85); w = random.uniform(.06, .12)
-    tube([(x, -.7, TOP + .13), (x, -.98, TOP + .1), (x + .02, -1.0, TOP - .1), (x, -.93, TOP - .1 - l * .6), (x, -.8, TOP - .1 - l)], w, WAX, lambda t: .75 + (t ** 3) * .7)
-for x in (-7.65, 7.2): ball((x, -.4, TOP + .05), 1, WAX, 5, (1.55, .55, .1), .3, 1.4, x)
+    candle(x, -.55 + .3 * (i % 2), TOP + .28, h, r, i + 3)
+def wax(x0, x1, feet, seed):
+    """What ran off a group of candles: a puddle round their feet that spills over the edge, all one skin."""
+    random.seed(seed); parts = []; n = int((x1 - x0) / .19)
+    for x in feet: parts.append(ball((x, -.62, TOP + .3), 1, None, 4, (.52, .42, .16)))
+    parts.append(tube([(x0 + .1, -.72, TOP + .3), ((x0 + x1) / 2, -.76, TOP + .32), (x1 - .1, -.72, TOP + .3)], .13, None, lambda t: .5 + math.sin(t * math.pi) * .6))
+    for i in range(n):
+        x = x0 + (x1 - x0) * (i + random.uniform(.1, .9)) / n; near = min(abs(x - f) for f in feet); l = random.uniform(.05, .3) + (random.uniform(.12, .42) if near < .3 and random.random() < .6 else 0); w = random.uniform(.055, .085) + l * .025
+        tube_ = tube([(x, -.55, TOP + .33), (x, -.84, TOP + .35), (x, -1.0, TOP + .22), (x + .01, -1.0, TOP + .05), (x, -.97, TOP - l * .6), (x, -.93, TOP - .02 - l)], w, None, lambda t: 1.5 - t * .75 if t < .8 else .9 + (t - .8) * 1.9); parts.append(tube_); parts.append(ball((x, -.93, TOP - .02 - l), w * 1.32, None, 3, (1, 1, 1.25)))
+    dg = bpy.context.evaluated_depsgraph_get(); bm = bmesh.new()
+    for o in parts:
+        me = bpy.data.meshes.new_from_object(o.evaluated_get(dg)); me.transform(o.matrix_world if o.matrix_world else o.matrix_basis); bm.from_mesh(me)
+    me = bpy.data.meshes.new("wax"); bm.to_mesh(me); bm.free()
+    for o in parts: bpy.data.objects.remove(o)
+    o = link(bpy.data.objects.new("wax", me), WAX); r = o.modifiers.new("r", "REMESH"); r.mode = "VOXEL"; r.voxel_size = .022; r.use_smooth_shade = True; q = o.modifiers.new("s", "SMOOTH"); q.iterations = 9; q.factor = .5
+bpy.context.view_layer.update()
+wax(-8.8, -6.72, (-8.45, -7.75, -7.05), 8); wax(5.78, 8.58, (6.1, 6.75, 7.5, 8.25), 15)
 # ---------- Cobwebs ----------
 WEB = mat("web", (.75, .72, .8), .6, emit=None)
 def web(cx, y, cz, a0, a1, R, rays=7, rings=7, seed=1):
@@ -132,11 +159,11 @@ web(8.0, -1.0, 5.1, math.pi * 1.0, math.pi * 1.52, 1.9, seed=4); web(-8.7, -1.0,
 # ---------- Whoever is behind it ----------
 BONE = mat("bone", (.62, .54, .42), .5, sss=.2, bump=(9, .3))
 for k, (z, reach) in enumerate(((1.55, .0), (.88, .35), (.2, .3), (-.42, -.15))):
-    d = (k - 1.5) * -.16; P0 = [(9.2, 2.6, z - .95), (10.08, 1.9, z - .75), (10.2, -1.1, z - .52), (9.32 - reach * .5, -1.72, z - .1 + d * .5), (8.62 - reach, -1.4, z + .12 + d)]
-    for a, b, r in zip(P0, P0[1:], (.18, .18, .16, .13)):
+    d = (k - 1.5) * -.13; P0 = [(9.2, 2.4, z - .62), (9.86, 1.0, z - .5), (9.98, -.95, z - .34), (9.3 - reach * .5, -1.62, z - .02 + d * .5), (8.72 - reach, -1.42, z - .02 + d), (8.42 - reach, -1.12, z - .16 + d)]
+    for a, b, r in zip(P0, P0[1:], (.18, .18, .16, .135, .11)):
         a, b = Vector(a), Vector(b); tube([a, a.lerp(b, .15), a.lerp(b, .5), a.lerp(b, .85), b], r, BONE, lambda t: .72 + .5 * abs(2 * t - 1) ** 2.4)
-    for q, r in zip(P0[1:4], (.23, .235, .195)): ball(q, r, BONE, 4, (1, 1, 1.05), .12, 2, k)
-    t = Vector(P0[-1]); tube([t + Vector((.12, 0, 0)), t + Vector((-.12, -.02, -.02)), t + Vector((-.38, .06, -.1))], .1, mat("nail", (.09, .06, .05), .35, coat=.5), lambda u: 1.05 - u)
+    for q, r in zip(P0[1:5], (.23, .225, .19, .155)): ball(q, r, BONE, 4, (1, 1, 1.05), .12, 2, k)
+    t = Vector(P0[-1]); tube([t + Vector((.1, -.03, .03)), t + Vector((-.1, -.02, -.05)), t + Vector((-.27, .1, -.2))], .1, mat("nail", (.09, .06, .05), .35, coat=.5), lambda u: 1.05 - u)
 ROOM = []; before = set(bpy.context.scene.objects)
 # ---------- The attic ----------
 for i in range(-13, 14):
@@ -193,7 +220,7 @@ lamp("room", "AREA", (0, -20, 13), (.5, .34, .8), 1500, 16, (0, 0, 0))
 lamp("room", "AREA", (17, -2, 9), (.55, .3, .95), 900, 5, (8, 0, 1))
 lamp("room", "AREA", (-3, 3.5, 13), (.45, .55, 1), 700, 8, (-3, -.5, 5))
 print("FLAMES", [(round(x, 2), round(z, 2)) for x, z in flames])
-json.dump({"flames": [seen(x, -.55, z) for x, z in flames], "eyes": [[*seen(x, -.95, -5.86), r] for x, r in EYES], "cat": seen(-4.75, -.6, TOP + .1), "pumpkins": [[*seen(-10.3, -3, -3.62), 1.3], [*seen(10.25, -2.8, -4.28), 1.08]], "door": [*seen(-7.35, -.7, -5.42), *seen(-4.35, -.7, -6.3)]}, open(os.path.join(OUT, "hollow.json"), "w"))
+json.dump({"flames": [seen(x, -.55, z) for x, z in flames], "eyes": [[*seen(x, -.95, EZ), r] for x, r in EYES], "cat": seen(-4.75, -.6, TOP + .1), "pumpkins": [[*seen(-10.3, -3, -3.62), 1.3], [*seen(10.25, -2.8, -4.28), 1.08]], "door": [*seen(-7.35, -.7, -5.42), *seen(-4.35, -.7, -6.3)]}, open(os.path.join(OUT, "hollow.json"), "w"))
 render("hollow")
 if not ONLY or "mini" in ONLY: # the TV by itself, for the small one on the home page: its lamps, and its outline
     s = bpy.context.scene; ONLY = None
