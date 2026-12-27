@@ -929,7 +929,7 @@
   background: linear-gradient(100deg, rgba(255, 63, 212, 0.32), rgba(47, 228, 255, 0.24));
 }
 
-:root[data-theme="neon"] .tonight-btn:is(:hover, :focus-visible) {
+:root[data-theme="neon"] .tonight-btn:is(:hover, :is(:focus-visible, [data-at])) {
   background: linear-gradient(100deg, rgba(255, 63, 212, 0.6), rgba(47, 228, 255, 0.45));
 }
 
@@ -943,13 +943,13 @@
   box-shadow: 0 0 0 1px rgba(47, 228, 255, 0.6);
 }
 
-:root[data-theme="neon"] .tonight-btn:is(:hover, :focus-visible) .tonight-btn__art {
+:root[data-theme="neon"] .tonight-btn:is(:hover, :is(:focus-visible, [data-at])) .tonight-btn__art {
   background-position: 0 88px;
   transition: background-position 0.8s cubic-bezier(0.2, 0.6, 0.3, 1.05);
 }
 
 /* (Pointed at: the machine's lights come on.) */
-:root[data-theme="neon"] .pick.is-open:not(.is-passed):is(:hover, :has(:focus-visible)) .pick__box {
+:root[data-theme="neon"] .pick.is-open:not(.is-passed):is(:hover, :has(:is(:focus-visible, [data-at]))) .pick__box {
   box-shadow:
     0 0 0 2px #fff,
     0 0 0 8px #150d2a,

@@ -14,12 +14,12 @@ button.person {
     box-shadow 0.25s var(--ease);
 }
 
-button.person:is(:hover, :focus-visible) .person__photo {
+button.person:is(:hover, :is(:focus-visible, [data-at])) .person__photo {
   transform: translateY(-3px);
   box-shadow: 0 0 0 3px var(--accent);
 }
 
-button.person:is(:hover, :focus-visible) .person__name {
+button.person:is(:hover, :is(:focus-visible, [data-at])) .person__name {
   color: var(--accent);
 }
 

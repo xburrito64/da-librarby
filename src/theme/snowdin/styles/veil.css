@@ -72,7 +72,7 @@
   transition: none;
 }
 
-:root[data-theme="snowdin"] .film-here:is(:hover, :focus-visible) .film-here__name {
+:root[data-theme="snowdin"] .film-here:is(:hover, :is(:focus-visible, [data-at])) .film-here__name {
   color: var(--accent);
 }
 

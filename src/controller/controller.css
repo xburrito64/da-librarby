@@ -13,14 +13,24 @@ html.is-pad body {
 }
 
 /* What's chosen, seen from the sofa. */
-html.is-pad .app :focus-visible,
-html.is-pad .player :focus-visible {
+html.is-pad .app :is(:focus-visible, [data-at]),
+html.is-pad .player :is(:focus-visible, [data-at]) {
   outline: 3px solid var(--accent);
   outline-offset: 3px;
 }
 
-html.is-pad .app .nav__search input:focus-visible {
+html.is-pad .app .nav__search input:is(:focus-visible, [data-at]) {
   outline: none;
+}
+
+/* (The whole box, on the inside: some themes cut its corners off.) */
+html.is-pad .nav__search:has([data-at]) {
+  outline: 3px solid var(--accent);
+  outline-offset: -3px;
+}
+
+html.is-pad.is-pad.is-pad .app .input:is(:focus-visible, [data-at]) {
+  outline: 3px solid var(--accent);
 }
 
 .pad-hints,

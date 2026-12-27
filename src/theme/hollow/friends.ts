@@ -413,7 +413,7 @@ function rules() {
         `${at}::before, ${at}::after { ${box} }`,
         `${at}::before { background-image: ${rest}; }`,
         `${at}::after { background-image: ${up}; transform: translateY(${rise}px); }`,
-        `:root[data-theme="hollow"] .card[data-he-friend="${name}"]:is(:hover, :focus-visible)::before { transform: translateY(${-5 - rise}px); }`,
+        `:root[data-theme="hollow"] .card[data-he-friend="${name}"]:is(:hover, :is(:focus-visible, [data-at]))::before { transform: translateY(${-5 - rise}px); }`,
       ].join("\n");
     })
     .join("\n");

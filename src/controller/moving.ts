@@ -4,10 +4,10 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { playSound } from "../theme/sound";
 import { currentTheme } from "../theme/theme";
 import { findTheme } from "../theme/themes";
-import { forget, libraryTargets, moveTo, nearest } from "../ui/keyboardNav";
+import { forget, libraryTargets, moveTo, nearest, READ } from "../ui/keyboardNav";
 import { choose as openChoices } from "./PadChoices";
 import { openKeys } from "./PadKeys";
-import { onPad, onPadPress, onPadTurn, type PadPress } from "./pad";
+import { onPad, onPadPress, onPadTurn, padView, type PadPress } from "./pad";
 import { isDir, type Dir, type PadButton } from "./rules";
 import { BUMP, feel } from "./rumble";
 
@@ -45,6 +45,36 @@ const targets = () => {
 export function go(el: HTMLElement, quiet = false) {
   if (document.activeElement !== el) (document.activeElement as HTMLElement | null)?.blur?.();
   moveTo(el, quiet);
+  if (!el.closest(ELSEWHERE)) lastChosen = el;
+  mark();
+}
+
+/** The one that's drawn as chosen. The browser only draws it while the page has the keyboard's attention, which
+ *  a window in front doesn't always have: so it's marked as well (`[data-at]`, beside every `:focus-visible`). */
+let marked: Element | null = null;
+function mark() {
+  const at = padView().on && document.activeElement !== document.body ? document.activeElement : null;
+  if (at === marked && (!at || at.hasAttribute("data-at"))) return;
+  marked?.removeAttribute("data-at");
+  if (marked instanceof HTMLElement) uncover(covered(marked));
+  marked = at;
+  at?.setAttribute("data-at", "");
+}
+
+/** While the controller is used something is always chosen: what was chosen may be gone by itself (a row that
+ *  changed, a message that closed). Only the second time it's missed, as a page may just be opening. */
+let missed = 0;
+function keepWatch() {
+  if (!padView().on) return;
+  const free = document.querySelector(".player:not(.player--corner), .pad-keys") == null;
+  if (free && !chosen()) {
+    if (++missed >= 3) {
+      missed = 0;
+      settle();
+      comeBack();
+    }
+  } else missed = 0;
+  mark();
 }
 
 const chosen = () => {
@@ -78,8 +108,10 @@ export function settle() {
 }
 
 let lastChosen: HTMLElement | null = null;
+const ELSEWHERE = ".ctx-menu, .modal, .pad-keys, .player";
 document.addEventListener("focusin", (e) => {
-  if (!(e.target as HTMLElement).closest(".ctx-menu, .modal, .pad-keys, .player")) lastChosen = e.target as HTMLElement;
+  if (!(e.target as HTMLElement).closest(ELSEWHERE)) lastChosen = e.target as HTMLElement;
+  mark();
 });
 
 function settleSoon() {
@@ -93,6 +125,11 @@ export function comeBack() {
   const to = lastChosen && all.includes(lastChosen) ? lastChosen : firstInView(all);
   if (to) go(to, true);
 }
+
+const onScreen = (el: HTMLElement) => {
+  const r = el.getBoundingClientRect();
+  return r.top >= 0 && r.bottom <= window.innerHeight && r.left >= 0 && r.right <= window.innerWidth + 1;
+};
 
 /** The first thing on screen, near its left top. */
 function firstInView(all: HTMLElement[]) {
@@ -135,7 +172,9 @@ function move(dir: Dir) {
   if (!at || !seen) {
     // (Nothing chosen, or scrolled away from it: on from what's on screen.)
     const front = layer();
-    const to = front && !at ? start(front) : firstInView(all);
+    // (From where you were, if that's still on screen: the mouse was only used in between.)
+    const was = !at && lastChosen && all.includes(lastChosen) && onScreen(lastChosen) ? lastChosen : null;
+    const to = front && !at ? start(front) : (was ?? firstInView(all));
     if (to) go(to);
     return true;
   }
@@ -158,7 +197,6 @@ function peek(el: HTMLElement) {
   if (under.some((u) => u.classList.contains("is-peek"))) return uncover(under);
   under.forEach((u) => u.classList.add("is-peek"));
   playSound("select");
-  el.addEventListener("blur", () => uncover(under), { once: true });
 }
 
 /** Presses what's chosen, as a click or Enter would. */
@@ -211,13 +249,18 @@ function back() {
   return bump();
 }
 
+/** The page being gone to: only the latest one gets to choose something. */
+let going = 0;
+
 /** On another page: starts at the first thing there. */
 async function startAgain() {
+  const mine = ++going;
   forget();
-  (document.activeElement as HTMLElement | null)?.blur?.();
+  const from = document.activeElement;
   for (const ms of [260, 350]) {
     await wait(ms);
-    if (chosen() || layer()) return;
+    // (Gone on in the meantime.)
+    if (mine !== going || layer() || (chosen() && document.activeElement !== from)) return;
     const to = firstInView(libraryTargets(false));
     if (to) return go(to, true);
   }
@@ -244,13 +287,26 @@ function tab(by: number) {
   const all = where ? [...(front ?? document).querySelectorAll<HTMLElement>(where)].filter((el) => !el.closest(".settings-warmup") || front) : [];
   const at = all.findIndex((el) => el.classList.contains("is-active"));
   const to = all[at < 0 ? 0 : at + by];
+  // Settings come after the last page, with parts of their own: on to the right, and back out to the left.
+  if (!to && where === ".nav__tab" && by > 0 && openSettings()) return true;
+  if (!to && where === ".settings__nav" && by < 0) return back();
   if (!to) return bump();
   to.click();
+  // (On the tab itself until its page is there, so there's always something chosen.)
+  go(to, true);
   if (where === ".nav__tab") void startAgain();
-  else {
-    go(to, true);
-    settleSoon();
-  }
+  else settleSoon();
+  return true;
+}
+
+function openSettings() {
+  const gear = document.querySelector<HTMLElement>(".nav__end .icon-btn[title='Settings']");
+  if (!gear) return false;
+  going++;
+  // (To come back to.)
+  go(gear, true);
+  gear.click();
+  settleSoon();
   return true;
 }
 
@@ -270,7 +326,10 @@ async function leaf(by: number) {
     .map((el) => ({ el, r: el.getBoundingClientRect() }))
     .filter(({ r }) => r.top > 60 && r.bottom < window.innerHeight)
     .sort((a, b) => Math.abs(a.r.top + a.r.height / 2 - middle) + Math.abs(a.r.left - x) * 0.5 - Math.abs(b.r.top + b.r.height / 2 - middle) - Math.abs(b.r.left - x) * 0.5)[0];
-  if (near) near.el.focus({ preventScroll: true });
+  if (near) {
+    near.el.focus({ preventScroll: true });
+    mark();
+  }
 }
 
 /** What the right stick scrolls: what's around the chosen thing, or the page in front. */
@@ -309,7 +368,7 @@ async function tonight() {
 function menu() {
   if (layer()) return back();
   // (Something playing in the corner: back to it.)
-  if (!click(".player--corner .player__btn[title^='Back to the big']")) click(".nav__end .icon-btn[title='Settings']");
+  if (!click(".player--corner .player__btn[title^='Back to the big']")) openSettings();
   settleSoon();
   return true;
 }
@@ -321,7 +380,9 @@ const toggleFullscreen = async () => {
 
 export function initMoving() {
   // The library only fills the screen for the controller: with the mouse there'd be no window to close or move.
+  window.setInterval(keepWatch, 250);
   onPad((event) => {
+    if (event === "press" || event === "up" || event === "down") mark();
     if (event === "mouse" && !document.querySelector(".player:not(.player--corner)")) void getCurrentWindow().setFullscreen(false);
   });
   onPadPress(({ button, repeat, look }: PadPress) => {
@@ -386,15 +447,15 @@ export function hintsHere(): [PadButton, string][] {
   else if (el instanceof HTMLInputElement) hints.push(["ok", "Type"]);
   else if (el?.matches(".ep, .ccard__main, .extra, .pick__play, .upnext__card")) hints.push(["ok", "Play"]);
   else if (el?.matches(".card, .person")) hints.push(["ok", "Open"]);
-  else hints.push(["ok", "Choose"]);
+  else if (!el?.matches(READ)) hints.push(["ok", "Choose"]);
   if (front) return [...hints, ["back", front.matches(".ctx-menu") ? "Never mind" : "Close"], ...(front.querySelector(".settings__nav") ? ([["rb", "Next part"]] as [PadButton, string][]) : [])];
   const deeper = document.querySelector(".tp, .people-page");
   const home = document.querySelector(".nav__tab")?.classList.contains("is-active");
-  if (el?.matches(".card, .ccard__main, .ep, .extra, .seasons__tab")) hints.push(["more", "More"]);
+  if (el?.matches(".card, .ccard__main, .ep, .extra, .tp .seasons__tab")) hints.push(["more", "More"]);
   if (covered(el).length > 0) hints.push(["l3", el!.querySelector(".is-peek") ? "Cover it" : "Peek"]);
   if (deeper || !home) hints.push(["back", deeper ? "Back" : "Home"]);
   hints.push(["search", "Search"]);
-  if (deeper ? document.querySelectorAll(".seasons__tab").length > 1 : true) hints.push(["rb", deeper ? "Next season" : "Next page"]);
+  if (deeper ? document.querySelectorAll(".seasons__tab").length > 1 : true) hints.push(["rb", deeper ? "Next season" : [...document.querySelectorAll(".nav__tab")].pop()?.classList.contains("is-active") ? "Settings" : "Next page"]);
   if (!deeper) hints.push(["view", "Pick for me"]);
   return hints;
 }

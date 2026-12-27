@@ -142,7 +142,7 @@
   transition: transform 0.6s cubic-bezier(0.5, 0.04, 0.2, 1.1);
 }
 
-:root[data-theme="hollow"] .tonight-btn:is(:hover, :focus-visible) .tonight-btn__art {
+:root[data-theme="hollow"] .tonight-btn:is(:hover, :is(:focus-visible, [data-at])) .tonight-btn__art {
   transform: perspective(90px) rotateY(-42deg);
 }
 
@@ -151,14 +151,14 @@
   transition: box-shadow 0.4s ease;
 }
 
-:root[data-theme="hollow"] .pick.is-open:not(.is-passed):is(:hover, :has(:focus-visible)) .pick__box::before {
+:root[data-theme="hollow"] .pick.is-open:not(.is-passed):is(:hover, :has(:is(:focus-visible, [data-at]))) .pick__box::before {
   box-shadow:
     0 0 0 2px var(--accent),
     0 0 46px rgba(255, 117, 24, 0.5),
     inset 0 2px 0 rgba(255, 200, 140, 0.4);
 }
 
-:root[data-theme="hollow"] .pick.is-open:not(.is-passed):is(:hover, :has(:focus-visible)) .pick__c {
+:root[data-theme="hollow"] .pick.is-open:not(.is-passed):is(:hover, :has(:is(:focus-visible, [data-at]))) .pick__c {
   transform: scale(1.15, 1.7);
   transform-origin: 50% 0;
   transition: transform 0.5s ease;

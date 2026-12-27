@@ -6,12 +6,16 @@ import { onPadPress, usePad } from "./pad";
 import { PadSign } from "./PadSign";
 import { isDir, KEYS, nextKey } from "./rules";
 import { BUMP, feel } from "./rumble";
-import { settle } from "./moving";
+import { go, settle } from "./moving";
 
 let show: ((box: HTMLInputElement | null) => void) | null = null;
 
+/** What was chosen before, to go back to when nothing's typed. */
+let from: HTMLElement | null = null;
+
 /** Opens it for `box`. */
 export function openKeys(box: HTMLInputElement) {
+  from = document.activeElement === box ? null : (document.activeElement as HTMLElement | null);
   box.focus({ preventScroll: true });
   playSound("select");
   show?.(box);
@@ -57,7 +61,9 @@ export default function PadKeys() {
       // The first thing found.
       window.setTimeout(() => {
         const found = box.value.trim() && document.querySelector<HTMLElement>(".search .card, .search .found, .search .person, .search button");
-        if (found && box.closest(".nav__search")) found.focus({ preventScroll: true });
+        if (found && box.closest(".nav__search")) go(found, true);
+        else if (!box.value && from?.isConnected && from !== document.body) go(from, true);
+        else if (box.isConnected) go(box, true);
         else settle();
       }, 180);
     };

@@ -59,11 +59,11 @@
   overflow-clip-margin: 72px;
 }
 
-:root[data-theme="hollow"] .card:is(:hover, :focus-visible) .card__art {
+:root[data-theme="hollow"] .card:is(:hover, :is(:focus-visible, [data-at])) .card__art {
   transform: translateY(-5px);
 }
 
-:root[data-theme="hollow"] .card:is(:hover, :focus-visible) .card__name {
+:root[data-theme="hollow"] .card:is(:hover, :is(:focus-visible, [data-at])) .card__name {
   color: var(--he-pumpkin);
 }
 
@@ -96,11 +96,11 @@
 }
 
 /* (They move along with the cover, which rises a little when pointed at.) */
-:root[data-theme="hollow"] .card[data-he-friend]:is(:hover, :focus-visible)::before {
+:root[data-theme="hollow"] .card[data-he-friend]:is(:hover, :is(:focus-visible, [data-at]))::before {
   opacity: 0;
 }
 
-:root[data-theme="hollow"] .card[data-he-friend]:is(:hover, :focus-visible)::after {
+:root[data-theme="hollow"] .card[data-he-friend]:is(:hover, :is(:focus-visible, [data-at]))::after {
   opacity: 1;
   transform: translateY(-5px);
 }
@@ -124,13 +124,13 @@
   transition: transform 0.5s var(--spring);
 }
 
-:root[data-theme="hollow"] .card[data-he-friend="spider"]:is(:hover, :focus-visible)::before {
+:root[data-theme="hollow"] .card[data-he-friend="spider"]:is(:hover, :is(:focus-visible, [data-at]))::before {
   opacity: 1;
   height: 18px;
   transform: translateY(-5px);
 }
 
-:root[data-theme="hollow"] .card[data-he-friend="spider"]:is(:hover, :focus-visible)::after {
+:root[data-theme="hollow"] .card[data-he-friend="spider"]:is(:hover, :is(:focus-visible, [data-at]))::after {
   transform: translateY(-45px);
 }
 
@@ -234,8 +234,8 @@
 }
 
 /* Pointed at: the cover rises in its frame, and the frame catches the candlelight. */
-:root[data-theme="hollow"] .card:is(:hover, :focus-visible) .card__text::before,
-:root[data-theme="hollow"] .card:is(:hover, :focus-visible) .card__text::after {
+:root[data-theme="hollow"] .card:is(:hover, :is(:focus-visible, [data-at])) .card__text::before,
+:root[data-theme="hollow"] .card:is(:hover, :is(:focus-visible, [data-at])) .card__text::after {
   transform: translateY(-5px);
 }
 
@@ -244,7 +244,7 @@
   transform: translateY(-4px);
 }
 
-:root[data-theme="hollow"] .card:is(:hover, :focus-visible) .card__text::before,
+:root[data-theme="hollow"] .card:is(:hover, :is(:focus-visible, [data-at])) .card__text::before,
 :root[data-theme="hollow"] .ccard:hover .ccard__text::before {
   /* (Its shadow is in its picture.) */
   filter: drop-shadow(0 0 1.5px var(--he-pumpkin)) drop-shadow(0 0 14px rgba(255, 140, 50, 0.5));

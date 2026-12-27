@@ -32,7 +32,7 @@
   border-color: var(--accent);
 }
 
-:root[data-theme="snowdin"] .app .input:focus-visible {
+:root[data-theme="snowdin"] .app .input:is(:focus-visible, [data-at]) {
   outline: none;
 }
 

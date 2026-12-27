@@ -922,10 +922,16 @@ back at a real click. Steam can turn a controller into a mouse and keyboard as w
 | D-pad, left stick | Moves; held on, faster and faster. A slider: less and more |
 | A / B | Opens or plays / one step back: menu, page, search, Home, top |
 | X / Y | The right-click menu / search, with the keyboard on the screen |
-| LB RB / LT RT | The page, season or part of Settings beside it / a screenful |
+| LB RB / LT RT | The page, season or part of Settings beside it (Settings come after Watch time, and LB leads back out) / a screenful |
 | Right stick | Scrolls; pressed, fills the screen |
 | View / Menu | "What shall we watch?" / Settings, or back to what plays in the corner |
 | Left stick pressed | Peeks under the veil of what's chosen (`is-peek`), else the theme's toy (Snowdin's sign) |
+
+**What's chosen is always drawn.** The browser only draws `:focus-visible` for somebody using a keyboard, and doesn't count a controller:
+after one mouse click on a button (closing the corner player), or with a window in front that lost the keyboard's attention, nothing was
+highlighted any more. So `moving.ts` marks it as well (`data-at`), and **every style rule for it is written
+`:is(:focus-visible, [data-at])`: keep it so in new ones.** When what was chosen disappears by itself, the nearest sensible thing is chosen
+within a second (`keepWatch`). Picked up again, it goes on from where you were. Watch time's boxes can be stopped at, to read (`READ`).
 
 **A video** (`usePadPlayer.ts`): A pauses, left and right 10 s, the triggers wind (further is faster), LB and RB chapters, X takes what's
 offered (skip the opening, next episode; its sign is on the button), Y "What did they say?", Menu sound and subtitles, View the cast, the right stick
@@ -938,7 +944,7 @@ and lists as menus (`PadChoices`). Each theme says something of its own when one
 **Vibration** (`rumble.ts`): goes by the theme's sounds, felt also when sounds are off; the three cards feel different in every theme, the end
 of a row is a small bump. A PlayStation controller's light takes the theme's colour.
 
-**Not tried yet** (2026-12-27): a real controller of any kind, and Steam running beside it. The older Steam Controller (2015) can't vibrate.
+**Tried for real** (2026-12-27): an Xbox controller, with Steam running (its desktop layout empty). Not yet: PlayStation, Switch, Steam Controller. The older Steam Controller (2015) can't vibrate.
 
 ---
 
@@ -1311,7 +1317,7 @@ exports, clippy) was done on 2026-12-05.
 gets lost (+ filler marks), 2 the player, 3 spoilers and coming back, 4 choosing, 5 channels, 6 memories.
 It has a verdict on all 26 ideas, open questions for the owner and technical notes per round. **Rounds 1
 to 4 and controller support are built** (2026-12-27; not released on GitHub yet: the owner wants one release after all six).
-Next: 5, channels, starting with a mock-up to talk about. Controllers still need real hands: only pretend ones were tried (§10.7).
+Next: 5, channels, starting with a mock-up to talk about. The owner is trying controllers for real (Xbox so far, §10.7).
 Night sound has his OK; clear voices in surround too; still to hear: the gentler stereo version (2026-12-27). "Pick together" is
 talked through with the owner before it's built. Keep it current: tick rounds off there as they're released.
 
@@ -1356,6 +1362,8 @@ From earlier sessions (owner's wishes or postponed):
 Newest first. One line per change (or batch), dated. Version releases are described in detail in
 `docs/release-notes/`.
 
+- **2026-12-27** — With a controller, what's chosen stays highlighted after the mouse was used (it vanished for good after closing the corner
+  player). RB goes on from Watch time into Settings and its parts, Watch time can be gone through, and closing the search leads back (§10.7).
 - **2026-12-27** — The keyboard on the screen covers what you type into the TMDB key box, and the installed app only loads its own `SDL3.dll`.
 - **2026-12-27** — Controllers (§10.7): the whole app from the sofa with an Xbox, PlayStation, Switch or Steam controller. Bigger while it's
   used, a line saying what the buttons do, a keyboard on the screen, a remote while watching, vibration. Settings → Controller.

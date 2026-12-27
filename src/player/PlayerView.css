@@ -290,7 +290,7 @@
 }
 
 .player__volume:hover .player__slider,
-.player__slider:focus-visible {
+.player__slider:is(:focus-visible, [data-at]) {
   width: 96px;
   margin: 0 10px 0 4px;
   opacity: 1;
@@ -901,7 +901,7 @@
 }
 
 .player--corner .player__volume:hover .player__slider,
-.player--corner .player__slider:focus-visible {
+.player--corner .player__slider:is(:focus-visible, [data-at]) {
   width: 70px;
   margin: 0 6px 0 2px;
 }

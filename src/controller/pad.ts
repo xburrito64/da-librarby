@@ -6,6 +6,7 @@
 import { useSyncExternalStore } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { setSofaScale } from "../ui/scale";
 import { getSetting, setSetting } from "../ui/settings";
 import { eased, heldButtons, isDir, repeatAfter, stickDir, type Dir, type PadButton, type PadKind, type PadState } from "./rules";
@@ -134,6 +135,8 @@ function pickUp() {
     bigger = true;
     setSofaScale(settings.size);
   }
+  // (Back to the page when the window's in front but something else had it.)
+  if (!document.hasFocus()) getCurrentWebview().setFocus().catch(() => {});
   if (on) return;
   on = true;
   document.documentElement.classList.add("is-pad");
@@ -160,7 +163,7 @@ function watchTheMouse() {
   let moved = 0;
   let last = 0;
   let from: { x: number; y: number } | null = null;
-  const echo = () => on && (performance.now() - lastTouch < ECHO_MS || held.size > 0);
+  const echo = () => on && (performance.now() - lastTouch < ECHO_MS || held.size > 0 || stick != null);
   window.addEventListener(
     "mousemove",
     (e) => {

@@ -24,6 +24,9 @@ const TARGETS = [
   ".stats__show",
 ].join(",");
 
+/** Nothing to press, but worth stopping at with a controller, which would leap over a whole page of it. */
+export const READ = ".stats__tiles, .stats__facts, .stats__panel:not(:has(button))";
+
 type Dir = "ArrowUp" | "ArrowDown" | "ArrowLeft" | "ArrowRight";
 
 /** The last thing moved to, to carry on from after it was briefly gone (a show page closed). */
@@ -54,7 +57,7 @@ export function forget() {
 export function libraryTargets(all = false): HTMLElement[] {
   // The show page covers the rest; otherwise the browse screen. The navigation is always there.
   const page = document.querySelector(".tp") ?? document.querySelector(".people-page") ?? document.querySelector(".browse");
-  const els = [...document.querySelectorAll<HTMLElement>(all ? ".nav__tab, .nav__search input, .nav__end > .icon-btn, .browse .sort-select, .update-note button" : ".nav__tab"), ...(page?.querySelectorAll<HTMLElement>(TARGETS) ?? [])];
+  const els = [...document.querySelectorAll<HTMLElement>(all ? `.nav__tab, .nav__search input, .nav__end > .icon-btn, .browse .sort-select, .update-note button, ${READ}` : ".nav__tab"), ...(page?.querySelectorAll<HTMLElement>(TARGETS) ?? [])];
   return [...new Set(els)].filter((el) => {
     if ((el as HTMLButtonElement).disabled || el.closest(".is-covered")) return false;
     const r = el.getBoundingClientRect();

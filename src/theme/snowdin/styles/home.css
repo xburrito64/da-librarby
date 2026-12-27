@@ -210,7 +210,7 @@
   transform: translateY(6px);
 }
 
-:root[data-theme="snowdin"] .card:is(:hover, :focus-visible)::before {
+:root[data-theme="snowdin"] .card:is(:hover, :is(:focus-visible, [data-at]))::before {
   transform: translateY(-4px);
 }
 
@@ -237,12 +237,12 @@
     border-color 0.08s steps(1);
 }
 
-:root[data-theme="snowdin"] .card:is(:hover, :focus-visible) .card__art,
-:root[data-theme="snowdin"] .card:is(:hover, :focus-visible)::after {
+:root[data-theme="snowdin"] .card:is(:hover, :is(:focus-visible, [data-at])) .card__art,
+:root[data-theme="snowdin"] .card:is(:hover, :is(:focus-visible, [data-at]))::after {
   transform: translateY(-6px);
 }
 
-:root[data-theme="snowdin"] .card:is(:hover, :focus-visible) .card__art {
+:root[data-theme="snowdin"] .card:is(:hover, :is(:focus-visible, [data-at])) .card__art {
   border-color: var(--accent);
 }
 
@@ -267,7 +267,7 @@
   text-transform: uppercase;
 }
 
-:root[data-theme="snowdin"] .card:is(:hover, :focus-visible) .card__name {
+:root[data-theme="snowdin"] .card:is(:hover, :is(:focus-visible, [data-at])) .card__name {
   color: var(--accent);
 }
 

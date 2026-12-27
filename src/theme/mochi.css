@@ -796,7 +796,7 @@
   box-shadow: 0 10px 24px rgba(160, 120, 210, 0.2);
 }
 
-:root[data-theme="mochi"] .tonight-btn:is(:hover, :focus-visible) {
+:root[data-theme="mochi"] .tonight-btn:is(:hover, :is(:focus-visible, [data-at])) {
   background: #fff1f8;
   transform: translateY(-2px);
 }
@@ -811,7 +811,7 @@
   box-shadow: 0 3px 6px rgba(160, 120, 210, 0.35);
 }
 
-:root[data-theme="mochi"] .tonight-btn:is(:hover, :focus-visible) .tonight-btn__art {
+:root[data-theme="mochi"] .tonight-btn:is(:hover, :is(:focus-visible, [data-at])) .tonight-btn__art {
   animation: mochi-wobble 0.5s ease-in-out;
 }
 
@@ -820,11 +820,11 @@
   transition: transform 0.45s cubic-bezier(0.3, 1.9, 0.5, 1);
 }
 
-:root[data-theme="mochi"] .pick.is-open:not(.is-passed):is(:hover, :has(:focus-visible)) .pick__box {
+:root[data-theme="mochi"] .pick.is-open:not(.is-passed):is(:hover, :has(:is(:focus-visible, [data-at]))) .pick__box {
   transform: translateY(-8px) rotate(-1.2deg);
 }
 
-:root[data-theme="mochi"] .pick.is-open:not(.is-passed):is(:hover, :has(:focus-visible)) .pick__art {
+:root[data-theme="mochi"] .pick.is-open:not(.is-passed):is(:hover, :has(:is(:focus-visible, [data-at]))) .pick__art {
   box-shadow:
     0 0 0 3px var(--deep),
     0 26px 50px rgba(160, 120, 210, 0.4);

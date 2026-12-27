@@ -129,7 +129,7 @@
 }
 
 .card:hover .rt-cover--hover,
-.card:focus-visible .rt-cover--hover {
+.card:is(:focus-visible, [data-at]) .rt-cover--hover {
   opacity: 1;
   transform: none;
 }

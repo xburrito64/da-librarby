@@ -451,7 +451,7 @@
 }
 
 .ep:hover .ep__toggle,
-.ep__toggle:focus-visible {
+.ep__toggle:is(:focus-visible, [data-at]) {
   opacity: 1;
 }
 
@@ -492,7 +492,7 @@
 }
 
 .ep:hover .ep__info,
-.ep__info:focus-visible {
+.ep__info:is(:focus-visible, [data-at]) {
   opacity: 1;
 }
 

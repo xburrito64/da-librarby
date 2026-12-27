@@ -856,7 +856,7 @@
   font-size: 19px;
 }
 
-:root[data-theme="paper"] .tonight-btn:is(:hover, :focus-visible) {
+:root[data-theme="paper"] .tonight-btn:is(:hover, :is(:focus-visible, [data-at])) {
   background: var(--line);
   color: #f6f1e7;
 }
@@ -866,7 +866,7 @@
   transition: transform 0.25s var(--ease);
 }
 
-:root[data-theme="paper"] .tonight-btn:is(:hover, :focus-visible) .tonight-btn__art {
+:root[data-theme="paper"] .tonight-btn:is(:hover, :is(:focus-visible, [data-at])) .tonight-btn__art {
   transform: rotate(-16deg) scale(1.12);
 }
 
@@ -875,6 +875,6 @@
   transition: box-shadow 0.2s ease;
 }
 
-:root[data-theme="paper"] .pick.is-open:not(.is-passed):is(:hover, :has(:focus-visible)) .pick__art {
+:root[data-theme="paper"] .pick.is-open:not(.is-passed):is(:hover, :has(:is(:focus-visible, [data-at]))) .pick__art {
   box-shadow: 0 0 0 4px var(--accent);
 }

@@ -106,7 +106,7 @@ export default function WatchStats({ titles, onOpen }: { titles: TitleSummary[];
         <p className="stats__empty">{withMark(copy.statsEmpty)}</p>
       ) : (
         <>
-          <div className="stats__tiles">
+          <div className="stats__tiles" tabIndex={-1}>
             <Tile label="Time watched" value={formatDuration(view.seconds)} art="time" />
             <Tile label="Episodes finished" value={String(view.episodes)} art="episodes">
               <Tally count={view.episodes} />
@@ -127,7 +127,7 @@ export default function WatchStats({ titles, onOpen }: { titles: TitleSummary[];
           </div>
 
           {view.seconds > 0 && (
-            <div className="stats__facts">
+            <div className="stats__facts" tabIndex={-1}>
               {view.longestDay && (
                 <Tile
                   label={names.longest}
@@ -147,7 +147,7 @@ export default function WatchStats({ titles, onOpen }: { titles: TitleSummary[];
             </div>
           )}
 
-          <div className="stats__panel">
+          <div className="stats__panel" tabIndex={-1}>
             <h2 className="stats__heading">{view.barsTitle}</h2>
             <div className="stats__chart" role="list">
               {view.bars.map((b) => (
@@ -168,7 +168,7 @@ export default function WatchStats({ titles, onOpen }: { titles: TitleSummary[];
           </div>
 
           <div className="stats__split">
-            <div className="stats__panel">
+            <div className="stats__panel" tabIndex={-1}>
               <h2 className="stats__heading">Most watched</h2>
               {top.length === 0 ? (
                 <p className="stats__none">Nothing in this time yet.</p>
@@ -195,7 +195,7 @@ export default function WatchStats({ titles, onOpen }: { titles: TitleSummary[];
               )}
             </div>
 
-            <div className="stats__panel">
+            <div className="stats__panel" tabIndex={-1}>
               <h2 className="stats__heading">When you watch</h2>
               <div className="stats__chart stats__chart--hours" role="list">
                 {view.hours.map((s, h) => (
@@ -227,7 +227,7 @@ export default function WatchStats({ titles, onOpen }: { titles: TitleSummary[];
           </div>
 
           {rated.length > 0 && (
-            <div className="stats__panel">
+            <div className="stats__panel" tabIndex={-1}>
               <h2 className="stats__heading">Your favourites</h2>
               <p className="stats__habit">
                 <strong>{rated.length}</strong> rated, on average <strong>{describe(average!, style)}</strong>.
@@ -250,7 +250,7 @@ export default function WatchStats({ titles, onOpen }: { titles: TitleSummary[];
             </div>
           )}
 
-          <div className="stats__panel">
+          <div className="stats__panel" tabIndex={-1}>
             <h2 className="stats__heading">Charms</h2>
             <ul className="stats__charms">
               {view.charms.map((c) => (

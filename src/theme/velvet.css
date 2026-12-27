@@ -341,16 +341,16 @@
   transition: transform 0.3s var(--ease);
 }
 
-:root[data-theme="velvet"] .tonight-btn:is(:hover, :focus-visible) .tonight-btn__art {
+:root[data-theme="velvet"] .tonight-btn:is(:hover, :is(:focus-visible, [data-at])) .tonight-btn__art {
   transform: rotate(-12deg) scale(1.1);
 }
 
 /* (Pointed at: the ticket is pulled a little further out, and catches the light.) */
-:root[data-theme="velvet"] .pick.is-open:not(.is-passed):is(:hover, :has(:focus-visible)) .pick__sheet {
+:root[data-theme="velvet"] .pick.is-open:not(.is-passed):is(:hover, :has(:is(:focus-visible, [data-at]))) .pick__sheet {
   background: linear-gradient(160deg, #43381f, #231e19 60%);
   transform: translateY(7px);
 }
 
-:root[data-theme="velvet"] .pick.is-open:not(.is-passed):is(:hover, :has(:focus-visible)) .pick__art {
+:root[data-theme="velvet"] .pick.is-open:not(.is-passed):is(:hover, :has(:is(:focus-visible, [data-at]))) .pick__art {
   box-shadow: 0 0 0 2px var(--accent);
 }

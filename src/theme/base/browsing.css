@@ -267,7 +267,7 @@
   background: var(--line);
 }
 
-.app .nav__search input:focus-visible {
+.app .nav__search input:is(:focus-visible, [data-at]) {
   outline: none;
 }
 

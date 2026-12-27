@@ -341,7 +341,7 @@
   top: calc(12px + 3px + 56px);
 }
 
-:root[data-theme="snowdin"] .ep:is(:hover, :focus-visible) {
+:root[data-theme="snowdin"] .ep:is(:hover, :is(:focus-visible, [data-at])) {
   border-color: var(--line);
   background: rgba(6, 6, 12, 0.7);
 }
@@ -368,7 +368,7 @@
   font-weight: 600;
 }
 
-:root[data-theme="snowdin"] .ep:is(:hover, :focus-visible) .ep__name {
+:root[data-theme="snowdin"] .ep:is(:hover, :is(:focus-visible, [data-at])) .ep__name {
   color: var(--accent);
 }
 

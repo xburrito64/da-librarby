@@ -40,7 +40,7 @@
   opacity: 0.45;
 }
 
-.ep.is-skipped:is(:hover, :focus-visible) :is(.ep__still img.is-loaded, .ep__desc, .ep__name, .ep__num) {
+.ep.is-skipped:is(:hover, :is(:focus-visible, [data-at])) :is(.ep__still img.is-loaded, .ep__desc, .ep__name, .ep__num) {
   opacity: 1;
 }
 
@@ -52,7 +52,7 @@
   pointer-events: none;
 }
 
-.ep.is-skipped:is(:hover, :focus-visible) .ep__still::after {
+.ep.is-skipped:is(:hover, :is(:focus-visible, [data-at])) .ep__still::after {
   opacity: 0;
 }
 

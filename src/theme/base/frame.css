@@ -31,13 +31,13 @@
   cursor: pointer;
 }
 
-.app :focus-visible {
+.app :is(:focus-visible, [data-at]) {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
 
 /* (A dialog takes the keys when it opens; it isn't something chosen with them.) */
-.app .modal__panel:focus-visible {
+.app .modal__panel:is(:focus-visible, [data-at]) {
   outline: none;
 }
 

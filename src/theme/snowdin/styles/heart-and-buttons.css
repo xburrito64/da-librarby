@@ -41,7 +41,7 @@
 :root[data-theme="snowdin"]
   :is(.nav__tab, .seasons__tab, .settings__nav, .ctx-menu__item, .row__more, .choice, .card, .ccard, .found, .ep, .extra):is(
     :hover,
-    :focus-visible,
+    :is(:focus-visible, [data-at]),
     .is-active,
     .is-on
   )::before {
@@ -74,7 +74,7 @@
 }
 
 :root[data-theme="snowdin"] .btn:hover,
-:root[data-theme="snowdin"] .btn:focus-visible {
+:root[data-theme="snowdin"] .btn:is(:focus-visible, [data-at]) {
   border-color: var(--accent);
   background: rgba(6, 6, 12, 0.85);
   color: var(--accent);
@@ -104,11 +104,11 @@
   left: -30px;
 }
 
-:root[data-theme="snowdin"] .btn:is(:hover, :focus-visible)::before {
+:root[data-theme="snowdin"] .btn:is(:hover, :is(:focus-visible, [data-at]))::before {
   opacity: 1;
 }
 
-:root[data-theme="snowdin"] .btn:is(:hover, :focus-visible) > .icon:first-child {
+:root[data-theme="snowdin"] .btn:is(:hover, :is(:focus-visible, [data-at])) > .icon:first-child {
   visibility: hidden;
 }
 
