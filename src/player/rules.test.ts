@@ -80,7 +80,9 @@ describe("small things", () => {
   it("makes sound filters for the kind of sound", () => {
     expect(soundFilters(0, 0, 6)).toBe("");
     expect(soundFilters(1, 0, 6)).toContain("5.1(side)");
-    expect(soundFilters(2, 0, 2)).toContain("dialoguenhance");
+    expect(soundFilters(2, 0, 2)).toContain("channel_layouts=stereo");
+    // It made voices clearer, but audibly worse.
+    expect(soundFilters(2, 0, 2)).not.toContain("dialoguenhance");
     expect(soundFilters(2, 1, 8)).toMatch(/^@voices:lavfi=\[.*\],@night:lavfi=\[.*\]$/);
   });
 });

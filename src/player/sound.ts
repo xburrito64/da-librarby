@@ -15,12 +15,12 @@ const crisper = (crisp: number) => `equalizer=f=3000:t=q:w=0.8:g=${crisp}:c=FC,e
 const surround = (voice: number, rest: number, bass: number, crisp: number) =>
   `aformat=channel_layouts=5.1(side),${crisper(crisp)},pan=5.1(side)|FL=${rest}*FL|FR=${rest}*FR|FC=${voice}*FC|LFE=${bass}*LFE|SL=${rest}*SL|SR=${rest}*SR,${LIMIT}`;
 
-/** Stereo: what sounds like a voice in the middle is lifted out and made crisper. The less of
- *  the `rest` is kept beside the `middle`, the clearer the voices, but the flatter the music. It all comes out
- *  37 ms late, which is taken back so lips still fit. */
-const stereo = (enhance: number, voice: number, rest: number, middle: number, crisp: number) =>
-  `aformat=channel_layouts=stereo,dialoguenhance=original=1:enhance=${enhance}:voice=${voice},asetpts=PTS-0.037/TB,${crisper(crisp)},` +
-  `pan=stereo|FL=${rest}*FL+${middle}*FC|FR=${rest}*FR+${middle}*FC,${LIMIT}`;
+/** Stereo: voices are nearly always in the middle, so that goes up and gets crisper, and the sides go down. Music in
+ *  the middle comes along; picking the voices out of it (ffmpeg's dialoguenhance) made them clearer, but audibly
+ *  worse: the owner heard it. */
+const stereo = (middle: number, sides: number, crisp: number) =>
+  `aformat=channel_layouts=stereo,pan=3.0|FL=0.5*FL-0.5*FR|FR=0.5*FR-0.5*FL|FC=0.5*FL+0.5*FR,${crisper(crisp)},` +
+  `pan=stereo|FL=${sides}*FL+${middle}*FC|FR=${sides}*FR+${middle}*FC,${LIMIT}`;
 
 /** Loud scenes quieter, quiet scenes louder. It lets go slowly: quicker, and the background swells up in every
  *  pause between words. */
@@ -29,7 +29,7 @@ const night = (ratio: number, makeup: number) =>
 
 const VOICES = {
   surround: { 1: surround(1.4, 0.65, 0.65, 3), 2: surround(1.6, 0.4, 0.35, 5) },
-  stereo: { 1: stereo(1, 2, 0.55, 0.33, 3), 2: stereo(3, 4, 0.3, 0.225, 5) },
+  stereo: { 1: stereo(1.05, 0.65, 3), 2: stereo(1.15, 0.42, 5) },
 };
 const NIGHT = { 1: night(2, 2), 2: night(3, 2.6) };
 
