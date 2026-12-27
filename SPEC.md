@@ -214,7 +214,7 @@ src/
   controller/             (§10.7) rules.ts (buttons, sticks, signs, keyboard; no screen needed), pad.ts (who's
                           asked, picked up and put down), moving.ts (the library), usePadPlayer.ts (a video),
                           rumble.ts, PadScreen.tsx (PadHints, PadKeys, PadChoices), PadSign.tsx,
-                          PadSettings.tsx, controller.css
+                          PadSettings.tsx, highlight.ts + .css (what's chosen, in each theme), controller.css
   rating/                 Rating.tsx, art.ts, scale.ts, settings.ts
   theme/                  README.md (how themes work), base.css (shared layout: a list of the parts
                           in base/, by screen), velvet/paper/neon/
@@ -927,6 +927,16 @@ back at a real click. Steam can turn a controller into a mouse and keyboard as w
 | View / Menu | "What shall we watch?" / Settings, or back to what plays in the corner |
 | Left stick pressed | Peeks under the veil of what's chosen (`is-peek`), else the theme's toy (Snowdin's sign) |
 
+**What's chosen** (`highlight.ts`, `highlight.css`) isn't a box: each theme has something of its own that goes from thing to thing. Hollow's Eve:
+a will-o'-the-wisp whose light makes the stone frame glow, embers rising. Snowdin: the heart hops over, the border turns yellow, save
+stars twinkle. Neon: brackets lock on, with a "P1". Velvet: a poster's box of bulbs. Paper: the editor's red pencil goes round it. Mochi:
+a squishy ring with rabbit ears. Big round covers, simpler on rows and buttons. One element (`.pad-mark`), laid in whatever scrolls the
+chosen thing, so it scrolls along by itself; it waits until the thing can be seen. A new theme needs a look here (Velvet's is the fallback).
+
+**The pointer** (`controller_pointer`): the page asks for none, but Windows only listens once the mouse moves, so it's nudged by a pixel; if it
+can still be seen then, it's tucked into the screen's corner and put back when the mouse is used. Only over the app's own window.
+Putting the controller down takes the highlight away; where you were is remembered.
+
 **What's chosen is always drawn.** The browser only draws `:focus-visible` for somebody using a keyboard, and doesn't count a controller:
 after one mouse click on a button (closing the corner player), or with a window in front that lost the keyboard's attention, nothing was
 highlighted any more. So `moving.ts` marks it as well (`data-at`), and **every style rule for it is written
@@ -1362,6 +1372,8 @@ From earlier sessions (owner's wishes or postponed):
 Newest first. One line per change (or batch), dated. Version releases are described in detail in
 `docs/release-notes/`.
 
+- **2026-12-27** — With a controller, what's chosen is shown in each theme's own way instead of a box (§10.7); the mouse pointer is really
+  gone while it's used, and the highlight goes when the mouse takes over. The dev copy keeps running behind other windows.
 - **2026-12-27** — With a controller, what's chosen stays highlighted after the mouse was used (it vanished for good after closing the corner
   player). RB goes on from Watch time into Settings and its parts, Watch time can be gone through, and closing the search leads back (§10.7).
 - **2026-12-27** — The keyboard on the screen covers what you type into the TMDB key box, and the installed app only loads its own `SDL3.dll`.

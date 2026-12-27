@@ -8,6 +8,7 @@ import { forget, libraryTargets, moveTo, nearest, READ } from "../ui/keyboardNav
 import { choose as openChoices } from "./PadChoices";
 import { openKeys } from "./PadKeys";
 import { onPad, onPadPress, onPadTurn, padView, type PadPress } from "./pad";
+import { highlight } from "./highlight";
 import { isDir, type Dir, type PadButton } from "./rules";
 import { BUMP, feel } from "./rumble";
 
@@ -54,11 +55,16 @@ export function go(el: HTMLElement, quiet = false) {
 let marked: Element | null = null;
 function mark() {
   const at = padView().on && document.activeElement !== document.body ? document.activeElement : null;
-  if (at === marked && (!at || at.hasAttribute("data-at"))) return;
+  if (at === marked && (!at || at.hasAttribute("data-at"))) {
+    // (It may have moved: a picture above it arrived, everything got bigger.)
+    if (at) highlight(at as HTMLElement);
+    return;
+  }
   marked?.removeAttribute("data-at");
   if (marked instanceof HTMLElement) uncover(covered(marked));
   marked = at;
   at?.setAttribute("data-at", "");
+  highlight(at as HTMLElement | null);
 }
 
 /** While the controller is used something is always chosen: what was chosen may be gone by itself (a row that
@@ -382,6 +388,8 @@ export function initMoving() {
   // The library only fills the screen for the controller: with the mouse there'd be no window to close or move.
   window.setInterval(keepWatch, 250);
   onPad((event) => {
+    // (Put down: the mouse shows where it is by itself, so nothing's left lit up; it's remembered, to go on from.)
+    if (event === "down" && marked && document.activeElement === marked && !marked.matches("input, textarea")) (marked as HTMLElement).blur();
     if (event === "press" || event === "up" || event === "down") mark();
     if (event === "mouse" && !document.querySelector(".player:not(.player--corner)")) void getCurrentWindow().setFullscreen(false);
   });

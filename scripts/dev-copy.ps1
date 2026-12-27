@@ -6,5 +6,5 @@
 $root = Resolve-Path (Join-Path $PSScriptRoot "..")
 Set-Location $root
 New-Item -ItemType Directory -Force (Join-Path $root ".debug") | Out-Null
-$env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = "--remote-debugging-port=9333"
+$env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = "--remote-debugging-port=9333 --disable-backgrounding-occluded-windows --disable-features=CalculateNativeWinOcclusion,msWebOOUI,msPdfOOUI,msSmartScreenProtection"
 npx tauri dev --config scripts/dev-copy.json *> (Join-Path $root ".debug\dev-copy.log")

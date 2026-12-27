@@ -1,36 +1,17 @@
+@import "./highlight.css";
+
 /* With a controller in hand: no mouse pointer (nor anything lit up under it), the buttons' signs, the line of
    hints and the keyboard on the screen. Each theme's look comes from its variables, and its own rules below. */
 
-html.is-pad,
-html.is-pad body,
-:root.is-pad.is-pad.is-pad :is(*, *::before) {
+/* (Stronger than the themes' own pointers, which are set on everything.) */
+:root.is-pad.is-pad.is-pad.is-pad.is-pad.is-pad,
+:root.is-pad.is-pad.is-pad.is-pad.is-pad.is-pad :is(*, *::before) {
   cursor: none !important;
 }
 
 /* (A mouse lying on something would light that up too, beside what's chosen.) */
 html.is-pad body {
   pointer-events: none;
-}
-
-/* What's chosen, seen from the sofa. */
-html.is-pad .app :is(:focus-visible, [data-at]),
-html.is-pad .player :is(:focus-visible, [data-at]) {
-  outline: 3px solid var(--accent);
-  outline-offset: 3px;
-}
-
-html.is-pad .app .nav__search input:is(:focus-visible, [data-at]) {
-  outline: none;
-}
-
-/* (The whole box, on the inside: some themes cut its corners off.) */
-html.is-pad .nav__search:has([data-at]) {
-  outline: 3px solid var(--accent);
-  outline-offset: -3px;
-}
-
-html.is-pad.is-pad.is-pad .app .input:is(:focus-visible, [data-at]) {
-  outline: 3px solid var(--accent);
 }
 
 .pad-hints,

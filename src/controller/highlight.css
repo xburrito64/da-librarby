@@ -1,0 +1,600 @@
+/* What's chosen with the controller, in each theme's own way (highlight.ts draws and moves it). Only opacity
+   and transform are animated, so it costs nothing while you sit and think. */
+
+html.is-pad.is-pad.is-pad :is(.app, .player) :is(:focus-visible, [data-at]) {
+  outline: none;
+}
+
+[data-pad-ground] {
+  position: relative;
+}
+
+.pad-mark {
+  position: absolute;
+  z-index: 6;
+  top: 0;
+  left: 0;
+  display: block;
+  pointer-events: none;
+}
+
+.pad-mark * {
+  box-sizing: border-box;
+}
+
+.pad-mark :is(i, svg) {
+  position: absolute;
+  overflow: visible;
+}
+
+/* (Rows of covers cut off what sticks out above them: room for ears and hearts, taken from the heading's.) */
+html.is-pad:not([data-theme="hollow"]) .row__track.row__track.row__track {
+  margin-top: -40px;
+  padding-top: 56px;
+}
+
+html.is-pad:not([data-theme="hollow"]) .row__head {
+  position: relative;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pad-mark * {
+    animation: none !important;
+  }
+}
+
+/* ---------- Velvet: a poster in its box of bulbs ---------- */
+
+:root[data-theme="velvet"] .pm-ring {
+  inset: -4px;
+  border-radius: calc(var(--r) + 4px);
+  box-shadow:
+    0 0 0 2px #f0c477,
+    0 0 26px 2px rgba(240, 196, 119, 0.45);
+  animation: pm-in 0.25s ease backwards;
+}
+
+:root[data-theme="velvet"] .pad-mark--cover .pm-ring {
+  inset: -14px;
+  border-radius: calc(var(--r) + 14px);
+  box-shadow:
+    0 0 34px 4px rgba(255, 196, 100, 0.42),
+    0 0 90px 10px rgba(255, 170, 70, 0.22);
+}
+
+.pm-bulbs {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.pm-bulbs rect {
+  fill: none;
+  stroke-linecap: round;
+}
+
+.pm-box {
+  stroke: #1c130b;
+  stroke-width: 14;
+  filter: drop-shadow(0 0 0.6px #d9a856) drop-shadow(0 0 0.6px #d9a856);
+}
+
+.pm-dark {
+  stroke: #6b4a20;
+  stroke-width: 6;
+  stroke-dasharray: 0 1;
+}
+
+.pm-lit {
+  stroke: #ffe9b8;
+  stroke-width: 6.5;
+  stroke-dasharray: 0 2;
+  filter: drop-shadow(0 0 3px #ffbf55);
+  animation: pm-bulb 0.9s steps(1) infinite;
+}
+
+.pm-lit--b {
+  stroke-dashoffset: 1;
+  animation-delay: -0.45s;
+}
+
+@keyframes pm-bulb {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.12;
+  }
+}
+
+@keyframes pm-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* (The name moves out of its way.) */
+html.is-pad[data-theme="velvet"] :is(.card, .ccard__main) :is(.card__text, .ccard__text) {
+  transition: transform 0.2s var(--ease);
+}
+
+html.is-pad[data-theme="velvet"] :is(.card, .ccard__main)[data-at] :is(.card__text, .ccard__text) {
+  transform: translateY(9px);
+}
+
+/* ---------- Paper: circled by the editor, in red pencil ---------- */
+
+.pm-pencil {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.pm-pencil path {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1 1;
+  opacity: 0.9;
+  animation: pm-draw 0.34s cubic-bezier(0.5, 0.1, 0.4, 1) backwards;
+}
+
+.pad-mark--cover .pm-pencil path {
+  stroke-width: 4.5;
+}
+
+.pad-mark.is-there :is(.pm-pencil path, .pm-ring, .pm-scan::after, b) {
+  animation: none !important;
+}
+
+@keyframes pm-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+/* ---------- Neon: locked on ---------- */
+
+:root[data-theme="neon"] .pad-mark {
+  --arm: 28px;
+  --out: -9px;
+}
+
+:root[data-theme="neon"] .pad-mark--small {
+  --arm: 11px;
+  --out: -5px;
+}
+
+:root[data-theme="neon"] .pad-mark b {
+  position: absolute;
+  width: var(--arm);
+  height: var(--arm);
+  border: 0 solid var(--accent-2);
+  filter: drop-shadow(0 0 5px var(--accent-2));
+  animation: pm-lock 0.22s cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
+}
+
+:root[data-theme="neon"] .pad-mark b:nth-of-type(1) {
+  --dx: -16px;
+  --dy: -16px;
+  top: var(--out);
+  left: var(--out);
+  border-width: 3px 0 0 3px;
+}
+
+:root[data-theme="neon"] .pad-mark b:nth-of-type(2) {
+  --dx: 16px;
+  --dy: -16px;
+  top: var(--out);
+  right: var(--out);
+  border-width: 3px 3px 0 0;
+}
+
+:root[data-theme="neon"] .pad-mark b:nth-of-type(3) {
+  --dx: 16px;
+  --dy: 16px;
+  right: var(--out);
+  bottom: var(--out);
+  border-width: 0 3px 3px 0;
+}
+
+:root[data-theme="neon"] .pad-mark b:nth-of-type(4) {
+  --dx: -16px;
+  --dy: 16px;
+  bottom: var(--out);
+  left: var(--out);
+  border-width: 0 0 3px 3px;
+}
+
+@keyframes pm-lock {
+  from {
+    opacity: 0;
+    transform: translate(var(--dx), var(--dy));
+  }
+}
+
+:root[data-theme="neon"] .pad-mark em {
+  position: absolute;
+  left: calc(var(--arm) + 2px);
+  top: -19px;
+  padding: 3px 8px 2px;
+  background: var(--accent);
+  color: #12071f;
+  clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%);
+  font: 800 12px/1.1 var(--font-label);
+  letter-spacing: 0.1em;
+  animation: pm-blink 1.4s steps(1) infinite;
+}
+
+@keyframes pm-blink {
+  70% {
+    opacity: 0.25;
+  }
+}
+
+:root[data-theme="neon"] .pm-scan {
+  inset: 0;
+  overflow: hidden;
+  box-shadow: 0 0 30px rgba(255, 63, 212, 0.5);
+}
+
+:root[data-theme="neon"] .pm-scan::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(transparent 80%, rgba(80, 240, 255, 0.55));
+  transform: translateY(-101%);
+  animation: pm-scan 0.5s 0.08s ease-in;
+}
+
+@keyframes pm-scan {
+  to {
+    transform: translateY(101%);
+  }
+}
+
+/* ---------- Mochi: squished in a ring, with ears ---------- */
+
+:root[data-theme="mochi"] .pm-ring {
+  inset: -5px;
+  border: 5px solid var(--accent);
+  border-radius: calc(var(--r) + 5px);
+  box-shadow:
+    0 0 0 4px #fff,
+    0 14px 30px -6px rgba(255, 111, 174, 0.65);
+  animation: pm-squish 0.5s backwards;
+}
+
+:root[data-theme="mochi"] .pad-mark--small .pm-ring {
+  inset: -4px;
+  border-width: 3.5px;
+  border-radius: calc(var(--r) + 4px);
+  box-shadow:
+    0 0 0 2.5px #fff,
+    0 6px 16px -4px rgba(255, 111, 174, 0.65);
+}
+
+@keyframes pm-squish {
+  0% {
+    transform: scale(1.07, 0.93);
+  }
+  35% {
+    transform: scale(0.97, 1.04);
+  }
+  65% {
+    transform: scale(1.015, 0.985);
+  }
+}
+
+.pm-ears {
+  left: 50%;
+  top: -2px;
+  width: 84px;
+  height: 0;
+  margin-left: -42px;
+}
+
+.pad-mark--row .pm-ears {
+  left: 74px;
+}
+
+.pad-mark--small .pm-ears {
+  transform: scale(0.4);
+}
+
+.pm-ears .pm-ear {
+  bottom: 0;
+  left: 4px;
+  width: 30px;
+  height: 46px;
+  transform: rotate(-11deg);
+  transform-origin: 50% 100%;
+  animation: pm-ear 3.4s ease-in-out infinite;
+}
+
+.pm-ears .pm-ear + .pm-ear {
+  left: 50px;
+  --lean: 11deg;
+  transform: rotate(11deg);
+  animation-delay: -0.12s;
+}
+
+.pm-ear__out {
+  fill: #fff;
+  stroke: var(--accent);
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+
+.pm-ear__in {
+  fill: #ffd3e6;
+}
+
+/* (Up they come; and now and then they twitch.) */
+@keyframes pm-ear {
+  0%,
+  78%,
+  100% {
+    transform: rotate(var(--lean, -11deg));
+  }
+  84% {
+    transform: rotate(calc(var(--lean, -11deg) + 12deg)) scaleY(0.94);
+  }
+  90% {
+    transform: rotate(calc(var(--lean, -11deg) - 5deg));
+  }
+}
+
+/* ---------- Snowdin: the heart hops over, and the frame turns yellow ---------- */
+
+:root[data-theme="snowdin"] .pm-frame {
+  inset: -4px;
+  border: 3px solid var(--accent);
+  /* (Pixel corners.) */
+  clip-path: polygon(3px 0, calc(100% - 3px) 0, calc(100% - 3px) 3px, 100% 3px, 100% calc(100% - 3px), calc(100% - 3px) calc(100% - 3px), calc(100% - 3px) 100%, 3px 100%, 3px calc(100% - 3px), 0 calc(100% - 3px), 0 3px, 3px 3px);
+}
+
+/* (Over the border it has already.) */
+:root[data-theme="snowdin"] .pad-mark.has-border .pm-frame {
+  inset: 0;
+  clip-path: none;
+}
+
+.pm-heart {
+  left: 50%;
+  top: -40px;
+  width: 27px;
+  height: 24px;
+  margin-left: -13px;
+  fill: #ff0000;
+  animation: pm-hop 0.9s steps(1) infinite;
+}
+
+@keyframes pm-hop {
+  50% {
+    transform: translateY(3px);
+  }
+}
+
+.pm-star {
+  width: 21px;
+  height: 21px;
+  fill: var(--accent);
+  animation: pm-twinkle 1.8s steps(1) infinite;
+}
+
+.pm-star:nth-of-type(1) {
+  left: -13px;
+  top: 22%;
+}
+
+.pm-star:nth-of-type(2) {
+  right: -14px;
+  top: 58%;
+  animation-delay: -0.6s;
+}
+
+.pm-star:nth-of-type(3) {
+  left: 12%;
+  bottom: -9px;
+  width: 14px;
+  height: 14px;
+  animation-delay: -1.2s;
+}
+
+@keyframes pm-twinkle {
+  0% {
+    opacity: 1;
+  }
+  33% {
+    opacity: 1;
+    transform: scale(0.62);
+  }
+  50% {
+    opacity: 0;
+  }
+  92% {
+    opacity: 1;
+    transform: scale(0.62);
+  }
+}
+
+/* (Its own heart makes room for the one that hops, and the borders it has are the frame.) */
+html.is-pad[data-theme="snowdin"] .card[data-at]::before {
+  opacity: 0;
+}
+
+html.is-pad[data-theme="snowdin"] .ccard__main[data-at] {
+  border-color: var(--accent);
+}
+
+/* ---------- Hollow's Eve: a wisp, and what it shines on ---------- */
+
+:root[data-theme="hollow"] .pm-glow {
+  inset: -3px;
+  border-radius: calc(var(--r) + 3px);
+  box-shadow:
+    0 0 14px 2px rgba(255, 150, 60, 0.75),
+    0 0 40px 6px rgba(255, 110, 20, 0.35),
+    inset 0 0 16px rgba(255, 150, 60, 0.35);
+  animation: pm-candle 2.6s ease-in-out infinite;
+}
+
+:root[data-theme="hollow"] .pad-mark--cover .pm-glow {
+  inset: -13px;
+  border-radius: 8px;
+  background: radial-gradient(75% 55% at 0% 16%, rgba(255, 170, 80, 0.38), transparent 70%);
+  box-shadow:
+    0 0 20px 5px rgba(255, 140, 50, 0.8),
+    0 0 74px 16px rgba(255, 110, 20, 0.42),
+    inset 0 0 20px 3px rgba(255, 150, 60, 0.55);
+}
+
+@keyframes pm-candle {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  18% {
+    opacity: 0.84;
+  }
+  30% {
+    opacity: 0.97;
+  }
+  52% {
+    opacity: 0.76;
+  }
+  70% {
+    opacity: 0.94;
+  }
+}
+
+.pm-wisp {
+  left: -20px;
+  top: -20px;
+  width: 25px;
+  height: 33px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 170, 70, 0.55), transparent);
+  animation: pm-bob 2.2s ease-in-out infinite;
+}
+
+:is(.pad-mark--cover, .pad-mark--row) .pm-wisp {
+  left: -41px;
+  top: 7%;
+  width: 46px;
+  height: 60px;
+}
+
+.pad-mark--row .pm-wisp {
+  left: -28px;
+  top: -24px;
+  width: 36px;
+  height: 47px;
+}
+
+.pm-wisp path {
+  transform-origin: 50% 100%;
+  transform-box: fill-box;
+}
+
+.pm-wisp__out {
+  fill: #ff7a1c;
+  /* (In steps: a drawing is painted anew each time it changes.) */
+  animation: pm-lick 0.62s steps(5) infinite alternate;
+}
+
+.pm-wisp__in {
+  fill: #ffe08a;
+  animation: pm-lick 0.62s steps(5) infinite alternate-reverse;
+}
+
+.pm-wisp__face {
+  fill: none;
+  stroke: #5a2206;
+  stroke-width: 2.8;
+  stroke-linecap: round;
+}
+
+@keyframes pm-lick {
+  from {
+    transform: scale(1.04, 0.95) skewX(-3deg);
+  }
+  to {
+    transform: scale(0.95, 1.07) skewX(4deg);
+  }
+}
+
+@keyframes pm-bob {
+  50% {
+    transform: translate(3px, -7px) rotate(4deg);
+  }
+}
+
+.pm-embers {
+  inset: 0;
+}
+
+.pm-embers b {
+  position: absolute;
+  bottom: -8px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #ffb45a;
+  box-shadow: 0 0 6px 1px #ff7a1c;
+  opacity: 0;
+  animation: pm-ember 2.4s ease-out infinite;
+}
+
+.pm-embers b:nth-child(1) {
+  left: 4%;
+}
+.pm-embers b:nth-child(2) {
+  left: 24%;
+  animation-delay: -0.9s;
+}
+.pm-embers b:nth-child(3) {
+  left: 47%;
+  animation-delay: -1.7s;
+}
+.pm-embers b:nth-child(4) {
+  left: 66%;
+  animation-delay: -0.4s;
+}
+.pm-embers b:nth-child(5) {
+  left: 84%;
+  animation-delay: -1.3s;
+}
+.pm-embers b:nth-child(6) {
+  left: 98%;
+  animation-delay: -2.1s;
+}
+
+@keyframes pm-ember {
+  0% {
+    opacity: 0;
+    transform: none;
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(9px, -92px) scale(0.3);
+  }
+}
+
+/* ---------- The chosen thing itself ---------- */
+
+html.is-pad:not([data-theme="mochi"]) .card[data-at] .card__name,
+html.is-pad .ccard__main[data-at] .ccard__show {
+  color: var(--accent);
+}
+
+html.is-pad:is([data-theme="velvet"], [data-theme="neon"], [data-theme="paper"]) :is(.btn, .icon-btn, .nav__tab, .settings__nav, .choice, .filter, .ctx-menu__item)[data-at]:not(.btn--primary, .is-active, .is-on) {
+  color: var(--accent);
+}

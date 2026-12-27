@@ -523,6 +523,91 @@ extern "system" {
     fn SetThreadExecutionState(flags: u32) -> u32;
 }
 
+// ---------- The mouse pointer ----------
+
+#[repr(C)]
+#[derive(Clone, Copy, Default)]
+struct Point {
+    x: i32,
+    y: i32,
+}
+
+#[repr(C)]
+struct CursorInfo {
+    size: u32,
+    flags: u32,
+    cursor: *mut c_void,
+    at: Point,
+}
+
+#[repr(C)]
+#[derive(Default)]
+struct MonitorInfo {
+    size: u32,
+    monitor: [i32; 4],
+    work: [i32; 4],
+    flags: u32,
+}
+
+#[link(name = "user32")]
+extern "system" {
+    fn GetCursorInfo(info: *mut CursorInfo) -> i32;
+    fn SetCursorPos(x: i32, y: i32) -> i32;
+    fn WindowFromPoint(at: Point) -> *mut c_void;
+    fn GetAncestor(window: *mut c_void, which: u32) -> *mut c_void;
+    fn MonitorFromPoint(at: Point, otherwise: u32) -> *mut c_void;
+    fn GetMonitorInfoW(monitor: *mut c_void, info: *mut MonitorInfo) -> i32;
+}
+
+/// Where the pointer was before it was tucked away.
+static TUCKED: Mutex<Option<Point>> = Mutex::new(None);
+
+/// Where the pointer is, if it can be seen over our own window.
+fn pointer_showing() -> Option<Point> {
+    let mut info = CursorInfo { size: std::mem::size_of::<CursorInfo>() as u32, flags: 0, cursor: std::ptr::null_mut(), at: Point::default() };
+    let mut process = 0;
+    unsafe {
+        if GetCursorInfo(&mut info) == 0 || info.flags & 1 == 0 || info.cursor.is_null() {
+            return None;
+        }
+        // (The page is drawn by a process of its own, in our window.)
+        GetWindowThreadProcessId(GetAncestor(WindowFromPoint(info.at), 2), &mut process);
+    }
+    (process == std::process::id()).then_some(info.at)
+}
+
+/// Takes the pointer away while a controller is used, and gives it back. The page hides it by itself, but Windows
+/// only asks the page again once the mouse moves: so it's moved by a hair. If it can still be seen then, it's
+/// tucked into the corner of the screen. Returns what it took (for the dev copy).
+#[tauri::command]
+pub async fn controller_pointer(hide: bool) -> &'static str {
+    if !hide {
+        if let Some(at) = TUCKED.lock().unwrap().take() {
+            unsafe { SetCursorPos(at.x, at.y) };
+            return "back";
+        }
+        return "untouched";
+    }
+    let front = in_front() || cfg!(debug_assertions);
+    let Some(at) = pointer_showing().filter(|_| front && TUCKED.lock().unwrap().is_none()) else { return "nothing to hide" };
+    let pause = |ms| std::thread::sleep(Duration::from_millis(ms));
+    unsafe { SetCursorPos(at.x + 1, at.y) };
+    pause(40);
+    unsafe { SetCursorPos(at.x, at.y) };
+    pause(160);
+    let Some(now) = pointer_showing() else { return "nudged" };
+    if (now.x - at.x).abs() + (now.y - at.y).abs() > 2 {
+        return "somebody's using it";
+    }
+    let mut info = MonitorInfo { size: std::mem::size_of::<MonitorInfo>() as u32, ..Default::default() };
+    if unsafe { GetMonitorInfoW(MonitorFromPoint(at, 2), &mut info) } == 0 {
+        return "couldn't";
+    }
+    *TUCKED.lock().unwrap() = Some(at);
+    unsafe { SetCursorPos(info.monitor[2] - 1, info.monitor[3] - 1) };
+    "tucked away"
+}
+
 /// Whether the window in front is one of ours.
 fn in_front() -> bool {
     let mut process = 0;

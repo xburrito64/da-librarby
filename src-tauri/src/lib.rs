@@ -135,6 +135,7 @@ pub fn run() {
             controller::controller_rumble,
             controller::controller_light,
             controller::controller_pretend,
+            controller::controller_pointer,
             library::library_list,
             library::library_add,
             library::library_remove,

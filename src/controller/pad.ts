@@ -130,6 +130,18 @@ function press(button: PadButton, repeat: boolean) {
 /** The size stays until the mouse is really used again, not just bumped. */
 let bigger = false;
 
+/** The pointer is out of the way: what the mouse does right then is our own doing (highest `performance.now()`). */
+let ourOwn = 0;
+let looked = 0;
+function hidePointer() {
+  // (Looked at again now and then: it can come back by itself, say after a dialog of Windows'.)
+  if (performance.now() - looked < 1500) return;
+  looked = performance.now();
+  ourOwn = looked + 500;
+  // (Once the page has said it wants none.)
+  window.setTimeout(() => on && void invoke("controller_pointer", { hide: true }).catch(() => {}), 60);
+}
+
 function pickUp() {
   if (!bigger) {
     bigger = true;
@@ -137,6 +149,7 @@ function pickUp() {
   }
   // (Back to the page when the window's in front but something else had it.)
   if (!document.hasFocus()) getCurrentWebview().setFocus().catch(() => {});
+  hidePointer();
   if (on) return;
   on = true;
   document.documentElement.classList.add("is-pad");
@@ -147,6 +160,8 @@ function pickUp() {
 function putDown() {
   if (!on) return;
   on = false;
+  looked = 0;
+  void invoke("controller_pointer", { hide: false }).catch(() => {});
   document.documentElement.classList.remove("is-pad");
   listeners.forEach((l) => l("down"));
   tell();
@@ -168,6 +183,11 @@ function watchTheMouse() {
     "mousemove",
     (e) => {
       if (!on || !e.isTrusted || echo()) return;
+      if (performance.now() < ourOwn) {
+        moved = 0;
+        from = null;
+        return;
+      }
       // (A bumped table isn't the mouse being used, however often it happens in an evening.)
       if (e.timeStamp - last > SWEEP_PAUSE_MS) moved = 0;
       last = e.timeStamp;
