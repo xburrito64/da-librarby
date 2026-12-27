@@ -640,9 +640,8 @@ function Row({ label, count, wide, onMore, children }: { label: string; count: n
 function ContinueCard({ item, onPlay, onOpen }: { item: ContinueItem; onPlay: (fileId: number) => void; onOpen: (id: number) => void }) {
   const openMenu = useContextMenu();
   const code = itemCode(item);
-  // The show's own picture instead of a covered one: Home stays pretty.
   const hidden = coveredItem(useVeil().of(item.titleId), item);
-  const picture = hidden.pictures ? item.art : item.image;
+  const picture = item.image;
   const left = item.reason === "resume" && item.resume != null && item.duration ? Math.max(1, Math.round((item.duration - item.resume) / 60)) : null;
   return (
     <div
@@ -662,6 +661,7 @@ function ContinueCard({ item, onPlay, onOpen }: { item: ContinueItem; onPlay: (f
       <button className="ccard__main" onClick={() => onPlay(item.fileId)} title={`Play ${hidden.names ? code || "it" : itemName(item)}`}>
         <span className="ccard__art">
           {picture && <img key={picture} src={img(picture)} alt="" loading="lazy" decoding="async" onLoad={(e) => e.currentTarget.classList.add("is-loaded")} />}
+          {hidden.pictures && <PictureVeil src={img(picture)} />}
           <span className="ccard__play">
             <PlayIcon />
           </span>

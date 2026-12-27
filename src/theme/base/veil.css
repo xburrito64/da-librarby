@@ -48,11 +48,11 @@
 }
 
 /* The play button waits until there's a picture to play: before that it only darkened the veil. */
-:is(.ep__still, .epi__still):has(> .veil) .ep__play {
+:is(.ep__still, .epi__still, .ccard__art):has(> .veil) :is(.ep__play, .ccard__play) {
   opacity: 0;
 }
 
-:is(.ep__still, .epi__still):has(> .veil):hover .ep__play {
+:is(.ep__still, .epi__still, .ccard__art):has(> .veil):hover :is(.ep__play, .ccard__play) {
   opacity: 1;
   transition: opacity 0.3s 1.35s;
 }
@@ -60,7 +60,7 @@
 /* Words: the letters are painted by the same edge that takes the cover off, so one never runs ahead of the
    other. `--veil-r` is how far that edge has come. A theme sets the cover (`background-image`'s later
    layers), how soft the edge is, how far the letters
-   stay behind it (`--lag`: room for whatever does the clearing) and how long it takes; `--len` is the number of letters. */
+   stay behind it (`--lag`: room for whatever does the clearing; `--past`: how far that runs on, out of sight) and how long it takes; `--len` is the number of letters. */
 @property --veil-r {
   syntax: "<length-percentage>";
   inherits: false;
@@ -71,6 +71,7 @@
   --soft: 40px;
   --time: 0.8s;
   --lag: 0px;
+  --past: 0px;
   --letters: linear-gradient(90deg, currentcolor calc(var(--veil-r) - var(--soft) - var(--lag)), transparent calc(var(--veil-r) - var(--lag)));
   padding: 0 0.3em;
   border-radius: 3px;
@@ -89,7 +90,7 @@
 
 /* (The whole line counts, not just its letters: between two lines it would come and go.) */
 :hover > .veil-text {
-  --veil-r: calc(100% + var(--soft) + var(--lag));
+  --veil-r: calc(100% + var(--soft) + var(--lag) + var(--past));
   transition: --veil-r var(--time) ease-in-out 0.45s;
 }
 

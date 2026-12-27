@@ -659,14 +659,16 @@
 }
 
 :root[data-theme="paper"] .veil {
-  transition: opacity 0.35s ease;
+  -webkit-mask: radial-gradient(circle, #000 calc(var(--veil-dot) - 8%), transparent var(--veil-dot)) 0 0 / 6px 6px;
+  mask: radial-gradient(circle, #000 calc(var(--veil-dot) - 8%), transparent var(--veil-dot)) 0 0 / 6px 6px;
+  transition:
+    --veil-dot 0.45s ease-in-out,
+    opacity 0.3s ease;
 }
 
 :root[data-theme="paper"] :hover > .veil {
   --veil-dot: 0%;
   opacity: 0;
-  -webkit-mask: radial-gradient(circle, #000 calc(var(--veil-dot) - 8%), transparent var(--veil-dot)) 0 0 / 6px 6px;
-  mask: radial-gradient(circle, #000 calc(var(--veil-dot) - 8%), transparent var(--veil-dot)) 0 0 / 6px 6px;
   transition:
     --veil-dot 0.9s ease-in-out 0.85s,
     opacity 0.45s ease-in 1.3s;

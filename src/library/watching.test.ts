@@ -146,7 +146,7 @@ describe("labels", () => {
 
   const item = (extra: Partial<PlayItem>): PlayItem => ({
     fileId: 1, titleId: 1, titleName: "Show", path: "D:/Anime/Show/file.mkv", role: "episode", seasonNumber: 1, episode: 3,
-    episodeEnd: null, name: null, image: null, still: false, art: null, seen: false, resume: null, duration: null, filler: null, passed: 0, seasonStart: false, before: null, ...extra,
+    episodeEnd: null, name: null, image: null, still: false, seen: false, resume: null, duration: null, filler: null, passed: 0, seasonStart: false, before: null, ...extra,
   });
 
   it("names what the player plays, never empty", () => {

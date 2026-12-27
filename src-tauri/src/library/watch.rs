@@ -150,9 +150,8 @@ pub struct PlayItem {
     pub name: Option<String>,
     /// Episode still, else the show's wide artwork, else its cover.
     pub image: Option<String>,
-    /// `image` is from the episode itself; and what the show has instead.
+    /// `image` is from the episode itself.
     pub still: bool,
-    pub art: Option<String>,
     /// Watched before, ever.
     pub seen: bool,
     pub resume: Option<f64>,
@@ -456,8 +455,7 @@ pub fn play_item(conn: &Connection, images: &Path, file_id: i64) -> rusqlite::Re
                     episode_end: r.get(7)?,
                     name: r.get(8)?,
                     still: still.is_some(),
-                    image: still.or_else(|| art.clone()),
-                    art,
+                    image: still.or(art),
                     seen: r.get(13)?,
                     resume: None,
                     duration: None,

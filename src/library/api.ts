@@ -483,9 +483,8 @@ export interface PlayItem {
   name: string | null;
   /** Episode still, else the show's artwork. */
   image: string | null;
-  /** `image` is from the episode itself; and what the show has instead. */
+  /** `image` is from the episode itself. */
   still: boolean;
-  art: string | null;
   /** Watched before, ever. */
   seen: boolean;
   /** Where it was stopped last time. */

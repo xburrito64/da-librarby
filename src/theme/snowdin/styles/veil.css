@@ -2,31 +2,43 @@
    until the ice breaks; leave, and it all freezes over again. Words lie under snow: the heart runs along them, line after
    line, and pushes it off. A film between the episodes is a stop along the path, with a signpost. */
 
-/* (22 frames in a strip, drawn by scripts/art/snowdin-ice.py. Playing it as a transition means it also runs
-   backwards, from wherever it was. It starts at once: only crossing a picture already makes the heart stir.) */
+/* (22 frames in a strip, drawn by scripts/art/snowdin-ice.py. Which one is showing is a whole number that's counted up
+   and back down, so leaving halfway runs it backwards from there, never in between two frames. It starts at once: only
+   crossing a picture already makes the heart stir.) */
+@property --ice {
+  syntax: "<integer>";
+  inherits: true;
+  initial-value: 0;
+}
+
+:root[data-theme="snowdin"] .veil {
+  --ice: 0;
+  transition: --ice 0.6s linear;
+}
+
+:root[data-theme="snowdin"] :hover > .veil {
+  --ice: 21;
+  transition: --ice 1.6s linear;
+}
+
 :root[data-theme="snowdin"] .veil__over {
-  background: url("../art/ice.png") 0 0 / 2200% 100% no-repeat;
+  background: url("../art/ice.png") calc(var(--ice) * 100% / 21) 0 / 2200% 100% no-repeat;
   image-rendering: pixelated;
-  transition: background-position 0.5s steps(21);
+  transition: none;
 }
 
-:root[data-theme="snowdin"] :hover > .veil .veil__over {
-  background-position: 100% 0;
-  transition: background-position 1.6s steps(21);
-}
-
-:root[data-theme="snowdin"] .veil__glow {
-  image-rendering: pixelated;
-  transition: opacity 0.1s steps(2) 0.24s;
-}
-
+/* (The colours behind the ice are gone from the frame in which it breaks.) */
+:root[data-theme="snowdin"] .veil__glow,
 :root[data-theme="snowdin"] :hover > .veil .veil__glow {
-  transition: opacity 0.08s steps(1) 0.6s;
+  image-rendering: pixelated;
+  opacity: clamp(0, 8 - var(--ice), 1);
+  transition: none;
 }
 
 :root[data-theme="snowdin"] .veil-text {
   --soft: 0px;
   --lag: 24px;
+  --past: 16px;
   --time: calc(var(--len) * 7.5ms + 0.15s);
   -webkit-box-decoration-break: slice;
   box-decoration-break: slice;

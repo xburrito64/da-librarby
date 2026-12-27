@@ -63,6 +63,11 @@
   transition-delay: 0.45s;
 }
 
+/* (Carved letters have a shadow, and so had the dots at the end of a covered title.) */
+:root[data-theme="hollow"] :is(.ep__desc, .ccard__ep, .found__name):has(> .veil-text) {
+  text-shadow: none;
+}
+
 :root[data-theme="hollow"] .film-here {
   gap: 20px;
   margin: 0 14px;
