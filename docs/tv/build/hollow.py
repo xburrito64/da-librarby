@@ -220,7 +220,7 @@ lamp("room", "AREA", (0, -20, 13), (.5, .34, .8), 1500, 16, (0, 0, 0))
 lamp("room", "AREA", (17, -2, 9), (.55, .3, .95), 900, 5, (8, 0, 1))
 lamp("room", "AREA", (-3, 3.5, 13), (.45, .55, 1), 700, 8, (-3, -.5, 5))
 print("FLAMES", [(round(x, 2), round(z, 2)) for x, z in flames])
-json.dump({"flames": [seen(x, -.55, z) for x, z in flames], "eyes": [[*seen(x, -.95, EZ), r] for x, r in EYES], "cat": seen(-4.75, -.6, TOP + .1), "pumpkins": [[*seen(-10.3, -3, -3.62), 1.3], [*seen(10.25, -2.8, -4.28), 1.08]], "door": [*seen(-7.35, -.7, -5.42), *seen(-4.35, -.7, -6.3)]}, open(os.path.join(OUT, "hollow.json"), "w"))
+json.dump({"flames": [seen(x, -.55, z) for x, z in flames], "eyes": [[*seen(x, -.66, EZ), r] for x, r in EYES], "cat": seen(-4.75, -.6, TOP + .1), "pumpkins": [[*seen(-10.3, -3, -3.62), 1.3], [*seen(10.25, -2.8, -4.28), 1.08]], "door": [*seen(-7.35, -.7, -5.42), *seen(-4.35, -.7, -6.3)]}, open(os.path.join(OUT, "hollow.json"), "w"))
 render("hollow")
 if not ONLY or "mini" in ONLY: # the TV by itself, for the small one on the home page: its lamps, and its outline
     s = bpy.context.scene; ONLY = None

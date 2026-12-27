@@ -210,10 +210,14 @@ ghost holding up his sheet as a cinema screen, and the 3D one. **Verdict (2026-1
 to switch with the mood, perhaps changing by itself every few hours; all needed more polish. Polished and put together in one page the same
 day, `docs/tv/looks/` (`node docs/tv/looks/build.mjs OUT.html`; the 3D one's pictures come from `docs/tv/build/hollow.py`): which TV is
 picked in the options on the TV, each has a few options of its own, and the small one on the home page is always the chosen one.
-Waiting for the owner's eyes on it, and for the small problems they saw in the 3D one.
+**Hollow's Eve is done (2026-12-27): "I love it"** (their one catch, the eyes sitting beside their rings in the 3D one, is fixed).
+**Snowdin (2026-12-27, first version, waiting for the verdict):** `docs/tv/snowdin/` (`node docs/tv/snowdin/build.mjs OUT.html`). The TV is
+somebody: a shy one in earmuffs, scarf and boots that walked out into the snow by itself. All in pixels worked out live (`world.js`): what's
+on, a fire and a lamp light the snow in dithered steps, with northern lights above. A snowball changes the channel; without a picture it has a
+face, and it sleeps when it's off. Clicking anything gets a line in the game's box; the earmuffs are the plan for quieter sound.
 Ideas for the others, each its own thing: Velvet a tiny picture palace whose curtain closes between channels
 (begun: `build/velvet.py`), Paper the front page itself with a moving photo and pages that turn, Neon a wall of monitors in an alley, Mochi a
-bunny that is the TV with friends watching in front of it, Snowdin a shy pixel TV out in the snow at night, zapped with a snowball.
+bunny that is the TV with friends watching in front of it.
 
 **Decided by the owner (2026-12-27):**
 - An old TV set, a different one in each theme, with options of its own per theme (they liked those). It should fill much more of the window.
@@ -223,7 +227,7 @@ bunny that is the TV with friends watching in front of it, Snowdin a shy pixel T
   what's on when must not be worked out in the PC's page only.
 - Hollow's Eve has four TVs to pick from (attic, big pumpkin, ghost's cinema, the old one in 3D), and one of the options lets it change by
   itself: every few hours, every day or every time. Never while it's being watched, only while they're away from it or it's off.
-  (Suggested, not answered yet: the other five themes get one great TV each first, more later if wanted.)
+  The other five themes get one great TV each first: Snowdin, then the rest.
 - Opening it shows the whole set. On the home page there's a small, live version of the same TV. It has sounds.
 - The TV's options are on the TV itself, not in Settings.
 - It always keeps going; switching off by itself is an option (a timer).

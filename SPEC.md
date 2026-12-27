@@ -157,6 +157,8 @@ docs/themes/              design mockups made before building Snowdin and Hollow
 docs/tv/                  mock-up of Da Librarby TV (round 5), Hollow's Eve: looks/ is the page (build.mjs puts it in one file) with four TVs to
                           switch between, three in the theme's own drawing (scenes.ts) and one built and lit in Blender (build/*.py), each
                           lamp a picture of its own (art/) that the page adds up, so they flicker and take the colour of what's on
+                          snowdin/: Snowdin's TV and its night, drawn and lit pixel by pixel in code (world.js; numbers.woff2 is a small own
+                          font, made by make-numbers.py, because Pixelify's 5 looks like an S)
 docs/research/            what other watching apps do and what people wish for (other-apps.md)
 docs/plans/               what's planned next, in rounds (next-rounds.md)
 scripts/
@@ -1324,6 +1326,8 @@ exports, clippy) was done on 2026-12-05.
 **Structure (bigger, only if worth it)**
 1. `PlayerView.tsx` still holds a lot of state (its timers moved into hooks on 2026-12-26); the corner box and the
    seek bar could follow.
+- Snowdin's font (Pixelify Sans) draws 5 like S and 2 like Z, so times and counts are hard to read unless an own font is added. The TV
+  mock-up's numbers font (`docs/tv/snowdin/numbers.woff2`) could go in front of it in the app too.
 
 ---
 
@@ -1334,7 +1338,7 @@ gets lost (+ filler marks), 2 the player, 3 spoilers and coming back, 4 choosing
 It has a verdict on all 26 ideas, open questions for the owner and technical notes per round. **Rounds 1
 to 4 and controller support are built** (2026-12-27; not released on GitHub yet: the owner wants one release after all six).
 Next: 5, channels: being designed one theme at a time, Hollow's Eve first (`docs/tv/looks/`: four TVs,
-and the owner wants to keep all of them, 2026-12-27; polished, waiting for their verdict); what the owner decided is in the plan;
+all kept, approved 2026-12-27), then Snowdin (`docs/tv/snowdin/`, waiting for the owner's verdict), then the other four; what the owner decided is in the plan;
 not built until they've said yes to it. The owner is trying controllers for real (Xbox so far, §10.7).
 Night sound has his OK; clear voices in surround too; still to hear: the gentler stereo version (2026-12-27). "Pick together" is
 talked through with the owner before it's built. Keep it current: tick rounds off there as they're released.
@@ -1386,6 +1390,8 @@ From earlier sessions (owner's wishes or postponed):
 Newest first. One line per change (or batch), dated. Version releases are described in detail in
 `docs/release-notes/`.
 
+- **2026-12-27** — Da Librarby TV mock-up (§18): Snowdin's own TV, a shy one out in the snow, all in pixels; in Hollow's Eve's old TV the
+  eyes sit in their rings. The app itself hasn't changed.
 - **2026-12-27** — Da Librarby TV mock-up (§18): all four Hollow's Eve TVs polished and in one page, picked on the TV itself or changing by
   themselves. The app itself hasn't changed.
 - **2026-12-27** — Noted in the ideas: the app on the TV and the phone, and what the TV can and can't do (§18). Nothing built.
