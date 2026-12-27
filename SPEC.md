@@ -1343,6 +1343,12 @@ ChatGPT's agent, since Claude can't open Reddit.
 
 From earlier sessions (owner's wishes or postponed):
 - **AniList sync** (watch progress to the owner's AniList account) — postponed by the owner.
+- **On the TV and the phone** (owner, 2026-12-27: wants the app on their Android TV itself, the always-on channels above all, and
+  asked about the phone). Not started. The idea: one Android app with a TV and a touch side; the PC keeps the files and the one
+  database and serves both, so it has to be on. The TV is a 2019 budget set (4 x Cortex-A53, Mali-470, 2 GB memory, 8 GB storage,
+  Android 9), so its side has to be light: ready-made pictures, little animation. To test on the set first: 10-bit HEVC (80 % of
+  the 4,888 files whose details are saved; no maker's page confirms it), styled ASS subtitles (half) and PGS (a third). AV1 (8 %)
+  probably has to be converted by the PC while it plays. So the channels' schedule (round 5) shouldn't live in the PC's page only.
 - **Phone remote** — postponed by the owner.
 - **More polish on Hollow's Eve's small things**, like the pumpkins.
 - **Performance:** split Hollow's Eve's pumpkin patch into static + animated parts (§14).
@@ -1378,6 +1384,7 @@ From earlier sessions (owner's wishes or postponed):
 Newest first. One line per change (or batch), dated. Version releases are described in detail in
 `docs/release-notes/`.
 
+- **2026-12-27** — Noted in the ideas: the app on the TV and the phone, and what the TV can and can't do (§18). Nothing built.
 - **2026-12-27** — The controller's highlight follows smoothly however fast you go, and changes its size on the way rather than before it
   sets off (§10.7). Not installed yet: comes with the next round.
 - **2026-12-27** — With a controller, what's chosen is shown in each theme's own way instead of a box (§10.7); the mouse pointer is really
