@@ -222,12 +222,17 @@ looks through the hole you wipe). The snowplough took the place of the encounter
 the game's own fight screen. Its two zaps cover the picture completely, so in the app they don't need a snapshot of the old one.
 **Real places of the game with its characters (wish of 2026-12-28): dropped the same day.** Everything stays our own invention (SPEC §12.2);
 the owner chose the first four with a new fourth instead.
-**Neon (begun 2026-12-28): one first, the other three once the owner likes the look.** `docs/tv/neon/` (`node docs/tv/neon/build.mjs OUT.html`):
+**Neon (begun 2026-12-28): the first is "cool and good as long as the style of the other ones isn't the exact same" (owner), so each of the four has its own drawing style.** `docs/tv/neon/` (`node docs/tv/neon/build.mjs OUT.html`):
 **the back alley**, a big screen with a neon rim over a wet street, built in Blender, every lamp its own picture, added up live. The puddles
 mirror what's on, two small sets show two other channels (a click goes there), a small robot in a raincoat watches along. Zaps: tile by tile,
 or down to a line and torn open again. Off is pulling the plug: the alley goes dark lamp by lamp and only the robot's face stays on. Own
-options: rain, signs, small sets, scanlines. In the app it only needs a tiny copy of the picture (96 x 54) for the light. Ideas for the
-other three: an arcade cabinet, a wall of monitors, a drive at sunset.
+options: rain, signs, small sets, scanlines. In the app it only needs a tiny copy of the picture (96 x 54) for the light. The
+other three (made 2026-12-28, waiting for the verdict): **the drive** (`drive.js`: only glowing lines, the TV stands in front of the sun on the
+horizon, always moving, a dog in the passenger seat; zaps: full speed, redrawn in lines; off: parked, the sun goes down), **the arcade**
+(`cabinet.js`: flat, bold, a poster under blacklight; an octopus plays along, a claw machine that can be won; zaps: a snake fills the screen,
+dots; off: closed, insert coin), **the terminal** (`text.js`: a room made of letters, a cat of text, a fish tank, a keyboard that types; zaps:
+letter by letter, line by line; off: only the cat's eyes; instead of a wall of monitors, which would have been the alley again). All zaps
+cover the picture completely, so in the app none needs a snapshot of the old one; two need a small copy of it (72 x 30, 64 x 22).
 Ideas for the others, each its own thing: Velvet a tiny picture palace whose curtain closes between channels
 (begun: `build/velvet.py`), Paper the front page itself with a moving photo and pages that turn, Mochi a
 bunny that is the TV with friends watching in front of it.

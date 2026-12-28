@@ -160,9 +160,12 @@ docs/tv/                  mock-up of Da Librarby TV (round 5), Hollow's Eve: loo
                           snowdin/: Snowdin's four TVs, drawn and lit pixel by pixel in code (world.js is what they share, then shy.js,
                           shop.js, ice.js, plough.js: one file per TV, page.html works them; numbers.woff2 is a small own
                           font, made by make-numbers.py, because Pixelify's 5 looks like an S)
-                          neon/: Neon's first TV, the back alley: built in Blender (build/neon.py), every lamp a picture of its own
-                          (art/neon/) that light.js adds up on the graphics card; the big screen's light is kept in 8 x 4 patches, so the
-                          wet street takes the colours of what's on, where it's on
+                          neon/: Neon's four TVs, each in a drawing style of its own (page.html works them, one file per TV):
+                          alley.js + light.js: built in Blender (build/neon.py), every lamp a picture of its own (art/neon/) added up on
+                          the graphics card; the big screen's light is kept in 8 x 4 patches, so the wet street takes the colours of
+                          what's on, where it's on. drive.js: glowing lines, sky and road in a shader, the rest strokes on top.
+                          cabinet.js: flat drawing, what stands still is drawn once per size. text.js: a sheet of 192 x 54 letters,
+                          drawn by one small shader from a picture of the alphabet
 docs/research/            what other watching apps do and what people wish for (other-apps.md)
 docs/plans/               what's planned next, in rounds (next-rounds.md)
 scripts/
@@ -1344,7 +1347,8 @@ It has a verdict on all 26 ideas, open questions for the owner and technical not
 to 4 and controller support are built** (2026-12-27; not released on GitHub yet: the owner wants one release after all six).
 Next: 5, channels: being designed one theme at a time, Hollow's Eve first (`docs/tv/looks/`: four TVs,
 all kept, approved 2026-12-27), then Snowdin (`docs/tv/snowdin/`: four TVs, the fourth
-swapped for a snowplough on 2026-12-28), then Neon (`docs/tv/neon/`: the first of four, waiting for the owner's verdict), then the other three themes. Every theme gets four TVs of its own (owner, 2026-12-27); what the owner decided is in the plan;
+swapped for a snowplough on 2026-12-28), then Neon (`docs/tv/neon/`: the first of its four approved, the other
+three waiting for the owner's verdict), then the other three themes. Every theme gets four TVs of its own (owner, 2026-12-27); what the owner decided is in the plan;
 not built until they've said yes to it. The owner is trying controllers for real (Xbox so far, §10.7).
 Night sound has his OK; clear voices in surround too; still to hear: the gentler stereo version (2026-12-27). "Pick together" is
 talked through with the owner before it's built. Keep it current: tick rounds off there as they're released.
@@ -1396,6 +1400,8 @@ From earlier sessions (owner's wishes or postponed):
 Newest first. One line per change (or batch), dated. Version releases are described in detail in
 `docs/release-notes/`.
 
+- **2026-12-28** — Da Librarby TV mock-up (§18): Neon's other three TVs, each in a style of its own: the drive (glowing lines), the arcade
+  (flat and bold) and the terminal (a room made of letters), picked on the TV or changing by themselves. The app itself hasn't changed.
 - **2026-12-28** — Da Librarby TV mock-up (§18): Neon's first TV, a big screen in a back alley in the rain, built in Blender and lit live by
   what's on. The app itself hasn't changed.
 - **2026-12-28** — Da Librarby TV mock-up (§18): Snowdin's fourth TV is now a snowplough's windscreen, seen from the driver's seat, instead of
