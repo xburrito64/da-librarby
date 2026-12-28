@@ -160,6 +160,9 @@ docs/tv/                  mock-up of Da Librarby TV (round 5), Hollow's Eve: loo
                           snowdin/: Snowdin's four TVs, drawn and lit pixel by pixel in code (world.js is what they share, then shy.js,
                           shop.js, ice.js, plough.js: one file per TV, page.html works them; numbers.woff2 is a small own
                           font, made by make-numbers.py, because Pixelify's 5 looks like an S)
+                          neon/: Neon's first TV, the back alley: built in Blender (build/neon.py), every lamp a picture of its own
+                          (art/neon/) that light.js adds up on the graphics card; the big screen's light is kept in 8 x 4 patches, so the
+                          wet street takes the colours of what's on, where it's on
 docs/research/            what other watching apps do and what people wish for (other-apps.md)
 docs/plans/               what's planned next, in rounds (next-rounds.md)
 scripts/
@@ -1177,7 +1180,8 @@ in `C:\Projects`). Nothing in the repo depends on the location; after moving it 
 `src-tauri/target` (it stores full paths) and let it build fresh.
 
 Blender 5.3 (only to rebuild the TV pictures: `blender -b --factory-startup -P docs/tv/build/hollow.py -- OUT_FOLDER 100 160`, then to webp in
-`docs/tv/art`), Rust (rustup), Node.js, Visual Studio C++ build tools, `libmpv-2.dll` in `src-tauri/lib`
+`docs/tv/art`; Neon's alley: `docs/tv/build/neon.py -- OUT 100 110`, about six minutes, then `docs/tv/build/pack-neon.py -- OUT docs/tv/art/neon`,
+both run by Blender), Rust (rustup), Node.js, Visual Studio C++ build tools, `libmpv-2.dll` in `src-tauri/lib`
 (`scripts/setup-mpv.ps1`, pinned to shinchiro release 20261005, ~120 MB, not in git), `SDL3.dll` beside it
 (`scripts/setup-sdl.ps1`, SDL's own Windows build 3.4.18, 2.8 MB, zlib licence, not in git), `npm install`.
 
@@ -1339,8 +1343,8 @@ gets lost (+ filler marks), 2 the player, 3 spoilers and coming back, 4 choosing
 It has a verdict on all 26 ideas, open questions for the owner and technical notes per round. **Rounds 1
 to 4 and controller support are built** (2026-12-27; not released on GitHub yet: the owner wants one release after all six).
 Next: 5, channels: being designed one theme at a time, Hollow's Eve first (`docs/tv/looks/`: four TVs,
-all kept, approved 2026-12-27), then Snowdin (`docs/tv/snowdin/`: four TVs, the first one liked, the other three
-waiting for the owner's verdict), then the other four themes. Every theme gets four TVs of its own (owner, 2026-12-27); what the owner decided is in the plan;
+all kept, approved 2026-12-27), then Snowdin (`docs/tv/snowdin/`: four TVs, the fourth
+swapped for a snowplough on 2026-12-28), then Neon (`docs/tv/neon/`: the first of four, waiting for the owner's verdict), then the other three themes. Every theme gets four TVs of its own (owner, 2026-12-27); what the owner decided is in the plan;
 not built until they've said yes to it. The owner is trying controllers for real (Xbox so far, §10.7).
 Night sound has his OK; clear voices in surround too; still to hear: the gentler stereo version (2026-12-27). "Pick together" is
 talked through with the owner before it's built. Keep it current: tick rounds off there as they're released.
@@ -1392,6 +1396,8 @@ From earlier sessions (owner's wishes or postponed):
 Newest first. One line per change (or batch), dated. Version releases are described in detail in
 `docs/release-notes/`.
 
+- **2026-12-28** — Da Librarby TV mock-up (§18): Neon's first TV, a big screen in a back alley in the rain, built in Blender and lit live by
+  what's on. The app itself hasn't changed.
 - **2026-12-28** — Da Librarby TV mock-up (§18): Snowdin's fourth TV is now a snowplough's windscreen, seen from the driver's seat, instead of
   the encounter. The app itself hasn't changed.
 - **2026-12-27** — Da Librarby TV mock-up (§18): three more TVs for Snowdin (the shop window, the ice cave, the encounter), picked on the

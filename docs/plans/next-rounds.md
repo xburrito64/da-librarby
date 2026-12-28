@@ -211,7 +211,7 @@ to switch with the mood, perhaps changing by itself every few hours; all needed 
 day, `docs/tv/looks/` (`node docs/tv/looks/build.mjs OUT.html`; the 3D one's pictures come from `docs/tv/build/hollow.py`): which TV is
 picked in the options on the TV, each has a few options of its own, and the small one on the home page is always the chosen one.
 **Hollow's Eve is done (2026-12-27): "I love it"** (their one catch, the eyes sitting beside their rings in the 3D one, is fixed).
-**Snowdin (2026-12-27): the shy one is liked ("this is very good"), three more made; the fourth changed on 2026-12-28, waiting for the verdict.** `docs/tv/snowdin/`
+**Snowdin (2026-12-27): the shy one is liked ("this is very good"), three more made; the fourth changed on 2026-12-28, then on to Neon at the owner's word.** `docs/tv/snowdin/`
 (`node docs/tv/snowdin/build.mjs OUT.html`), all in pixels worked out live, lit by what's on. Each is a place with its own way to zap and to
 switch off: **the shy one** (`shy.js`: earmuffs, scarf and boots, out in the snow; a snowball; it falls asleep), **the shop window** (`shop.js`:
 in town, small sets beside it show the same, each broken in its own way, people stop to watch; the glass frosts over and a mitten wipes it;
@@ -222,8 +222,14 @@ looks through the hole you wipe). The snowplough took the place of the encounter
 the game's own fight screen. Its two zaps cover the picture completely, so in the app they don't need a snapshot of the old one.
 **Real places of the game with its characters (wish of 2026-12-28): dropped the same day.** Everything stays our own invention (SPEC §12.2);
 the owner chose the first four with a new fourth instead.
+**Neon (begun 2026-12-28): one first, the other three once the owner likes the look.** `docs/tv/neon/` (`node docs/tv/neon/build.mjs OUT.html`):
+**the back alley**, a big screen with a neon rim over a wet street, built in Blender, every lamp its own picture, added up live. The puddles
+mirror what's on, two small sets show two other channels (a click goes there), a small robot in a raincoat watches along. Zaps: tile by tile,
+or down to a line and torn open again. Off is pulling the plug: the alley goes dark lamp by lamp and only the robot's face stays on. Own
+options: rain, signs, small sets, scanlines. In the app it only needs a tiny copy of the picture (96 x 54) for the light. Ideas for the
+other three: an arcade cabinet, a wall of monitors, a drive at sunset.
 Ideas for the others, each its own thing: Velvet a tiny picture palace whose curtain closes between channels
-(begun: `build/velvet.py`), Paper the front page itself with a moving photo and pages that turn, Neon a wall of monitors in an alley, Mochi a
+(begun: `build/velvet.py`), Paper the front page itself with a moving photo and pages that turn, Mochi a
 bunny that is the TV with friends watching in front of it.
 
 **Decided by the owner (2026-12-27):**
