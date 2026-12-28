@@ -227,14 +227,18 @@ the owner chose the first four with a new fourth instead.
 mirror what's on, two small sets show two other channels (a click goes there), a small robot in a raincoat watches along. Zaps: tile by tile,
 or down to a line and torn open again. Off is pulling the plug: the alley goes dark lamp by lamp and only the robot's face stays on. Own
 options: rain, signs, small sets, scanlines. In the app it only needs a tiny copy of the picture (96 x 54) for the light. The
-other three (made 2026-12-28, waiting for the verdict): **the drive** (`drive.js`: only glowing lines, the TV stands in front of the sun on the
+other three (made 2026-12-28, "looks fine enough, go next"): **the drive** (`drive.js`: only glowing lines, the TV stands in front of the sun on the
 horizon, always moving, a dog in the passenger seat; zaps: full speed, redrawn in lines; off: parked, the sun goes down), **the arcade**
 (`cabinet.js`: flat, bold, a poster under blacklight; an octopus plays along, a claw machine that can be won; zaps: a snake fills the screen,
 dots; off: closed, insert coin), **the terminal** (`text.js`: a room made of letters, a cat of text, a fish tank, a keyboard that types; zaps:
 letter by letter, line by line; off: only the cat's eyes; instead of a wall of monitors, which would have been the alley again). All zaps
 cover the picture completely, so in the app none needs a snapshot of the old one; two need a small copy of it (72 x 30, 64 x 22).
-Ideas for the others, each its own thing: Velvet a tiny picture palace whose curtain closes between channels
-(begun: `build/velvet.py`), Paper the front page itself with a moving photo and pages that turn, Mochi a
+**Velvet** (`docs/tv/velvet/`, 2026-12-28; the first of four, waiting for the verdict): **the picture palace**, a whole old cinema built for
+mice, in Blender, lit live by the film. A row of them in front with popcorn, some in the boxes, an usher whose eyes and torch follow the
+mouse. Zaps: the curtain closes and opens, or the film gets stuck and burns through (the audience throws popcorn). Off: the house lights
+come up, go out, and one bare bulb stays on, as in real theatres. Own options: house lights, a worn film, the audience, the torch. What's on
+is a silent-film title card, the channel a ticket, the guide a printed programme. The other three get a drawing style of their own each.
+Ideas for the others, each its own thing: Paper the front page itself with a moving photo and pages that turn, Mochi a
 bunny that is the TV with friends watching in front of it.
 
 **Decided by the owner (2026-12-27):**
