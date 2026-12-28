@@ -218,6 +218,11 @@ in town, small sets beside it show the same, each broken in its own way, people 
 a shutter), **the ice cave** (`ice.js`: frozen into the ice, the lake mirrors it, penguins and a seal; the ice cracks off with the old picture
 in it; something big swims past in the dark), **the encounter** (`fight.js`: only the dark, every channel has a host of its own, all made up
 here; zapping is dodging what the next one throws; "You got away!").
+**New wish (2026-12-28), being talked through, nothing built:** Snowdin's TVs in real places of the game's Snowdin, seen in first person, drawn in
+our own pixels, with a TV or something standing in for one. The four above stay for now. Spots on the table: the brothers' living room (the
+only real TV there), the bar at the pub, the clearing with the frozen spaghetti and the microwave, the coloured tile puzzle, a sentry station,
+the workshop, the bone-and-race-car bedroom's computer, the inn, the library. Open: which four, whether anybody from the game is seen, and
+what happens to the four that exist. Our rule so far is "nothing from the game in the public repo" (SPEC §12.2), so that needs the owner's word.
 Ideas for the others, each its own thing: Velvet a tiny picture palace whose curtain closes between channels
 (begun: `build/velvet.py`), Paper the front page itself with a moving photo and pages that turn, Neon a wall of monitors in an alley, Mochi a
 bunny that is the TV with friends watching in front of it.
