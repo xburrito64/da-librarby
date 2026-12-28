@@ -233,11 +233,17 @@ horizon, always moving, a dog in the passenger seat; zaps: full speed, redrawn i
 dots; off: closed, insert coin), **the terminal** (`text.js`: a room made of letters, a cat of text, a fish tank, a keyboard that types; zaps:
 letter by letter, line by line; off: only the cat's eyes; instead of a wall of monitors, which would have been the alley again). All zaps
 cover the picture completely, so in the app none needs a snapshot of the old one; two need a small copy of it (72 x 30, 64 x 22).
-**Velvet** (`docs/tv/velvet/`, 2026-12-28; the first of four, waiting for the verdict): **the picture palace**, a whole old cinema built for
+**Velvet** (`docs/tv/velvet/`, 2026-12-28): a hundred years of cinema, each drawn the way its time drew. **The picture palace** ("doesn't look bad"; the usher's flash redone on request), a whole old cinema built for
 mice, in Blender, lit live by the film. A row of them in front with popcorn, some in the boxes, an usher whose eyes and torch follow the
 mouse. Zaps: the curtain closes and opens, or the film gets stuck and burns through (the audience throws popcorn). Off: the house lights
 come up, go out, and one bare bulb stays on, as in real theatres. Own options: house lights, a worn film, the audience, the torch. What's on
-is a silent-film title card, the channel a ticket, the guide a printed programme. The other three get a drawing style of their own each.
+is a silent-film title card, the channel a ticket, the guide a printed programme. The other three
+(waiting for the verdict): **the lantern** (`lantern.js`: a bed sheet in an attic, a turning paper lantern whose shadows walk round the walls,
+hedgehogs watching; zaps: a whale's shadow, the next glass slide; off: blown out, the moon shines on the sheet), **the old cartoon**
+(`cartoon.js`: black ink, everything has a face and bounces to one beat, the TV has arms, shoes and eyes; the only colour is what's on, and it
+leaks out; zaps: the black circle, a pot of ink; off: nightcap, good night), **the premiere** (`premiere.js`: golden art deco, rays in the
+film's colours, searchlights, herons in evening dress arriving; zaps: a fan, a lift; off: "Until tomorrow", one guest waits in the rain).
+All zaps cover the picture completely, so in the app none needs a snapshot of the old one.
 Ideas for the others, each its own thing: Paper the front page itself with a moving photo and pages that turn, Mochi a
 bunny that is the TV with friends watching in front of it.
 
