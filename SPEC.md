@@ -158,7 +158,7 @@ docs/tv/                  mock-up of Da Librarby TV (round 5), Hollow's Eve: loo
                           switch between, three in the theme's own drawing (scenes.ts) and one built and lit in Blender (build/*.py), each
                           lamp a picture of its own (art/) that the page adds up, so they flicker and take the colour of what's on
                           snowdin/: Snowdin's four TVs, drawn and lit pixel by pixel in code (world.js is what they share, then shy.js,
-                          shop.js, ice.js, fight.js: one file per TV, page.html works them; numbers.woff2 is a small own
+                          shop.js, ice.js, plough.js: one file per TV, page.html works them; numbers.woff2 is a small own
                           font, made by make-numbers.py, because Pixelify's 5 looks like an S)
 docs/research/            what other watching apps do and what people wish for (other-apps.md)
 docs/plans/               what's planned next, in rounds (next-rounds.md)
@@ -1392,6 +1392,8 @@ From earlier sessions (owner's wishes or postponed):
 Newest first. One line per change (or batch), dated. Version releases are described in detail in
 `docs/release-notes/`.
 
+- **2026-12-28** — Da Librarby TV mock-up (§18): Snowdin's fourth TV is now a snowplough's windscreen, seen from the driver's seat, instead of
+  the encounter. The app itself hasn't changed.
 - **2026-12-27** — Da Librarby TV mock-up (§18): three more TVs for Snowdin (the shop window, the ice cave, the encounter), picked on the
   TV or changing by themselves; the shy one polished. Decided: every theme gets four. The app itself hasn't changed.
 - **2026-12-27** — Da Librarby TV mock-up (§18): Snowdin's own TV, a shy one out in the snow, all in pixels; in Hollow's Eve's old TV the

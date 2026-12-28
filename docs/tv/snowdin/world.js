@@ -98,7 +98,7 @@ function lamp(L, x, base, h) {
 }
 
 /* ---------- Putting a world together ---------- */
-/** Every TV of this theme adds itself here (shy.js, shop.js, ice.js, fight.js). */
+/** Every TV of this theme adds itself here (shy.js, shop.js, ice.js, plough.js). */
 const TVS = [];
 function makeWorld(W, H, home, id) {
   const L = TVS.find((l) => l.id === id), room = newLayer(W, H), set = newLayer(W, H), g = { small: home }, w = { W, H, L, g, room, set, small: home, trees: [], bulbs: [], cord: [], stars: [], smoke: [], bits: [], cap: [], full: [], pile: new Uint8Array(W), out: new ImageData(W, H), A: [.33, .38, .62], cf: [1.05, .56, .16], cl: [.95, .74, .36], muff: 1, ears: 0, flinch: 0, sx: 0, sy: 0 };
@@ -153,7 +153,7 @@ function makeCap(w) { const { g } = w, n = g.x1 - g.x0 - 6; w.cap = []; for (let
 /* ---------- Every frame of it ---------- */
 /** s: what's going on. {t, col: 12 colours of what's on, lit 0..1, lampOn, sky, dog, wind, flakes, point, bulbs} */
 function drawWorld(w, s) {
-  const { W, H, room, g, wt, wf, wl, zone, out } = w, d = out.data, t = s.t, C = s.col, fire = w.warm ? w.warm : w.fire ? .84 + .12 * noise(t * 9 | 0, 1) + .1 * Math.sin(t * 5) : 0, lampL = s.lampOn ? 1 : 0, S = 7, A = w.A, cf = w.cf, cl = w.cl, M = s.px;
+  const { W, H, room, g, wt, wf, wl, zone, out } = w, d = out.data, t = s.t, C = s.col, fire = w.warm ? typeof w.warm === "function" ? w.warm(t) : w.warm : w.fire ? .84 + .12 * noise(t * 9 | 0, 1) + .1 * Math.sin(t * 5) : 0, lampL = s.lampOn ? 1 : 0, S = 7, A = w.A, cf = w.cf, cl = w.cl, M = s.px;
   const sky = s.sky !== "clear", au = [];
   if (sky) for (let x = 0; x < W; x++) au.push([w.hz * (w.small ? .42 : .27) + w.hz * (w.small ? .13 : .1) * Math.sin(x * .013 + t * .10) + 5 * Math.sin(x * .041 - t * .16), .5 + .5 * Math.sin(x * .29 + 3 * Math.sin(x * .06 + t * .25) + t * .4), w.hz * (.34 + .09 * Math.sin(x * .021 + t * .07)), w.hz * (w.small ? .74 : .56) + 8 * Math.sin(x * .019 - t * .09), .5 + .5 * Math.sin(x * .23 - 2 * Math.sin(x * .05 - t * .2) + 2)]);
   // (What the TV stands in front of isn't worked out; it only ever moves a few pixels.)

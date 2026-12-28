@@ -211,18 +211,17 @@ to switch with the mood, perhaps changing by itself every few hours; all needed 
 day, `docs/tv/looks/` (`node docs/tv/looks/build.mjs OUT.html`; the 3D one's pictures come from `docs/tv/build/hollow.py`): which TV is
 picked in the options on the TV, each has a few options of its own, and the small one on the home page is always the chosen one.
 **Hollow's Eve is done (2026-12-27): "I love it"** (their one catch, the eyes sitting beside their rings in the 3D one, is fixed).
-**Snowdin (2026-12-27): the shy one is liked ("this is very good"), three more made, waiting for the verdict.** `docs/tv/snowdin/`
+**Snowdin (2026-12-27): the shy one is liked ("this is very good"), three more made; the fourth changed on 2026-12-28, waiting for the verdict.** `docs/tv/snowdin/`
 (`node docs/tv/snowdin/build.mjs OUT.html`), all in pixels worked out live, lit by what's on. Each is a place with its own way to zap and to
 switch off: **the shy one** (`shy.js`: earmuffs, scarf and boots, out in the snow; a snowball; it falls asleep), **the shop window** (`shop.js`:
 in town, small sets beside it show the same, each broken in its own way, people stop to watch; the glass frosts over and a mitten wipes it;
 a shutter), **the ice cave** (`ice.js`: frozen into the ice, the lake mirrors it, penguins and a seal; the ice cracks off with the old picture
-in it; something big swims past in the dark), **the encounter** (`fight.js`: only the dark, every channel has a host of its own, all made up
-here; zapping is dodging what the next one throws; "You got away!").
-**New wish (2026-12-28), being talked through, nothing built:** Snowdin's TVs in real places of the game's Snowdin, seen in first person, drawn in
-our own pixels, with a TV or something standing in for one. The four above stay for now. Spots on the table: the brothers' living room (the
-only real TV there), the bar at the pub, the clearing with the frozen spaghetti and the microwave, the coloured tile puzzle, a sentry station,
-the workshop, the bone-and-race-car bedroom's computer, the inn, the library. Open: which four, whether anybody from the game is seen, and
-what happens to the four that exist. Our rule so far is "nothing from the game in the public repo" (SPEC §12.2), so that needs the owner's word.
+in it; something big swims past in the dark), **the snowplough** (`plough.js`: the driver's seat at night, the windscreen is the TV, the woods go
+by in the side windows, a snowman rides along; the wipers or a tunnel bring in the next channel; parked, the windscreen snows in and a moose
+looks through the hole you wipe). The snowplough took the place of the encounter (2026-12-28, in git before that), which leaned too much on
+the game's own fight screen. Its two zaps cover the picture completely, so in the app they don't need a snapshot of the old one.
+**Real places of the game with its characters (wish of 2026-12-28): dropped the same day.** Everything stays our own invention (SPEC §12.2);
+the owner chose the first four with a new fourth instead.
 Ideas for the others, each its own thing: Velvet a tiny picture palace whose curtain closes between channels
 (begun: `build/velvet.py`), Paper the front page itself with a moving photo and pages that turn, Neon a wall of monitors in an alley, Mochi a
 bunny that is the TV with friends watching in front of it.
