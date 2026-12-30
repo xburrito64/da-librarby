@@ -1372,7 +1372,7 @@ all kept, approved 2026-12-27), then Snowdin (`docs/tv/snowdin/`: four TVs, the 
 swapped for a snowplough on 2026-12-28), then Neon (`docs/tv/neon/`: four TVs, accepted
 2026-12-28), then Velvet (`docs/tv/velvet/`: four TVs; "not entirely
 happy", to be looked at again when the owner feels like it), then Paper (`docs/tv/paper/`: four TVs, 2026-12-30, waiting for the owner's
-verdict), then Mochi (`docs/tv/mochi/`: four TVs, 2026-12-30; three accepted ("I like them a lot"), the bunny made again in Blender the same day: "this is great"). All six themes have their TVs now;
+verdict), then Mochi (`docs/tv/mochi/`: four TVs, 2026-12-30; three accepted ("I like them a lot"), the bunny made again in Blender the same day: "this is great"). A quality check of all 24, theme by theme, is planned in `docs/plans/tv-quality-check.md`. All six themes have their TVs now;
 next is building them into the app. The owner only ever uses Snowdin and Hollow's Eve, so the critique of the other themes' looks is Claude's job. Every theme gets four TVs of its own (owner, 2026-12-27); what the owner decided is in the plan;
 not built until they've said yes to it. The owner is trying controllers for real (Xbox so far, §10.7).
 Night sound has his OK; clear voices in surround too; still to hear: the gentler stereo version (2026-12-27). "Pick together" is
