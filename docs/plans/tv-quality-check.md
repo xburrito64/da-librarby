@@ -99,6 +99,6 @@ Snowplough:
 14. A stray pixel on top of the wheel and its hub. Done
 15. Found on the way: gaps under the shop front, people and penguins standing in one another, the plough's roof light floating on the small TV. Done
 
-Checked: every state of each, five sizes; 750 checks with a real mouse and keys (all four at 1920x1080 or 2560x1080, shop, ice and shy one also
+Checked: every state of each, five sizes; about 920 checks with a real mouse and keys (all four at 1920x1080 or 2560x1080, shop, ice and shy one also
 at 1100x760, shop in his window size), 0 wrong; old against new in turns: as many pictures a second or more, longest hitch 31 ms (59 once). That day the
 computer gave neither version more than about 90 a second (142 to 144 the round before), so 144 is not confirmed. Not checked: a weak machine.
