@@ -179,6 +179,13 @@ docs/tv/                  mock-up of Da Librarby TV (round 5), Hollow's Eve: loo
                           popup.js: layers of card with parallax, five worlds. fold.js: origami in a small WebGL renderer of its own,
                           made of flat faces, a sun with shadows, no models or textures; the picture's plane never moves, so the
                           view can shift around it. window.HOMEBOX(w,h) in the page frames the little TV at home
+                          mochi/: Mochi's four TVs, four soft things. Neon's page and Velvet's ink.js again; window.HOMEROUND rounds the
+                          little TV's corners. bunny.js (dough): shapes from formulas, turned into meshes while loading, with springs, so
+                          they can be pulled. knit.js (wool): the room is a small drawing, one dot per stitch, 12 times a second; a shader
+                          turns the dots into knitting. cloud.js (watercolour): painted in thin washes while loading, then only moved.
+                          treats.js (stickers): plum outline, white edge. Every effect that covers the picture is baked once, never
+                          clipped or filled with a pattern live: that costs a hitch the first time. Each file is one block, so names
+                          can't clash with the page
 docs/research/            what other watching apps do and what people wish for (other-apps.md)
 docs/plans/               what's planned next, in rounds (next-rounds.md)
 scripts/
@@ -1363,7 +1370,8 @@ all kept, approved 2026-12-27), then Snowdin (`docs/tv/snowdin/`: four TVs, the 
 swapped for a snowplough on 2026-12-28), then Neon (`docs/tv/neon/`: four TVs, accepted
 2026-12-28), then Velvet (`docs/tv/velvet/`: four TVs; "not entirely
 happy", to be looked at again when the owner feels like it), then Paper (`docs/tv/paper/`: four TVs, 2026-12-30, waiting for the owner's
-verdict), then Mochi. The owner only ever uses Snowdin and Hollow's Eve, so the critique of the other themes' looks is Claude's job. Every theme gets four TVs of its own (owner, 2026-12-27); what the owner decided is in the plan;
+verdict), then Mochi (`docs/tv/mochi/`: four TVs, 2026-12-30, waiting for the owner's verdict). All six themes have their TVs now;
+next is building them into the app. The owner only ever uses Snowdin and Hollow's Eve, so the critique of the other themes' looks is Claude's job. Every theme gets four TVs of its own (owner, 2026-12-27); what the owner decided is in the plan;
 not built until they've said yes to it. The owner is trying controllers for real (Xbox so far, §10.7).
 Night sound has his OK; clear voices in surround too; still to hear: the gentler stereo version (2026-12-27). "Pick together" is
 talked through with the owner before it's built. Keep it current: tick rounds off there as they're released.
@@ -1415,6 +1423,9 @@ From earlier sessions (owner's wishes or postponed):
 Newest first. One line per change (or batch), dated. Version releases are described in detail in
 `docs/release-notes/`.
 
+- **2026-12-30** — Da Librarby TV mock-up (§18): Mochi's four TVs, four soft things: the bunny (live 3D dough that can be pulled), the woolly
+  room (knitted stitch by stitch, can be unravelled), the painted sky (watercolour, sheep to count) and the sweet shop (stickers, a belt of
+  sweets to eat). With it all six themes have four TVs. The app itself hasn't changed.
 - **2026-12-30** — Da Librarby TV mock-up (§18): Paper's four TVs, what you can do with a sheet of paper: the morning paper (printed), the
   notebook (drawn, and the owner can draw in it too), the pop-up book (cut) and the folded valley (origami in live 3D). Shared page: zaps
   are drawn once unseen while loading, so the first one doesn't stutter. Velvet's verdict noted.
