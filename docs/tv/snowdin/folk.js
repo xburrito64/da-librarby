@@ -1,0 +1,54 @@
+/* The people of the town, who stop at the shop window: proper little figures, drawn for every step of their walk. */
+const FW = 72, FH = 68, FX = 34;
+const FOLK = [
+  { name: "rabbit", coat: "#5f82e0", dark: "#4461b4", fur: "#f3ead8", fur2: "#d9cbb0", scarf: "#e8506a", scarf2: "#b8344e", boot: "#6b4126", leg: 7, ch: 15, ws: 6, wh: 9, hr: 7.4, line: ["* \"Ooh, is it the one with the boat?\"", "* The rabbit has been standing here since Tuesday."] },
+  { name: "moose", coat: "#dba23e", dark: "#b07c26", fur: "#a87750", fur2: "#8a5f3f", scarf: "#4fb06a", scarf2: "#35824b", boot: "#4a3348", leg: 9, ch: 19, ws: 8, wh: 11, hr: 8, line: ["* The lights on his antlers are for finding the way home.", "* \"I'm only looking,\" says the moose. He's always only looking."] },
+  { name: "bear", coat: "#e04a38", dark: "#b03327", fur: "#8d6248", fur2: "#6f4a36", scarf: "#ffd84a", scarf2: "#d9a62a", boot: "#3e5a8c", leg: 4, ch: 10, ws: 6, wh: 8, hr: 6.4, line: ["* The little one's nose left a mark on the glass.", "* \"Five more minutes!\""] },
+  { name: "fox", coat: "#43906e", dark: "#2f6b52", fur: "#ff9a3c", fur2: "#dd7a22", scarf: "#fff3d8", scarf2: "#d9c9a4", boot: "#4a2c1a", leg: 7, ch: 16, ws: 6, wh: 8, hr: 7, line: ["* The fox pretends not to watch. The fox is watching.", "* \"I've seen this one. The butler did it.\" There is no butler."] },
+  { name: "penny", coat: "#9478d6", dark: "#6e56aa", fur: "#eef0fa", fur2: "#c3c9e2", scarf: "#ff9a3c", scarf2: "#cf7422", boot: "#5a3a4a", leg: 5, ch: 13, ws: 7, wh: 10, hr: 7.2, line: ["* She knitted that hat herself. And the scarf. It's her own wool.", "* \"Is it still on? Good, good.\""] },
+];
+/** One of them, once. p: how far through a step (0 to 7), or null standing; back: from behind; look: -1, 0, 1 where the head turns;
+ *  arm: pointing at the picture; sway: tail and ears, -1, 0, 1; up: on tiptoe with both paws on the glass. */
+function person(f, { p = null, back = false, look = 0, arm = 0, sway = 0, up = 0 } = {}) {
+  const s = sculpt(FW, FH), n = f.name, x = FX, walk = p != null, a = walk ? p / 8 * Math.PI * 2 : 0, sw = Math.sin(a), bob = walk && Math.abs(sw) < .5 ? 1 : 0, base = FH - 3, hem = base - f.leg + 1 - bob - (up ? 1 : 0), sh = hem - f.ch, hr = f.hr, hx = x + (walk ? 1 : look * .6), hy = sh - hr * (n === "penny" ? .92 : .74), st = f.leg * .62 + 1, wool = n === "penny", hoof = n === "moose";
+  const leg = (dx, lift, dark) => { const w = hoof ? 4 : n === "bear" ? 4 : 4, X = Math.round(x + dx), Y = base - lift; s.box(X - 2, hem - 3, w - 1, Y - hem, dark ? f.fur2 : f.fur); s.box(X - 2, Y - 3, w, 4, f.boot, 0).box(X + 2, Y - 1, back ? 0 : 2, 2, f.boot); if (n !== "moose") s.box(X - 2, Y - 4, w, 1, "#fff3d8"); s.ink(); };
+  const sleeve = (ax, ay, bx, by) => { s.line(ax - 1, ay, bx - 1, by, f.coat, 3); s.ink(); s.el(bx + .5, by + 2, 2, 2.1, f.scarf, f.scarf2, .5).ink(); };
+  // What's behind them: a tail, a sledge.
+  if (n === "fox") { const tx = x - (back ? 1 : f.wh), k = walk ? sw : sway; const T = back ? [[x + 5, hem - 3], [x + 11, hem - 1], [x + 15 + k * 1.5, hem - 7], [x + 15 + k * 2.5, hem - 13]] : [[tx, hem - 4], [tx - 6, hem - 2 + k], [tx - 11, hem - 6 + k * 1.6], [tx - 13, hem - 12 + k * 2]]; T.forEach(([X, Y], i) => s.el(X, Y, [2.6, 3.8, 4.2, 2.8][i], [2.6, 3.6, 4.4, 3.6][i], i > 2 ? "#fff3d8" : f.fur, i > 2 ? "#e2d2ac" : f.fur2, .5)); s.ink(); }
+  if (n === "bear") { const X = back ? x - 28 : x - 30, Y = base + 1; s.box(X, Y - 6, 15, 2, "#d9884a").box(X + 1, Y - 5, 13, 1, "#a85f2c"); s.box(X + 2, Y - 4, 2, 3, "#8b5a36").box(X + 11, Y - 4, 2, 3, "#8b5a36"); s.box(X - 1, Y - 1, 16, 1, "#cfd3e6").box(X + 15, Y - 2, 1, 1, "#cfd3e6").box(X + 16, Y - 4, 1, 2, "#cfd3e6"); s.ink(); }
+  // Legs, the far one first; then the far arm.
+  if (walk) { leg(-sw * st, Math.max(0, -Math.cos(a)) * 2, 1); sleeve(x + f.ws - 3, sh + 4, x + 2 + sw * f.ch * .36, sh + f.ch * .72); leg(sw * st, Math.max(0, Math.cos(a)) * 2, 0); } else { leg(-f.wh * .42, 0, 0); leg(f.wh * .42 + 1, 0, 0); }
+  if (n === "bear" && walk) { s.line(x - 14, base - 4, x - 5, sh + f.ch * .7, "#d9c9a4", 1).ink(null); }
+  // The coat: narrow at the shoulders, wide at the hem.
+  for (let j = 0; j < f.ch; j++) { const u = j / (f.ch - 1), h = Math.round(f.ws + (f.wh - f.ws) * u - (j === 0 ? 2 : j === 1 ? 1 : 0)), y = sh + j; for (let i = -h; i <= h; i++) { const v = i / h; s.box(x + i, y, 1, 1, j >= f.ch - 2 && (n === "bear" || wool) ? "#fff3d8" : (walk ? v < -.5 : Math.abs(v) > .72) || j === f.ch - 1 ? f.dark : n === "moose" && (j % 5 === 2 || (i + 20) % 5 === 0) ? "#c98d2f" : f.coat); } } s.ink();
+  const seam = f.dark; if (back) { if (n !== "bear") for (let j = Math.round(f.ch * .62); j < f.ch - 1; j++) s.dot(seam, [x, sh + j]); s.box(x - f.ws + 2, sh + Math.round(f.ch * .52), f.ws * 2 - 3, 1, seam); s.dot("#fff3d8", [x - 3, sh + Math.round(f.ch * .52)], [x + 3, sh + Math.round(f.ch * .52)]); if (n === "rabbit") s.el(x, hem - 3.5, 2.6, 2.4, "#ffffff", "#dfe4f4", .4).ink(f.dark); } else { for (let j = 4; j < f.ch - 3; j += 4) s.dot("#fff3d8", [x + 4, sh + j]); s.box(x + 6, sh + 2, 1, f.ch - 3, seam); s.box(x - 4, sh + Math.round(f.ch * .62), 5, 1, seam); }
+  // Arms.
+  if (walk) { sleeve(x - 2, sh + 3, x - 2 - sw * f.ch * .38, sh + f.ch * .74); if (n === "rabbit") { const bx = x - 2 - Math.round(sw * f.ch * .38), by = sh + Math.round(f.ch * .74) + 2; s.box(bx - 3, by, 8, 7, "#d9b27a").box(bx - 3, by, 8, 1, "#f0d2a0").ink(); s.tri(bx - 2, by - 4, bx + 1, by - 4, bx - 1, by, "#4fb06a").tri(bx + 1, by - 5, bx + 4, by - 3, bx + 2, by, "#6fcf6a").ink(); } if (wool) { const bx = x - 2 - Math.round(sw * f.ch * .38), by = sh + Math.round(f.ch * .74) + 1; s.line(bx + 2, by - 5, bx + 6, by - 9, "#e6ebff", 1).ink(null); s.el(bx, by - 1, 3.6, 3.4, "#e8506a", "#b8344e", .4).ink(); s.box(bx - 4, by, 10, 5, "#8fc9b4", 1).box(bx - 4, by + 2, 10, 1, "#6fae9a").ink(); } }
+  else if (up) { sleeve(x - f.ws + 1, sh + 4, x - f.ws - 2, sh - 5); sleeve(x + f.ws, sh + 4, x + f.ws + 3, sh - 5); }
+  else { sleeve(x - f.ws, sh + 3, x - f.wh + (back ? 1 : 0), sh + f.ch * .66); if (arm) sleeve(x + f.ws, sh + 4, x + f.wh + 5, sh - 4); else sleeve(x + f.ws + 1, sh + 3, x + f.wh, sh + f.ch * .66); }
+  // Ears that stand behind the head.
+  const e0 = walk ? -Math.round(Math.abs(sw) * 2) : sway;
+  if (n === "rabbit") { for (const [q, c] of [[-4, 0], [3, 1]]) { const X = hx + q, Y = hy - hr + 2; s.line(X - 1, Y, X - 1 + e0 * .7, Y - 10, f.fur, 4); if (c) s.el(X + 2 + e0, Y - 11, 3.4, 2.2, f.fur); else s.el(X + .6 + e0 * .7, Y - 10.5, 2, 2.4, f.fur); s.ink(); if (!back) s.line(X + .5, Y - 1, X + .5 + e0 * .6, Y - 8, "#f3a8ba", 1).ink(null); } }
+  if (n === "bear") { s.el(hx - 5.5, hy - hr + 1.5, 3, 3, f.fur).el(hx + 5.5, hy - hr + 1.5, 3, 3, f.fur).ink(); if (!back) s.dot("#d9a88a", [hx + 5, hy - hr + 1], [hx + 6, hy - hr + 1]); }
+  if (n === "fox") { for (const e of [-1, 1]) { s.tri(hx + e * 7, hy - 2, hx + e * 6.4, hy - hr - 6, hx + e * .8, hy - hr + 1, f.fur); s.box(hx + e * 6.4 - (e > 0 ? 1 : 0), hy - hr - 6, 2, 3, "#5a3322"); s.ink(); } }
+  if (n === "moose") { for (const e of [-1, 1]) { s.el(hx + e * 9, hy - 3, 3.4, 1.9, f.fur, f.fur2, .3).ink(); } for (const e of [-1, 1]) { s.line(hx + e * 3.5, hy - hr + 2, hx + e * 8, hy - hr - 5, "#e6cda0", 2).line(hx + e * 8, hy - hr - 5, hx + e * 8, hy - hr - 11, "#e6cda0", 2).line(hx + e * 8, hy - hr - 4, hx + e * 14, hy - hr - 8, "#e6cda0", 2).line(hx + e * 11, hy - hr - 6, hx + e * 12, hy - hr - 11, "#e6cda0", 1); s.ink(); } }
+  // The head.
+  if (wool) { for (const [i, j, r] of [[-5, 1, 4], [5, 1, 4], [-6, -2, 3.4], [6, -2, 3.4], [0, -5, 4.4], [0, 1, 6.5], [-3, 4, 3.4], [3, 4, 3.4]]) s.el(hx + i, hy + j, r, r, f.fur, f.fur2, .7); s.ink(); } else s.el(hx, hy, hr + (hoof ? -.5 : .3), hr, f.fur, f.fur2, .62).ink();
+  const dir = back ? look : 1, fx = hx + dir * (back ? hr * .62 : 0);
+  if (dir) { const D = dir, at = (v) => Math.round(hx + D * v), q = back ? 3 : 0; // the face, or what you see of it from behind
+    if (n === "rabbit") { if (!back) s.el(at(4), hy + 2, 3.4, 2.8, "#ffffff"); else s.el(at(6), hy + 2, 2.4, 2.2, f.fur); s.ink(back ? undefined : null); s.dot("#e8788a", [at(back ? 8 : 7), Math.round(hy + 1)]); if (back) s.box(at(3) - 1, Math.round(hy), 3, 5, f.fur).ink(null); }
+    if (n === "moose") { s.el(at(8 + q * .5), hy + 3.4, back ? 3.6 : 5.4, 4.2, "#c9966a", "#a87750", .4).ink(); s.dot(INK, [at(back ? 11 : 12), Math.round(hy + 2)]); if (!back) s.dot(INK, [at(10), Math.round(hy + 6)], [at(9), Math.round(hy + 6)]); }
+    if (n === "bear") { s.el(at(5 + q * .6), hy + 2.2, 3, 2.5, "#d9b08a").ink(); s.dot(INK, [at(back ? 8 : 7), Math.round(hy + 1)], [at(back ? 7 : 6), Math.round(hy + 1)]); }
+    if (n === "fox") { if (!back) s.el(at(3), hy + 3.4, 4.4, 2.8, "#fff3d8").ink(null); const X = at(back ? 5 : 5); s.tri(X, hy - .5, X, hy + 4.5, X + D * 7, hy + 2.6, "#fff3d8").ink(); s.dot(INK, [X + D * 7, Math.round(hy + 2)], [X + D * 6, Math.round(hy + 2)], [X + D * 7, Math.round(hy + 3)]); }
+    if (wool) { s.el(at(back ? 7 : 3.5), hy + 1.6, back ? 2.6 : 4.4, 4.4, "#6d6885", "#544f6c", .5).ink(); }
+    if (back) { const X = at(n === "fox" ? 4 : wool ? 7 : n === "moose" ? 5 : 5); s.dot(wool ? "#ffffff" : INK, [X, Math.round(hy - 1)], [X, Math.round(hy)]); }
+    else { const Y = Math.round(hy - 1), E = wool ? [2, 6] : n === "moose" ? [1, 5] : n === "fox" ? [1, 5] : [1, 5]; for (const v of E) s.dot(wool ? "#ffffff" : INK, [at(v), Y - (wool ? 0 : 1)], [at(v), Y + (wool ? 1 : 0)]); if (wool) s.dot("#d9a0b0", [at(5), Math.round(hy + 4)], [at(4), Math.round(hy + 4)]); else s.dot("#f0889a", [at(-1), Math.round(hy + 2)], [at(-2), Math.round(hy + 2)]); } } void fx;
+  if (wool) { // hat with a bobble
+    s.el(hx, hy - hr * .92, hr - .4, hr * .62, f.scarf, f.scarf2, .9); for (let i = -5; i < 6; i += 3) s.box(hx + i, hy - hr - 3, 1, 4, f.scarf2); s.box(hx - hr + .5, hy - hr * .66, hr * 2, 3, "#fff3d8", 1).ink(); s.el(hx + (walk ? -Math.round(sw) : sway) * .8, hy - hr * 1.78, 2.8, 2.6, "#fff3d8", "#d9c9a4", .5).ink(); }
+  // The scarf, and its end.
+  const sy = Math.round(sh - 1); s.box(x - f.ws + 1, sy, f.ws * 2 - 1, 4, f.scarf, 1).box(x - f.ws + 2, sy + 3, f.ws * 2 - 3, 1, f.scarf2).ink(); if (walk) { const l = Math.round(sw * 1.4); s.line(x - f.ws, sy + 1, x - f.ws - 6, sy + l + (p & 1), f.scarf, 3).ink(); s.box(x - f.ws - 6, sy + l + (p & 1), 1, 3, f.scarf2); } else { s.box(x + 1 + sway * .5, sy + 4, 4, Math.round(f.ch * .4), f.scarf).box(x + 1 + sway * .5, sy + 2 + Math.round(f.ch * .4), 4, 1, f.scarf2).ink(); }
+  const B = n === "moose" ? [[-8, -12], [9, -12], [-14, -9], [15, -9]].map(([i, j]) => [Math.round(hx + i), Math.round(hy - hr + j)]) : [];
+  return { px: s.px, W: FW, H: FH, bulbs: B, top: hy - hr };
+}
+/** The same picture again and again: only ever drawn once. */
+function pose(f, o) { const k = JSON.stringify(o); return (f.poses ??= {})[k] ??= Object.assign(person(f, o), { key: k }); }

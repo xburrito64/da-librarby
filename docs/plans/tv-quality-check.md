@@ -36,7 +36,7 @@ those the critique is Claude's job, and he can say stop at any time.
 
 ## Lists
 
-### 1. Hollow's Eve: done 2026-12-31, waiting for his word
+### 1. Hollow's Eve: done 2026-12-31, accepted ("this is great")
 
 The old one (3D, `hollow.py`, `hollow-cat.py`):
 1. Cat was a flat drawing among real things: now a real black cat in the room's own light. It watches the mouse, blinks, yawns, licks its paw,
@@ -71,3 +71,34 @@ His word on it (2026-12-30): "the rest is all very good", but four things, all o
 Checked: every state of each at five sizes; 190 real clicks at 1920x1080 (all four), the same at 1100x760 (attic, cinema, old one) and
 2560x1080 (pumpkin, old one); 300 clicks on the cat; 142 to 144 pictures a second at rest at 2560x1440 (attic, old one). Not checked: a
 weak machine.
+
+### 2. Snowdin: done 2026-12-31, waiting for his word
+
+All four:
+1. The world was drawn 16 times a second: snow, people, penguins, the woods outside and scarves moved in steps. Now about 57 times a second: the light is worked out in slices, figures are little pictures moved in every frame. Done
+2. The channel's number was half covered by whatever the switch did, and the info box came up while it was still going on. The number is in front, the box waits. Done
+
+Shop window (most of the work):
+3. The onlookers were eggs with a head: no legs, no arms, too dark, two steps to a walk. New figures (`folk.js`): rabbit with her shopping, moose, bear cub with a sledge, fox, knitting sheep; eight steps, and while they watch they look round, point, stand on their toes. The picture lights up their edges. Done
+4. People walking by covered the buttons. They turn see-through when the pointer is near one, and stop beside them. Done
+5. People stayed in front of the closed shutter. A last look, then they go. Done
+6. The string of lights ran behind the big set. Only at the sides now. Done
+7. Small window: empty wallpaper above the picture. Very wide window: nothing but bricks at the sides. The awning sits lower; next door has a front door and windows, one with a cat. Done
+8. The small sets were too dark to make out. Done
+9. Small TV on the home page: a green block below the picture that was nothing. A wooden front with the four buttons. Done
+
+Shy one (repairs only):
+10. The band of its earmuffs ended in the air instead of going over its head. Done
+
+Ice cave:
+11. Penguins seen from behind were dark blobs; they waddled in two steps. Eight now, with flippers, light on their edges, and a head that turns. Done
+
+Snowplough:
+12. The mittens on the wheel had no arms. Knitted sleeves. Done
+13. The orange light turned the snowy trees pink. Amber. Done
+14. A stray pixel on top of the wheel and its hub. Done
+15. Found on the way: gaps under the shop front, people and penguins standing in one another, the plough's roof light floating on the small TV. Done
+
+Checked: every state of each, five sizes; 750 checks with a real mouse and keys (all four at 1920x1080 or 2560x1080, shop, ice and shy one also
+at 1100x760, shop in his window size), 0 wrong; old against new in turns: as many pictures a second or more, longest hitch 31 ms (59 once). That day the
+computer gave neither version more than about 90 a second (142 to 144 the round before), so 144 is not confirmed. Not checked: a weak machine.

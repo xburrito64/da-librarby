@@ -98,10 +98,10 @@ function lamp(L, x, base, h) {
 }
 
 /* ---------- Putting a world together ---------- */
-/** Every TV of this theme adds itself here (shy.js, shop.js, ice.js, plough.js). */
+/** Every TV of this theme adds itself here (shy.js, shop.js with folk.js, ice.js, plough.js). */
 const TVS = [];
 function makeWorld(W, H, home, id) {
-  const L = TVS.find((l) => l.id === id), room = newLayer(W, H), set = newLayer(W, H), g = { small: home }, w = { W, H, L, g, room, set, small: home, trees: [], bulbs: [], cord: [], stars: [], smoke: [], bits: [], cap: [], full: [], pile: new Uint8Array(W), out: new ImageData(W, H), A: [.33, .38, .62], cf: [1.05, .56, .16], cl: [.95, .74, .36], muff: 1, ears: 0, flinch: 0, sx: 0, sy: 0 };
+  const L = TVS.find((l) => l.id === id), room = newLayer(W, H), set = newLayer(W, H), g = { small: home }, w = { W, H, L, g, room, set, small: home, trees: [], bulbs: [], cord: [], stars: [], smoke: [], bits: [], cap: [], full: [], pile: new Uint8Array(W), out: new ImageData(W, H), base: new Uint8ClampedArray(W * H * 4), A: [.33, .38, .62], cf: [1.05, .56, .16], cl: [.95, .74, .36], muff: 1, ears: 0, flinch: 0, sx: 0, sy: 0 };
   if (home) { g.ph = Math.round(Math.min(H * .31, W * .5 * 9 / 16)); g.pw = Math.round(g.ph * 16 / 9); g.gy = Math.round(H * .605); g.py = g.gy - g.ph - (L.under ?? 26); g.px = Math.min(W - g.pw - 56, Math.round(W * .6)); if (W < 330) g.px = Math.round((W - g.pw) / 2); }
   else { const [T, B, S] = L.room; g.ph = Math.min(H - T - B, Math.floor((W - S) * 9 / 16)); g.pw = Math.round(g.ph * 16 / 9); g.px = Math.round((W - g.pw) / 2); g.py = Math.round(T + (H - T - B - g.ph) * .62); g.gy = g.py + g.ph + 51; }
   w.hide = [g.px + 4, g.px + g.pw - 4, g.py + 4, g.py + g.ph - 4]; if (home) homeScene(w); L.build(w); return w;
@@ -151,14 +151,14 @@ function rimLight(w, near = w.small ? 4 : 7, k = .5) { const { W, H, g, set } = 
 function makeCap(w) { const { g } = w, n = g.x1 - g.x0 - 6; w.cap = []; for (let i = 0; i < n; i++) { const e = Math.min(i, n - 1 - i); w.cap.push(Math.min(e < 3 ? 2 + e : 9, Math.round((w.small ? 3 : 4) + 1.6 * Math.sin(i / 19) + 1.2 * Math.sin(i / 8 + 1) + noise(i >> 2, 44)))); } w.full = [...w.cap]; }
 
 /* ---------- Every frame of it ---------- */
-/** s: what's going on. {t, col: 12 colours of what's on, lit 0..1, lampOn, sky, dog, wind, flakes, point, bulbs} */
-function drawWorld(w, s) {
-  const { W, H, room, g, wt, wf, wl, zone, out } = w, d = out.data, t = s.t, C = s.col, fire = w.warm ? typeof w.warm === "function" ? w.warm(t) : w.warm : w.fire ? .84 + .12 * noise(t * 9 | 0, 1) + .1 * Math.sin(t * 5) : 0, lampL = s.lampOn ? 1 : 0, S = 7, A = w.A, cf = w.cf, cl = w.cl, M = s.px;
+/** The room in its light, rows ya to yb: the slow part, so the page works it out a slice at a time. */
+function lightRoom(w, s, ya = 0, yb = w.H) {
+  const { W, H, room, g, wt, wf, wl, zone, base: d } = w, t = s.t, C = s.col, fire = burning(w, t), lampL = s.lampOn ? 1 : 0, S = 7, A = w.A, cf = w.cf, cl = w.cl, M = s.px;
   const sky = s.sky !== "clear", au = [];
   if (sky) for (let x = 0; x < W; x++) au.push([w.hz * (w.small ? .42 : .27) + w.hz * (w.small ? .13 : .1) * Math.sin(x * .013 + t * .10) + 5 * Math.sin(x * .041 - t * .16), .5 + .5 * Math.sin(x * .29 + 3 * Math.sin(x * .06 + t * .25) + t * .4), w.hz * (.34 + .09 * Math.sin(x * .021 + t * .07)), w.hz * (w.small ? .74 : .56) + 8 * Math.sin(x * .019 - t * .09), .5 + .5 * Math.sin(x * .23 - 2 * Math.sin(x * .05 - t * .2) + 2)]);
   // (What the TV stands in front of isn't worked out; it only ever moves a few pixels.)
   const [hx0, hx1, hy0, hy1] = w.hide;
-  for (let y = 0, i = 0, o = 0; y < H; y++) for (let x = 0; x < W; x++, i++, o += 4) {
+  for (let y = ya, i = ya * W, o = i * 4; y < yb; y++) for (let x = 0; x < W; x++, i++, o += 4) {
     if (x === hx0 && y >= hy0 && y < hy1) { const n = hx1 - hx0; x += n - 1; i += n - 1; o += (n - 1) * 4; continue; }
     const k = room.k[i]; if (!k) { d[o + 3] = 0; continue; } d[o + 3] = 255; let r = room.c[i * 3], gg = room.c[i * 3 + 1], b = room.c[i * 3 + 2]; const B = B4[(y & 3) * 4 + (x & 3)];
     if (k === SKY) { if (sky) { const a = au[x]; let u = (a[0] - y) / a[2], v = u > 0 && u < 1 ? Math.min(1, u * 9) * (1 - u) ** 1.4 * (.45 + .55 * a[1]) : 0; v = Math.floor(v * 5 * s.aur + B) / 5; let u2 = (a[3] - y) / (a[2] * .7), v2 = u2 > 0 && u2 < 1 ? Math.min(1, u2 * 9) * (1 - u2) ** 1.6 * (.3 + .5 * a[4]) : 0; v2 = Math.floor(v2 * 5 * s.aur + B) / 5; if (v > 0) { const q = clamp(u * 1.5); r += v * (40 + 110 * q); gg += v * (205 - 130 * q); b += v * (120 + 90 * q); } if (v2 > 0) { r += v2 * 60 * u2 + v2 * 10; gg += v2 * 130; b += v2 * 110; } } }
@@ -168,6 +168,12 @@ function drawWorld(w, s) {
       if (qa) { const c = C[Math.min(11, zone[i] + B | 0)]; R += qa * c[0]; G += qa * c[1]; L += qa * c[2]; } if (qe) { R += qe * cf[0]; G += qe * cf[1]; L += qe * cf[2]; } if (ql) { R += ql * cl[0]; G += ql * cl[1]; L += ql * cl[2]; } r *= R; gg *= G; b *= L; }
     else if (!lampL && w.lamp && w.lamp.glass !== false && Math.abs(x - w.lamp.x) < 6 && Math.abs(y - w.lamp.y) < 7) { r *= .2; gg *= .2; b *= .3; }
     d[o] = r; d[o + 1] = gg; d[o + 2] = b; }
+}
+/** How brightly the fire (or whatever is warm) burns right now. */
+const burning = (w, t) => w.warm ? typeof w.warm === "function" ? w.warm(t) : w.warm : w.fire ? .84 + .12 * noise(t * 9 | 0, 1) + .1 * Math.sin(t * 5) : 0;
+/** s: what's going on. {t, col: 12 colours of what's on, lit 0..1, lampOn, sky, dog, wind, flakes, point, bulbs} */
+function drawWorld(w, s, whole = true) {
+  const { W, H, room, g, out } = w, d = out.data, t = s.t, C = s.col, fire = burning(w, t), S = 7; if (whole) lightRoom(w, s); d.set(w.base);
   const put = (x, y, c, a = 1) => { x = Math.round(x); y = Math.round(y); if (x < 0 || y < 0 || x >= W || y >= H) return; const o = (y * W + x) * 4, v = typeof c === "string" ? rgb(c) : c; if (a >= 1 || !d[o + 3]) { d[o] = v[0]; d[o + 1] = v[1]; d[o + 2] = v[2]; } else { d[o] += (v[0] - d[o]) * a; d[o + 1] += (v[1] - d[o + 1]) * a; d[o + 2] += (v[2] - d[o + 2]) * a; } d[o + 3] = 255; };
   const near = (x) => C[clamp((x - g.px) / g.pw, 0, .999) * 12 | 0];
   /** A colour as it looks in this night at x, y. */
@@ -182,11 +188,19 @@ function drawWorld(w, s) {
     for (let i = 0; i < 7; i++) { const u = (t * (.28 + i * .03) + i * .37) % 1; put(x + Math.sin(i * 4 + u * 7) * 7 + u * 12 * s.wind, y - 14 - u * 52, u < .5 ? "#ffd23f" : "#ff7a2e", 1 - u); } }
   for (const e of s.eyes ?? []) { put(e[0], e[1], "#fffbe0"); put(e[0] + 3, e[1], "#fffbe0"); }
 
-  const c = { w, s, d, t, put, near, dim, fire, C, S }; w.now = { ...s, near, dim };
+  const c = { w, s, d, t, dt: Math.min(.1, Math.max(0, t - (w.drawn ?? t))), put, near, dim, fire, C, S }; w.drawn = t; w.now = { ...s, near, dim };
   w.L.draw(c);
   for (let x = 0; x < W; x++) for (let j = 0; j < w.pile[x] / 2; j++) put(x, g.gy + 4 - j, dim(j ? SNOW : SNOW2, x, g.gy, .5));
   for (const b of w.bits) { const c = dim(b.c ?? SNOW, b.x, b.y, .35); put(b.x, b.y, c); if (b.big) { put(b.x + 1, b.y, c); put(b.x, b.y + 1, c); put(b.x + 1, b.y + 1, dim(SNOW2, b.x, b.y, .35)); } }
   return out;
+}
+/** A figure as a little picture of its own, in tonight's light: painted again a few times a second, moved in every frame. The edge that
+ *  faces the picture catches its colours. P: {px, W, H, key}, lit: [base, picture], both three numbers. */
+function figure(q, P, t, [a, c], rim = .5) {
+  const F = q.fig ??= { c: document.createElement("canvas"), key: "", at: -9 }; if (F.key === P.key && t - F.at < .08 && t >= F.at) return F.c; if (F.c.width !== P.W || F.c.height !== P.H) { F.c.width = P.W; F.c.height = P.H; } F.key = P.key; F.at = t;
+  if (!P.map) { const m = P.map = new Int32Array(P.W * P.H).fill(-1); for (const [x, y, v] of P.px) { const X = Math.round(x), Y = Math.round(y); if (X >= 0 && Y >= 0 && X < P.W && Y < P.H) { const r = rgb(v); m[Y * P.W + X] = r[0] << 16 | r[1] << 8 | r[2]; } } P.rim = new Uint8Array(P.W * P.H); for (let y = 0; y < P.H; y++) for (let x = 0; x < P.W; x++) { const i = y * P.W + x; if (m[i] < 0) continue; const o = (n) => [[n, 0], [-n, 0], [0, -n]].some(([b, e]) => x + b < 0 || x + b >= P.W || y + e < 0 || m[i + b + e * P.W] < 0); P.rim[i] = o(1) ? 1 : o(2) ? 2 : 0; } P.img = new ImageData(P.W, P.H); }
+  const d = P.img.data, m = P.map; for (let i = 0, o = 0; i < m.length; i++, o += 4) { const v = m[i]; if (v < 0) { d[o + 3] = 0; continue; } const e = P.rim[i], k = e === 2 ? rim : 0, l = e ? rim * (e === 2 ? 46 : 26) : 0; d[o] = (v >> 16) * (a[0] + c[0] * k) + l * c[0]; d[o + 1] = (v >> 8 & 255) * (a[1] + c[1] * k) + l * c[1]; d[o + 2] = (v & 255) * (a[2] + c[2] * k) + l * c[2]; d[o + 3] = 255; }
+  F.c.getContext("2d").putImageData(P.img, 0, 0); return F.c;
 }
 /** The set itself, wherever it's shaken to. */
 function drawSet({ w, s, d, near, fire, S }) {

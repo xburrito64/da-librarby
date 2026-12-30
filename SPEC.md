@@ -158,7 +158,7 @@ docs/tv/                  mock-up of Da Librarby TV (round 5), Hollow's Eve: loo
                           switch between, three in the theme's own drawing (scenes.ts) and one built and lit in Blender (build/*.py), each
                           lamp a picture of its own (art/) that the page adds up, so they flicker and take the colour of what's on
                           snowdin/: Snowdin's four TVs, drawn and lit pixel by pixel in code (world.js is what they share, then shy.js,
-                          shop.js, ice.js, plough.js: one file per TV, page.html works them; numbers.woff2 is a small own
+                          shop.js (its people: folk.js), ice.js, plough.js: one file per TV, page.html works them; numbers.woff2 is a small own
                           font, made by make-numbers.py, because Pixelify's 5 looks like an S)
                           neon/: Neon's four TVs, each in a drawing style of its own (page.html works them, one file per TV):
                           alley.js + light.js: built in Blender (build/neon.py), every lamp a picture of its own (art/neon/) added up on
@@ -1372,7 +1372,7 @@ all kept, approved 2026-12-27), then Snowdin (`docs/tv/snowdin/`: four TVs, the 
 swapped for a snowplough on 2026-12-28), then Neon (`docs/tv/neon/`: four TVs, accepted
 2026-12-28), then Velvet (`docs/tv/velvet/`: four TVs; "not entirely
 happy", to be looked at again when the owner feels like it), then Paper (`docs/tv/paper/`: four TVs, 2026-12-30, waiting for the owner's
-verdict), then Mochi (`docs/tv/mochi/`: four TVs, 2026-12-30; three accepted ("I like them a lot"), the bunny made again in Blender the same day: "this is great"). A quality check of all 24, theme by theme, is under way (`docs/plans/tv-quality-check.md`): Hollow's Eve done 2026-12-31 (his four wishes on it included), Snowdin next, once the owner says so. All six themes have their TVs now;
+verdict), then Mochi (`docs/tv/mochi/`: four TVs, 2026-12-30; three accepted ("I like them a lot"), the bunny made again in Blender the same day: "this is great"). A quality check of all 24, theme by theme, is under way (`docs/plans/tv-quality-check.md`): Hollow's Eve done 2026-12-31 (his four wishes on it included), Snowdin done the same day, waiting for his word; then Velvet, Neon, Paper, Mochi. All six themes have their TVs now;
 next is building them into the app. The owner only ever uses Snowdin and Hollow's Eve, so the critique of the other themes' looks is Claude's job. Every theme gets four TVs of its own (owner, 2026-12-27); what the owner decided is in the plan;
 not built until they've said yes to it. The owner is trying controllers for real (Xbox so far, §10.7).
 Night sound has his OK; clear voices in surround too; still to hear: the gentler stereo version (2026-12-27). "Pick together" is
@@ -1425,6 +1425,7 @@ From earlier sessions (owner's wishes or postponed):
 Newest first. One line per change (or batch), dated. Version releases are described in detail in
 `docs/release-notes/`.
 
+- 2026-12-31: Quality check, Snowdin's TVs (mock-ups only): new people at the shop window, everything moves about four times as smoothly (light in slices, figures on a canvas of their own), arms on the snowplough's wheel, turning penguins, a proper band on the shy one's earmuffs, the channel number always readable.
 - **2026-12-31** — Da Librarby TV mock-up (§18): Hollow's Eve after the owner's look: the skeleton hand grips as it used to (no claws, closer to the TV),
   the cat moves smoothly instead of in steps, the roof is the same on both sides, the cobweb beside the TV is gone.
 - **2026-12-30** — Da Librarby TV mock-up (§18): quality check, Hollow's Eve. The 3D one rendered anew: a real cat that watches the mouse, a whole
