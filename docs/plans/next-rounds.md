@@ -256,7 +256,7 @@ the clock; fox, frog, boat, pinwheels, a crane on the frame. Zaps: the picture f
 lands, or closes like a fan; off: folded for the night. For the weak Android TV the valley needs ready-made pictures instead.
 
 **Mochi** (`docs/tv/mochi/`, 2026-12-30; all four at once like Paper; the owner likes wool, sky
-and sweet shop "a lot", those stay as they are; the bunny was "somewhat sloppy" and was made again in Blender the same day): four soft things, each drawn
+and sweet shop "a lot", those stay as they are; the bunny was "somewhat sloppy" and was made again in Blender the same day: "this is great"): four soft things, each drawn
 its own way. **The bunny** (`bunny.js`, `dough.js`, dough): the bunny is the TV, its chin rests on the frame; a bear with cocoa, a chick on its head and a
 seal watch on a fluffy rug. Day, evening and night lights (a mushroom lamp, a string of bulbs). Cheeks, ears, feet and animals can be pulled with the
 mouse and wobble back. Zaps: its tummy swallows the picture, or a puff of flour; off: everybody sleeps and the bunny pulls a patchwork blanket up. **The woolly room**
