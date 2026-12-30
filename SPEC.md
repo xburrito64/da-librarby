@@ -172,7 +172,13 @@ docs/tv/                  mock-up of Da Librarby TV (round 5), Hollow's Eve: loo
                           in strips. Fades in things that pop up are straight ones: round ones cost a hitch the first time.
                           premiere.js: flat art deco. cartoon.js: ink, twelve drawings a second, coloured by what's on ("color" blend).
                           lantern.js: soft light and blurred shadows. ink.js is what the drawn ones share. While loading, every TV draws
-                          a few frames unseen, or the first switch to it freezes for a moment
+                          a few frames unseen, its zaps too, or the first switch or zap freezes for a moment
+                          paper/: Paper's four TVs, what you can do with a sheet of paper. Neon's page and Velvet's ink.js again (build.mjs,
+                          skin.css, home.html). front.js: the page is printed once per edition, only what moves is drawn on top.
+                          doodle.js: ballpoint lines that boil 12 times a second; it also takes the owner's own drawings.
+                          popup.js: layers of card with parallax, five worlds. fold.js: origami in a small WebGL renderer of its own,
+                          made of flat faces, a sun with shadows, no models or textures; the picture's plane never moves, so the
+                          view can shift around it. window.HOMEBOX(w,h) in the page frames the little TV at home
 docs/research/            what other watching apps do and what people wish for (other-apps.md)
 docs/plans/               what's planned next, in rounds (next-rounds.md)
 scripts/
@@ -1191,7 +1197,7 @@ in `C:\Projects`). Nothing in the repo depends on the location; after moving it 
 
 Blender 5.3 (only to rebuild the TV pictures: `blender -b --factory-startup -P docs/tv/build/hollow.py -- OUT_FOLDER 100 160`, then to webp in
 `docs/tv/art`; Neon's alley: `docs/tv/build/neon.py -- OUT 100 110`, about six minutes, then `docs/tv/build/pack-neon.py -- OUT docs/tv/art/neon`;
-Velvet's palace the same way with `palace.py` and `pack-palace.py`, all run by Blender; the mock-up's own fonts `@fontsource/limelight` and `@fontsource/ribeye` come with `npm install`), Rust (rustup), Node.js, Visual Studio C++ build tools, `libmpv-2.dll` in `src-tauri/lib`
+Velvet's palace the same way with `palace.py` and `pack-palace.py`, all run by Blender; the mock-up's own fonts `@fontsource/limelight`, `@fontsource/ribeye`, `@fontsource/unifrakturmaguntia`, `@fontsource/old-standard-tt`, `@fontsource/gochi-hand` and `@fontsource-variable/playfair-display` (all from npm, free licences) come with `npm install`), Rust (rustup), Node.js, Visual Studio C++ build tools, `libmpv-2.dll` in `src-tauri/lib`
 (`scripts/setup-mpv.ps1`, pinned to shinchiro release 20261005, ~120 MB, not in git), `SDL3.dll` beside it
 (`scripts/setup-sdl.ps1`, SDL's own Windows build 3.4.18, 2.8 MB, zlib licence, not in git), `npm install`.
 
@@ -1355,8 +1361,9 @@ to 4 and controller support are built** (2026-12-27; not released on GitHub yet:
 Next: 5, channels: being designed one theme at a time, Hollow's Eve first (`docs/tv/looks/`: four TVs,
 all kept, approved 2026-12-27), then Snowdin (`docs/tv/snowdin/`: four TVs, the fourth
 swapped for a snowplough on 2026-12-28), then Neon (`docs/tv/neon/`: four TVs, accepted
-2026-12-28), then Velvet (`docs/tv/velvet/`: four TVs, the picture palace
-liked, the other three waiting for the owner's verdict), Paper and Mochi. Every theme gets four TVs of its own (owner, 2026-12-27); what the owner decided is in the plan;
+2026-12-28), then Velvet (`docs/tv/velvet/`: four TVs; "not entirely
+happy", to be looked at again when the owner feels like it), then Paper (`docs/tv/paper/`: four TVs, 2026-12-30, waiting for the owner's
+verdict), then Mochi. The owner only ever uses Snowdin and Hollow's Eve, so the critique of the other themes' looks is Claude's job. Every theme gets four TVs of its own (owner, 2026-12-27); what the owner decided is in the plan;
 not built until they've said yes to it. The owner is trying controllers for real (Xbox so far, §10.7).
 Night sound has his OK; clear voices in surround too; still to hear: the gentler stereo version (2026-12-27). "Pick together" is
 talked through with the owner before it's built. Keep it current: tick rounds off there as they're released.
@@ -1408,6 +1415,9 @@ From earlier sessions (owner's wishes or postponed):
 Newest first. One line per change (or batch), dated. Version releases are described in detail in
 `docs/release-notes/`.
 
+- **2026-12-30** — Da Librarby TV mock-up (§18): Paper's four TVs, what you can do with a sheet of paper: the morning paper (printed), the
+  notebook (drawn, and the owner can draw in it too), the pop-up book (cut) and the folded valley (origami in live 3D). Shared page: zaps
+  are drawn once unseen while loading, so the first one doesn't stutter. Velvet's verdict noted.
 - **2026-12-28** — Da Librarby TV mock-up (§18): Velvet's other three TVs, each in a style of its own: the lantern (light and shadow in an
   attic), the old cartoon (black ink, coloured only by what's on) and the premiere (golden art deco). The usher's torch in the picture palace
   shines from its lens now and sweeps over the seats. Two fonts for it (Limelight, Ribeye). The app itself hasn't changed.

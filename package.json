@@ -43,8 +43,12 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@fontsource-variable/playfair-display": "^6.0.1",
+    "@fontsource/gochi-hand": "^6.0.0",
     "@fontsource/limelight": "^6.0.0",
+    "@fontsource/old-standard-tt": "^6.0.1",
     "@fontsource/ribeye": "^6.0.0",
+    "@fontsource/unifrakturmaguntia": "^6.0.0",
     "@tauri-apps/cli": "^2",
     "@types/react": "^19.1.8",
     "@types/react-dom": "^19.1.6",

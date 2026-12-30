@@ -237,14 +237,24 @@ cover the picture completely, so in the app none needs a snapshot of the old one
 mice, in Blender, lit live by the film. A row of them in front with popcorn, some in the boxes, an usher whose eyes and torch follow the
 mouse. Zaps: the curtain closes and opens, or the film gets stuck and burns through (the audience throws popcorn). Off: the house lights
 come up, go out, and one bare bulb stays on, as in real theatres. Own options: house lights, a worn film, the audience, the torch. What's on
-is a silent-film title card, the channel a ticket, the guide a printed programme. The other three
-(waiting for the verdict): **the lantern** (`lantern.js`: a bed sheet in an attic, a turning paper lantern whose shadows walk round the walls,
+is a silent-film title card, the channel a ticket, the guide a printed programme. The owner on all four (2026-12-30):
+"not entirely happy", but moving on; to be looked at again when they feel like it. The other three: **the lantern** (`lantern.js`: a bed sheet in an attic, a turning paper lantern whose shadows walk round the walls,
 hedgehogs watching; zaps: a whale's shadow, the next glass slide; off: blown out, the moon shines on the sheet), **the old cartoon**
 (`cartoon.js`: black ink, everything has a face and bounces to one beat, the TV has arms, shoes and eyes; the only colour is what's on, and it
 leaks out; zaps: the black circle, a pot of ink; off: nightcap, good night), **the premiere** (`premiere.js`: golden art deco, rays in the
 film's colours, searchlights, herons in evening dress arriving; zaps: a fan, a lift; off: "Until tomorrow", one guest waits in the rain).
 All zaps cover the picture completely, so in the app none needs a snapshot of the old one.
-Ideas for the others, each its own thing: Paper the front page itself with a moving photo and pages that turn, Mochi a
+**Paper** (`docs/tv/paper/`, 2026-12-30; the owner doesn't use the theme and asked for extra thought up front, so all four were made at once;
+waiting for the verdict): what you can do with a sheet of paper. **The morning paper** (`front.js`, printed): The Daily Librarby on the
+breakfast table, its photo is the TV. Headline, story and small ads about what's on, a bookworm that eats the story, a crossword that can be
+solved, two photos that are other channels, coffee that leaves rings. Zaps: a new edition spins in, or it's rolled off the press; off:
+"Nothing on tonight". **The notebook** (`doodle.js`, drawn): ballpoint on squared paper; Norbert the stick man lives there; noughts and crosses;
+draw something yourself and it gets eyes and walks off. Zaps: rubbed out and redrawn, a flip book; off: stars that glow, the mouse is
+a torch. **The pop-up book** (`popup.js`, cut): every channel opens in another world (forest, roofs, castle, space, sea). Zaps: the book closes
+and opens elsewhere, a paper tab; off: The end. **The folded valley** (`fold.js`, folded): origami in live 3D with day, evening and lanterns by
+the clock; fox, frog, boat, pinwheels, a crane on the frame. Zaps: the picture folds itself into a crane and flies off while the next one
+lands, or closes like a fan; off: folded for the night. For the weak Android TV the valley needs ready-made pictures instead.
+Ideas for the last one: Mochi a
 bunny that is the TV with friends watching in front of it.
 
 **Decided by the owner (2026-12-27):**
