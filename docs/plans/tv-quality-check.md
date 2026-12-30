@@ -36,4 +36,30 @@ those the critique is Claude's job, and he can say stop at any time.
 
 ## Lists
 
-(filled in per theme during step 2)
+### 1. Hollow's Eve: done 2026-12-30, waiting for his word
+
+The old one (3D, `hollow.py`, `hollow-cat.py`):
+1. Cat was a flat drawing among real things: now a real black cat in the room's own light. It watches the mouse, blinks, yawns, licks its paw,
+   swings its tail, is startled by a channel switch. Done
+2. Four finger bones without a hand: a whole hand with wrist and arm, which goes back behind the TV. Done
+3. Moonlight was a plain white bar: it now falls through a pointed window. Done
+4. Wood looked like plastic: grain, knots, dirt in the corners, worn edges, nailed rails on the wall. Done
+5. Candles burnt out to white: softer light on the wax, wicks and drips to be seen. Done
+6. Pumpkins glowed evenly: a flame inside, thick cut edges. Done
+7. Eye dials were cut off below: moved forward. Little door: hinges and a ring. Done
+8. Very wide windows showed plain black at the sides: the room goes on, with a broom and a trunk. Done
+
+The drawn ones:
+9. Attic: fingers grew out of the wall like hooks: they come round the edge, with knuckles. Done
+10. Big pumpkin: candle smoke was a line: soft puffs, a wick that glows on. Done
+11. Big pumpkin: moonlight on its shoulder was a hard stripe: soft. Done
+12. Ghost's cinema: gravestones were plain slabs: the theme's own (moon, ivy cross, heart). Done
+
+All four:
+13. Typing a channel nobody has put two texts over each other. Done
+14. Switching channels stuttered (up to a second in the attic, at 2560x1440), the first title too: now smooth but for one short hitch
+    (about a tenth of a second) at the first switch of some. Done
+
+Checked: every state of each at five sizes; 190 real clicks at 1920x1080 (all four), the same at 1100x760 (attic, cinema, old one) and
+2560x1080 (pumpkin, old one); 300 clicks on the cat; 142 to 144 pictures a second at rest at 2560x1440 (attic, old one). Not checked: a
+weak machine.
