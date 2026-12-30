@@ -180,8 +180,10 @@ docs/tv/                  mock-up of Da Librarby TV (round 5), Hollow's Eve: loo
                           made of flat faces, a sun with shadows, no models or textures; the picture's plane never moves, so the
                           view can shift around it. window.HOMEBOX(w,h) in the page frames the little TV at home
                           mochi/: Mochi's four TVs, four soft things. Neon's page and Velvet's ink.js again; window.HOMEROUND rounds the
-                          little TV's corners. bunny.js (dough): shapes from formulas, turned into meshes while loading, with springs, so
-                          they can be pulled. knit.js (wool): the room is a small drawing, one dot per stitch, 12 times a second; a shader
+                          little TV's corners. bunny.js + dough.js (dough): everybody modelled and lit in Blender (build/bunny.py,
+                          packed by build/pack-bunny.py into art/mochi/bunny/), each part by itself and once per kind of light
+                          (sun, low sun, sky, picture, lamps); the page adds the lights up and turns, squashes and pulls the parts
+                          as soft sheets. Turning heads, the chick's spin and the seal's roll are rows of pictures. knit.js (wool): the room is a small drawing, one dot per stitch, 12 times a second; a shader
                           turns the dots into knitting. cloud.js (watercolour): painted in thin washes while loading, then only moved.
                           treats.js (stickers): plum outline, white edge. Every effect that covers the picture is baked once, never
                           clipped or filled with a pattern live: that costs a hitch the first time. Each file is one block, so names
@@ -1204,7 +1206,7 @@ in `C:\Projects`). Nothing in the repo depends on the location; after moving it 
 
 Blender 5.3 (only to rebuild the TV pictures: `blender -b --factory-startup -P docs/tv/build/hollow.py -- OUT_FOLDER 100 160`, then to webp in
 `docs/tv/art`; Neon's alley: `docs/tv/build/neon.py -- OUT 100 110`, about six minutes, then `docs/tv/build/pack-neon.py -- OUT docs/tv/art/neon`;
-Velvet's palace the same way with `palace.py` and `pack-palace.py`, all run by Blender; the mock-up's own fonts `@fontsource/limelight`, `@fontsource/ribeye`, `@fontsource/unifrakturmaguntia`, `@fontsource/old-standard-tt`, `@fontsource/gochi-hand` and `@fontsource-variable/playfair-display` (all from npm, free licences) come with `npm install`), Rust (rustup), Node.js, Visual Studio C++ build tools, `libmpv-2.dll` in `src-tauri/lib`
+Velvet's palace the same way with `palace.py` and `pack-palace.py`; Mochi's bunny with `bunny.py -- OUT 1 80 PART` once per part (plate, body, bits, tum, bear, chick, seal; two at a time, three fill the graphics memory), then `pack-bunny.py -- OUT docs/tv/art/mochi/bunny`; all run by Blender; the mock-up's own fonts `@fontsource/limelight`, `@fontsource/ribeye`, `@fontsource/unifrakturmaguntia`, `@fontsource/old-standard-tt`, `@fontsource/gochi-hand` and `@fontsource-variable/playfair-display` (all from npm, free licences) come with `npm install`), Rust (rustup), Node.js, Visual Studio C++ build tools, `libmpv-2.dll` in `src-tauri/lib`
 (`scripts/setup-mpv.ps1`, pinned to shinchiro release 20261005, ~120 MB, not in git), `SDL3.dll` beside it
 (`scripts/setup-sdl.ps1`, SDL's own Windows build 3.4.18, 2.8 MB, zlib licence, not in git), `npm install`.
 
@@ -1370,7 +1372,7 @@ all kept, approved 2026-12-27), then Snowdin (`docs/tv/snowdin/`: four TVs, the 
 swapped for a snowplough on 2026-12-28), then Neon (`docs/tv/neon/`: four TVs, accepted
 2026-12-28), then Velvet (`docs/tv/velvet/`: four TVs; "not entirely
 happy", to be looked at again when the owner feels like it), then Paper (`docs/tv/paper/`: four TVs, 2026-12-30, waiting for the owner's
-verdict), then Mochi (`docs/tv/mochi/`: four TVs, 2026-12-30, waiting for the owner's verdict). All six themes have their TVs now;
+verdict), then Mochi (`docs/tv/mochi/`: four TVs, 2026-12-30; three accepted ("I like them a lot"), the bunny made again in Blender, waiting for the owner's verdict). All six themes have their TVs now;
 next is building them into the app. The owner only ever uses Snowdin and Hollow's Eve, so the critique of the other themes' looks is Claude's job. Every theme gets four TVs of its own (owner, 2026-12-27); what the owner decided is in the plan;
 not built until they've said yes to it. The owner is trying controllers for real (Xbox so far, §10.7).
 Night sound has his OK; clear voices in surround too; still to hear: the gentler stereo version (2026-12-27). "Pick together" is
@@ -1423,6 +1425,9 @@ From earlier sessions (owner's wishes or postponed):
 Newest first. One line per change (or batch), dated. Version releases are described in detail in
 `docs/release-notes/`.
 
+- **2026-12-30** — Da Librarby TV mock-up (§18): Mochi's bunny made again from scratch in Blender, after the owner found the first one
+  sloppy (clipping, rough shapes). A proper head that rests on the picture, soft real light for day, evening and night, a bear with cocoa, a
+  fluffy rug, a patchwork blanket for nap time. The other three stay as they are.
 - **2026-12-30** — Da Librarby TV mock-up (§18): Mochi's four TVs, four soft things: the bunny (live 3D dough that can be pulled), the woolly
   room (knitted stitch by stitch, can be unravelled), the painted sky (watercolour, sheep to count) and the sweet shop (stickers, a belt of
   sweets to eat). With it all six themes have four TVs. The app itself hasn't changed.

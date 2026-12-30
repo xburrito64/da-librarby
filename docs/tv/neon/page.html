@@ -85,7 +85,7 @@ function frame(now){const t=now/1000,dt=Math.min(.05,(now-last)/1000);last=now;w
   drawFx(now);
   if(now-lastS>32){lastS=now;px.drawImage($("#pic"),0,0,96,54);px.drawImage($("#fx"),0,0,96,54);sx.imageSmoothingQuality="high";sx.drawImage(pic,0,0,CX,CY);const d=sx.getImageData(0,0,CX,CY).data;for(let i=0;i<32;i++)for(let k=0;k<3;k++){const v=lin(d[i*4+k])*1.25;colors[i*3+k]+=(v-colors[i*3+k])*.55}}
   lit+=((on?1:0)-lit)*(on?.2:.35);
-  if(window.ready&&!(wide&&!A)){const c=$('#'+L.canvas),q=Math.min(devicePixelRatio,2560/innerWidth),w=Math.round(innerWidth*q),h=Math.round(innerHeight*q);for(const v of[c,...(L.over?[$('#'+L.over)]:[])])if(v.width!==w||v.height!==h){v.width=w;v.height=h}L.draw(now,t,dt,q,w,h)}
+  if(window.ready&&(L.live||!(wide&&!A))){const c=$('#'+L.canvas),q=Math.min(devicePixelRatio,2560/innerWidth),w=Math.round(innerWidth*q),h=Math.round(innerHeight*q);for(const v of[c,...(L.over?[$('#'+L.over)]:[])])if(v.width!==w||v.height!==h){v.width=w;v.height=h}L.draw(now,t,dt,q,w,h)}
   requestAnimationFrame(frame)}
 function nobody(c,t){if(L.nobody)return L.nobody(c,t);c.fillStyle="#080511";c.fillRect(0,0,640,360);c.strokeStyle="rgba(255,63,212,.5)";c.lineWidth=1.5;for(let i=-9;i<10;i++){c.beginPath();c.moveTo(320+i*14,206);c.lineTo(320+i*110,360);c.stroke()}for(let i=0;i<8;i++){const u=((i+t*.7)%8)/8,y=206+154*u*u;c.beginPath();c.moveTo(0,y);c.lineTo(640,y);c.stroke()}c.fillStyle="#2fe4ff";c.font="700 54px Chakra";c.textAlign="center";c.fillText("NOBODY'S HERE",320,130);c.font="500 19px Mono";c.fillStyle="#a79ecb";c.fillText("...but the lights are on",320,166)}
 /* ---------- Which of the four ---------- */
