@@ -77,8 +77,7 @@ def curl(x, z, s, k=1.0):
     tube([(x - s * .1 * k, -.74, z - .1 * k), (x + s * .1 * k, -.76, z + .02 * k), *pts], .085 * k, OAK, lambda t: 1.25 - t * .75, 5)
     ball((pts[-1][0], -.8, pts[-1][2]), .075 * k, BRASS, 3)
 for s in (-1, 1):
-    for t in range(2, 25, 4):
-        if s < 0 and t < 7: continue  # (that's where the cat sits)
+    for t in range(10, 25, 4): # (none further down, on either side: the cat sits there, and both halves have to be alike)
         x, z = g[t]; curl(s * (x + .02), z + .22, s, 1.05)
 lathe([(0, .62), (.05, .56), (.16, .42), (.18, .34), (.08, .26), (.14, .16), (.15, .08), (.1, 0)], (0, -.7, peak + .2), BRASS, 24)
 # ---------- The frame round the glass ----------
@@ -212,19 +211,18 @@ def bone(a, b, r, hinge=(0, 0, 1), r2=None, claw=False):
 def chain(pts, rs, hinge=(0, 0, 1)):
     gap = .02
     for i, (a, b) in enumerate(zip(pts, pts[1:])): a, b = Vector(a), Vector(b); d = (b - a).normalized() * gap; bone(a + d, b - d, rs[i], hinge, None, i == len(pts) - 2)
-WR = Vector((11.72, -.62, .10))
-for k, (z, reach, c) in enumerate(((1.02, .0, .70), (.50, .34, .28), (-.03, .28, -.12), (-.52, -.18, -.50))): # four fingers over the edge: knuckle, two bends, tip
-    chain([(11.30 - .06 * k, -.86, c * .72 + .10), (10.22, -1.28, z)], [.155]); chain([(10.20, -1.30, z), (9.46 - reach * .3, -1.74 - .05 * (k % 2), z + .06), (8.86 - reach * .8, -1.60, z + .02), (8.50 - reach, -1.12, z - .10)], [.142, .125, .108])
-chain([(11.36, -.98, .72), (10.72, -1.34, 1.30)], [.165]); chain([(10.70, -1.36, 1.32), (10.12, -1.56, 1.68), (9.60, -1.24, 1.84)], [.150, .13], (.6, 0, .8)) # its thumb
-for k, (x, y, z, r) in enumerate(((11.52, -.92, .56, .17), (11.45, -.92, .28, .17), (11.42, -.88, .0, .165), (11.42, -.82, -.24, .15), (11.78, -.84, .44, .19), (11.72, -.82, .13, .185), (11.68, -.76, -.14, .155))): ball((x, y, z), r, BONE, 4, (1, .9, 1.02), .22, 1.6, k)
-def forearm(EL, d):
-    """The two bones of its arm, down to the elbow at EL."""
-    out = []
-    for a, b, ra, rb, bow in (((12.02, -.70, .22), EL + d + Vector((.0, .0, .08)), .245, .19, .0), ((11.70, -.58, -.34), EL - d, .165, .26, -.12)):
+WR = Vector((10.72, .92, .16)) # its wrist: beside the TV and a little behind it, so that the hand stays close
+for k, (z, reach) in enumerate(((1.55, .0), (.88, .35), (.20, .30), (-.42, -.15))): # four fingers round the edge: knuckle, two bends, tip
+    d = (k - 1.5) * -.13; K0 = (10.02, -.93, z - .34); base = (WR.x - .16 + .03 * k, WR.y - .42, WR.z + .40 - .27 * k)
+    chain([base, K0], [.165]); chain([K0, (9.30 - reach * .5, -1.62, z - .02 + d * .5), (8.70 - reach, -1.44, z - .02 + d), (8.30 - reach, -1.10, z - .14 + d)], [.158, .136, .112])
+chain([(WR.x - .30, WR.y - .25, WR.z + .55), (10.05, .75, 1.35)], [.16]) # its thumb holds on at the back
+for k, (x, y, z, r) in enumerate(((-.10, -.30, .36, .17), (-.07, -.30, .11, .17), (-.04, -.28, -.15, .165), (-.02, -.24, -.38, .145), (.0, -.10, .30, .185), (.03, -.08, .02, .185), (.03, -.04, -.24, .16))): ball((WR.x + x, WR.y + y, WR.z + z), r, BONE, 4, (.92, 1, 1.02), .22, 1.6, k)
+def forearm(a0, b0, EL, d):
+    """The two bones of its arm, from the wrist to the elbow at EL."""
+    for a, b, ra, rb, bow in ((a0, EL + d, .235, .19, .05), (b0, EL - d, .165, .25, -.10)):
         a = np.array(a); b = np.array(b); m = (a + b) / 2 + np.array([bow, -.05, bow * .6]); lo, hi = np.minimum(np.minimum(a, b), m) - .5, np.maximum(np.maximum(a, b), m) + .5
-        out.append(shape("armbone", lambda x, y, z: melt(np.minimum(limb(x, y, z, a, m, ra * .60, .118), limb(x, y, z, m, b, .118, rb * .60)), melt(blob(x, y, z, a, (ra * 1.0, ra * .9, ra * .85)), blob(x, y, z, b, rb), .1), .16), tuple(lo), tuple(hi), .03 if SCALE > 60 else .05, BONE))
-    return out
-forearm(Vector((8.7, 3.4, -3.6)), Vector((.10, .05, -.22))) # back behind the TV, where the rest of it is
+        shape("armbone", lambda x, y, z: melt(np.minimum(limb(x, y, z, a, m, ra * .60, .118), limb(x, y, z, m, b, .118, rb * .60)), melt(blob(x, y, z, a, (ra * 1.0, ra * .9, ra * .85)), blob(x, y, z, b, rb), .1), .16), tuple(lo), tuple(hi), .03 if SCALE > 60 else .05, BONE)
+forearm(WR + Vector((.06, .16, .14)), WR + Vector((.02, .20, -.36)), Vector((10.15, 2.3, -4.9)), Vector((.17, -.05, .06))) # and on behind the TV, where the rest of it is
 ROOM = []; before = set(bpy.context.scene.objects)
 # ---------- The attic ----------
 RAIL = old("rail", (.012, .008, .017), (.125, .08, .14), (.18, .12, .19), "x", .72, 0, .62, .8, .4, .05, .2)
@@ -236,7 +234,6 @@ for z in (-1.6, 7.4):
     for k in range(-2, 3): box(k * 11.3 - 5.63, k * 11.3 + 5.63, 4.6, 5.2, z, z + .75, RAIL, .08)
 for i in range(5): box(-30, 30, -6.6 + i * 1.9, -6.6 + i * 1.9 + 1.86, -7.0, -6.5, FLOOR, .06)
 box(-30, 30, -6.75, -6.45, -7.5, -6.56, FLOOR, .1)
-web(9.9, -.4, 5.4, math.pi * 1.5, math.pi * 2, 3.0, 6, 8, 3)
 # ---------- Pumpkins ----------
 PUMP = mat("pump", (.55, .11, .01), .32, sss=.05, coat=.35, bump=(6, .12)); INSIDE = mat("inside", (.9, .34, .05), .8, emit=(1, .4, .045), strength=1); FLESH = mat("flesh", (.95, .5, .12), .5, sss=.2); STEM = mat("stem", (.05, .06, .02), .7, bump=(7, .6)); _t = INSIDE.node_tree; _n = _t.nodes; _c, _d, _r = (_n.new("ShaderNode" + k) for k in ("TexCoord", "VectorMath", "ValToRGB")); _d.operation = "DISTANCE"; _d.inputs[1].default_value = (0, .1, -.36); _t.links.new(_c.outputs["Object"], _d.inputs[0]); _t.links.new(_d.outputs["Value"], _r.inputs[0]); _t.links.new(_r.outputs[0], _n["Principled BSDF"].inputs["Emission Color"])
 _e = _r.color_ramp.elements; _e[0].position, _e[1].position = .5, 1.15; _e[0].color, _e[1].color = (1, .66, .20, 1), (.80, .16, .012, 1); _q = _e.new(.78); _q.color = (1, .42, .06, 1)

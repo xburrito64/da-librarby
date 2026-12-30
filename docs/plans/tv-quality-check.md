@@ -36,7 +36,7 @@ those the critique is Claude's job, and he can say stop at any time.
 
 ## Lists
 
-### 1. Hollow's Eve: done 2026-12-30, waiting for his word
+### 1. Hollow's Eve: done 2026-12-31, waiting for his word
 
 The old one (3D, `hollow.py`, `hollow-cat.py`):
 1. Cat was a flat drawing among real things: now a real black cat in the room's own light. It watches the mouse, blinks, yawns, licks its paw,
@@ -59,6 +59,14 @@ All four:
 13. Typing a channel nobody has put two texts over each other. Done
 14. Switching channels stuttered (up to a second in the attic, at 2560x1440), the first title too: now smooth but for one short hitch
     (about a tenth of a second) at the first switch of some. Done
+
+His word on it (2026-12-30): "the rest is all very good", but four things, all on the old one:
+15. The hand: he liked the old grip more, without claws, and it went too far outside. The fingers are back where they were, with real bones; the
+    back of the hand and the arm stay close to the TV. Done
+16. The cat moved in steps (its tail had 24 pictures, a yawn four). The page now blends and turns its pictures on the graphics card and bends
+    one single tail: a new picture every frame, jumps an eighth of what they were. Done
+17. The roof wasn't symmetrical (two curls left out for the cat): four on each side now. Done
+18. The cobweb right of the TV hung on nothing: gone. Done
 
 Checked: every state of each at five sizes; 190 real clicks at 1920x1080 (all four), the same at 1100x760 (attic, cinema, old one) and
 2560x1080 (pumpkin, old one); 300 clicks on the cat; 142 to 144 pictures a second at rest at 2560x1440 (attic, old one). Not checked: a

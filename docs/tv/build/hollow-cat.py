@@ -1,8 +1,8 @@
-"""The black cat on the old TV, in the light of hollow.py's room: many small pictures (heads that look everywhere, a yawn, a lick, a swinging tail) that the page puts together.
-blender -b --factory-startup -P docs/tv/build/hollow-cat.py -- OUT SCALE SAMPLES none [look|all] [0/2]   (then pack-cat.py; 0/2 and 1/2: half of the pictures each, so that two can run at once)"""
+"""The black cat on the old TV, in the light of hollow.py's room: many small pictures (heads that look everywhere, a yawn, a lick, a paw, one tail that the page bends) that the page puts together and blends, so that it moves smoothly.
+blender -b --factory-startup -P docs/tv/build/hollow-cat.py -- OUT SCALE SAMPLES none [look|all|tail] [0/2]   (then pack-cat.py; 0/2 and 1/2: half of the pictures each, so that two can run at once)"""
 import sys, os, json, math, numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
-PART = [int(q) for q in sys.argv.pop().split("/")] if "/" in sys.argv[-1][:4] else [0, 1]; WHAT = sys.argv[-1] if sys.argv[-1] in ("look", "all") else "all"; COUNT = [0]
+PART = [int(q) for q in sys.argv.pop().split("/")] if "/" in sys.argv[-1][:4] else [0, 1]; WHAT = sys.argv[-1] if sys.argv[-1] in ("look", "all", "tail") else "all"; COUNT = [0]
 import hollow as H, bpy
 from mathutils import Vector, Euler
 from grown import *
@@ -60,12 +60,13 @@ T1 = shape("tongue", lambda x, y, z: ball(x, y, z, (0, -.13, -.012), (.052, .12,
 CAT.matrix_world = CAT.matrix_world
 for o in (BODY, BF, *ARM, HEAD): o.parent = CAT
 CAT.location = (X0, Y0, Z0); CAT.rotation_euler = (0, 0, rad(8)); CAT.scale = (K, K, K)
-# ---------- Tail: out at its side, over the edge, and swinging ----------
-def tail(t):
-    a = math.sin(t * 2 * math.pi); b = math.sin(t * 2 * math.pi - 1.0); c = math.sin(t * 2 * math.pi - 1.9); P = np.array([(.30, .55, .16), (.60, .30, .12), (.72, -.10, .11), (.74, -.42, .07), (.74 + a * .04, -.61, -.14), (.74 + a * .12, -.64, -.42), (.76 + a * .18 + b * .08, -.64, -.68), (.83 + a * .18 + b * .18 + c * .05, -.66, -.88), (.97 + a * .14 + b * .24 + c * .12, -.68, -.93)], float); P[:, 0] *= -1
+# ---------- Tail: out at its side and straight down over the edge; the page swings it ----------
+def tail():
+    P = np.array([(.30, .55, .16), (.60, .30, .12), (.72, -.10, .11), (.74, -.42, .07), (.74, -.61, -.14), (.745, -.64, -.42), (.75, -.64, -.68), (.765, -.65, -.88), (.785, -.66, -1.05)], float); P[:, 0] *= -1
     def cat(u): i = min(int(u), len(P) - 2); f = u - i; p = [P[max(0, min(len(P) - 1, i + k))] for k in (-1, 0, 1, 2)]; return .5 * (2 * p[1] + (p[2] - p[0]) * f + (2 * p[0] - 5 * p[1] + 4 * p[2] - p[3]) * f * f + (3 * p[1] - p[0] - 3 * p[2] + p[3]) * f ** 3)
     n = 40; Q = [cat(u) for u in np.linspace(0, len(P) - 1, n)]; o = H.tube([tuple(q) for q in Q], .078, SKIN, lambda t: 1 - .28 * t if t < .93 else .75 * (1 - (t - .93) / .07 * .8), 5); dg = bpy.context.evaluated_depsgraph_get(); me = bpy.data.meshes.new_from_object(o.evaluated_get(dg)); bpy.data.objects.remove(o); o = bpy.data.objects.new("tail", me); S.collection.objects.link(o); A = np.array(Q)
     def flow(p): k = np.argmin(((p[:, None] - A[None]) ** 2).sum(2), 1).clip(0, n - 2); return A[k + 1] - A[k]
+    W['tail'] = [list(np.array(H.seen(*(CAT.matrix_world @ Vector(q)))) - np.array(H.seen(X0, Y0, Z0))) for q in Q]
     q = fur(o, int(15000 * many), lambda p: .085 + 0 * p[:, 0], flow, FUR, .0058, .55, 8, .14); 
     for w in (o, q): w.parent = CAT
     return [o, q]
@@ -95,24 +96,33 @@ def look(yaw, pitch, roll=0): HEAD.rotation_euler = Euler((rad(pitch), rad(roll)
 def eyes(): return [[round(q, 3) for q in np.array(H.seen(*(HEAD.matrix_world @ Vector((sx * .158, -.345, .035))))) - np.array(H.seen(X0, Y0, Z0))] for sx in (-1, 1)]
 B = dict(all=(-1.3, .95, -1.0, 2.05), head=(-.56, .62, .86, 2.02), body=(-.74, .74, -.1, 1.6), arm=(-.62, .4, -.1, 1.6), tail=(-1.3, 0, -1.0, .42)); W = {"boxes": B, "at": H.seen(X0, Y0, Z0), "heads": []}
 if WHAT == "look":
-    T = tail(.1); look(0, 6); box2(*B["all"]); shot("look0", cat_all()); look(28, 18, 4); shot("look1", cat_all())
+    T = tail(); look(0, 6); box2(*B["all"]); shot("look0", cat_all()); look(28, 18, 4); shot("look1", cat_all())
+elif WHAT == "tail": # (only that one again)
+    box2(*B["tail"]); T = tail(); shot("tail-000", T); q = os.path.join(H.OUT, "cat.json"); W = {**json.load(open(q)), "tail": W["tail"]}; json.dump(W, open(q, "w"))
 else:
-    YAW, PITCH = (-36, -27, -18, -9, 0, 9, 18, 27, 36), (-12, 0, 12, 24, 36); W['k'] = H.SCALE; W["yaw"], W["pitch"] = YAW, PITCH; n = 0
-    def head_shot(k): shot(f"head-{k:03}", under(HEAD)); W["heads"].append(eyes())
+    YAW, PITCH = tuple(range(-36, 37, 6)), tuple(range(-12, 37, 8)); W['k'] = H.SCALE; W["yaw"], W["pitch"] = YAW, PITCH; n = 0; bpy.context.view_layer.update()
+    W["middle"] = list(np.array(H.seen(*(CAT.matrix_world @ HC))) - np.array(H.seen(X0, Y0, Z0))); W["round"] = .355 * K
+    def head_shot(name="head"):
+        global n
+        shot(f"head-{n:03}", under(HEAD)); W["heads"].append(eyes()); n += 1
+    def mouth(a, tongue=0): JP.rotation_euler = (rad(a), 0, 0); T1.location = (0, -.10 * tongue, .012 * min(1, tongue * 4))
     box2(*B["head"])
     for p in PITCH:
-        for y in YAW: look(y, p); head_shot(n); n += 1
-    W["ear"] = n
-    for a in (10, 24, 14): look(0, 6); EARS[1].rotation_euler = (rad(a * .6), rad(a), 0); head_shot(n); n += 1
-    EARS[1].rotation_euler = (0, 0, 0); W["yawn"] = n
-    for a in (.25, .6, 1, .85): look(0, 6 - 9 * a); JP.rotation_euler = (rad(52 * a), 0, 0); MO.scale = (1 - .1 * a, 1, 1 + 2.1 * a); MO.location = (0, -.23 + .02 * a, -.165 - .095 * a); [setattr(e, "rotation_euler", (rad(-16 * a), 0, 0)) for e in EARS]; head_shot(n); n += 1
-    MO.scale = (1, 1, 1); MO.location = (0, -.23, -.165); JP.rotation_euler = (0, 0, 0); [setattr(e, "rotation_euler", (0, 0, 0)) for e in EARS]; W["lick"] = n
-    for y, p, a in ((-10, 20, .1), (-14, 28, .4), (-14, 20, .4)): look(y, p, -5); JP.rotation_euler = (rad(20 * a), 0, 0); T1.location = (0, -.10 * (a > .2), .012); head_shot(n); n += 1
-    JP.rotation_euler = (0, 0, 0); T1.location = (0, 0, 0); look(0, 6); box2(*B["body"]); shot("body-000", [BODY, BF]); [setattr(o, "hide_render", True) for o in ARM]; shot("body-001", [BODY, BF]); [setattr(o, "hide_render", False) for o in ARM]; box2(*B["arm"])
+        for y in YAW: look(y, p); head_shot()
+    W["ear"] = [n, 6]
+    for i in range(6): a = 24 * i / 5; look(0, 6); EARS[1].rotation_euler = (rad(a * .6), rad(a), 0); head_shot()
+    EARS[1].rotation_euler = (0, 0, 0); W["yawn"] = [n, 12]
+    for i in range(12): a = i / 11; look(0, 6 - 9 * a); mouth(52 * a); MO.scale = (1 - .1 * a, 1, 1 + 2.1 * a); MO.location = (0, -.23 + .02 * a, -.165 - .095 * a); [setattr(e, "rotation_euler", (rad(-16 * a), 0, 0)) for e in EARS]; head_shot()
+    MO.scale = (1, 1, 1); MO.location = (0, -.23, -.165); [setattr(e, "rotation_euler", (0, 0, 0)) for e in EARS]; W["bow"] = [n, 9]
+    for i in range(9): a = i / 8; look(-14 * a, 6 + 22 * a, -5 * a); mouth(4 * a, .25 * a); head_shot() # down to its paw
+    W["lick"] = [n, 7]
+    for i in range(7): a = i / 6; look(-14, 28 - 10 * a, -5); mouth(4 + 6 * a, .25 + .75 * math.sin(a * math.pi * .75)); head_shot() # and up along it
+    mouth(0); look(0, 6); box2(*B["body"]); shot("body-000", [BODY, BF]); [setattr(o, "hide_render", True) for o in ARM]; shot("body-001", [BODY, BF]); [setattr(o, "hide_render", False) for o in ARM]; box2(*B["arm"])
     BODY.is_holdout = BF.is_holdout = True; shot("arm-000", ARM + [BODY, BF])  # (what of the leg is inside the body stays unseen)
-    for k, u in enumerate((.35, .75, 1, .93)):
-        [bpy.data.objects.remove(o) for o in ARM]; m = lambda a, b: tuple(a[i] + (b[i] - a[i]) * u for i in range(3)); ARM = arm((m((-.17, -.16, .98), (-.19, -.20, .98)), m((-.16, -.32, .52), (-.30, -.50, .86)), m((-.145, -.37, .12), (-.10, -.70, 1.34 + (.06 if k == 3 else 0))))); [setattr(o, "parent", CAT) for o in ARM]; shot(f"arm-{k + 1:03}", ARM + [BODY, BF])
-    BODY.is_holdout = BF.is_holdout = False; box2(*B["tail"])
-    for k in range(24): T = tail(k / 24); shot(f"tail-{k:03}", T); [bpy.data.objects.remove(o) for o in T]
+    W["arm"] = [0, 25]; W["wash"] = [24, 6]
+    for i in range(1, 30):
+        u = min(1, i / 24); w = max(0, (i - 24) / 5); u -= .07 * w
+        [bpy.data.objects.remove(o) for o in ARM]; m = lambda a, b: tuple(a[i] + (b[i] - a[i]) * u for i in range(3)); ARM = arm((m((-.17, -.16, .98), (-.19, -.20, .98)), m((-.16, -.32, .52), (-.30, -.50, .86)), m((-.145, -.37, .12), (-.10, -.70, 1.34 + .06 * w)))); [setattr(o, "parent", CAT) for o in ARM]; shot(f"arm-{i:03}", ARM + [BODY, BF])
+    BODY.is_holdout = BF.is_holdout = False; box2(*B["tail"]); T = tail(); shot("tail-000", T)
     if PART[0] == 0: json.dump(W, open(os.path.join(H.OUT, "cat.json"), "w"))
 print("CAT", H.seen(X0, Y0, Z0))
