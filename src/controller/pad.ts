@@ -120,7 +120,7 @@ function press(button: PadButton, repeat: boolean) {
   pickUp();
   // (Lets whatever goes by "was it the keyboard?" know it wasn't the mouse.)
   (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent("keydown", { key: "Gamepad", bubbles: true }));
-  const look = woke && button === "ok" && !document.querySelector(".player:not(.player--corner)");
+  const look = woke && button === "ok" && !document.querySelector(".player:not(.player--corner), .tv-over.is-big");
   handlers.some((h) => h({ button, repeat, look }));
   listeners.forEach((l) => l("press"));
 }
@@ -174,12 +174,13 @@ const ECHO_MS = 120;
 const SWEEP = 24;
 const SWEEP_PAUSE_MS = 300;
 
-function watchTheMouse() {
+/** Also in the frame of the TV, which has a window of its own. */
+export function watchMouse(where: Window = window) {
   let moved = 0;
   let last = 0;
   let from: { x: number; y: number } | null = null;
   const echo = () => on && (performance.now() - lastTouch < ECHO_MS || held.size > 0 || stick != null);
-  window.addEventListener(
+  where.addEventListener(
     "mousemove",
     (e) => {
       if (!on || !e.isTrusted || echo()) return;
@@ -202,7 +203,7 @@ function watchTheMouse() {
     },
     true,
   );
-  window.addEventListener(
+  where.addEventListener(
     "pointerdown",
     (e) => {
       if (!e.isTrusted || echo()) return;
@@ -219,7 +220,7 @@ function watchTheMouse() {
     },
     true,
   );
-  window.addEventListener(
+  where.addEventListener(
     "keydown",
     (e) => {
       if (!on || !e.isTrusted) return;
@@ -296,7 +297,7 @@ export function initPad() {
     settings = { ...PAD_DEFAULTS, ...saved };
     tell();
   });
-  watchTheMouse();
+  watchMouse();
   void listen<PadState>("controller", (e) => hear(e.payload));
   invoke<PadState | null>("controller_state")
     .then((s) => s && !state && hear(s))

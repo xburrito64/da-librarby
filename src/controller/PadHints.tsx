@@ -5,6 +5,7 @@ import { hintsHere } from "./moving";
 import { onPad, usePad } from "./pad";
 import { PadSignFor } from "./PadSign";
 import { playerHints } from "./usePadPlayer";
+import { tvHints } from "../tv/usePadTv";
 import type { PadButton } from "./rules";
 import "./controller.css";
 
@@ -13,7 +14,7 @@ export default function PadHints() {
   const [hints, setHints] = useState<[PadButton, string][]>([]);
   useEffect(() => {
     const look = () => {
-      const next = document.querySelector(".pad-keys") ? [] : (playerHints() ?? hintsHere());
+      const next = document.querySelector(".pad-keys") ? [] : (playerHints() ?? tvHints() ?? hintsHere());
       setHints((was) => (JSON.stringify(was) === JSON.stringify(next) ? was : next));
     };
     if (!on) return;

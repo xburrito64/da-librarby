@@ -24,21 +24,21 @@ Decided while building:
 Steps: 1 what's on and the diary (Rust, tests) · 2 small frames · 3 pages in the app · 4 Home and going in · 5 controller ·
 6 all six themes looked at, checks, installed · 7 sounds (sound-check skill), after he has seen it.
 
-## Where it stands (paused 2026-12-31, on the branch `tv-in-the-app`; master is untouched)
+## Where it stands (2026-12-31, on the branch `tv-in-the-app`; master is untouched)
 
-Done: step 1 (`library/tv.rs`, tables of schema 21, 8 tests, tried on a copy of the real library) and step 2 (`feed.rs`, `Canvas` in
-`mpv.rs`; measured: 19-33 % of one core for 1080p, up to 75 % for 4K HDR, first picture after about 50 ms once warm; the very first
-file gave none within 7 s in the test: probably the drive waking up, look at it again). `docs/tv` moved to `tv`; all six mock-ups build.
-Written, never run: `tv/app/shows.js` and `tv/app/build.mjs`.
+Done: step 1 (`library/tv.rs`), step 2 (`feed.rs`, `Canvas`), and step 3 runs in the dev copy: `src/tv/` (engine, row on Home, the TV over
+the whole window, controller), `tv/app/` (`shows.js` real shows, `after.js`/`after.css` last in every page, `build.mjs`, `vite.mjs`).
+Looked at frame by frame with real episodes (Home, growing, big, a zap, up close): all four of Hollow's Eve, all four of Snowdin.
 
-Next, step 3:
-- `tv/app/after.js` + `after.css` (last script in the page): `homeBox()`, page transparent with `#ground` behind it, saved options, volume
-  (left/right, M, a sign per theme), `proper`, `restart` (pins what's on: `pin = {key, x}`), `note` (the app keeps the diary), `home`, the
-  menu's own pages (what may be on, channels), controller, tells the host every frame what should be playing.
-- `src/tv/engine.ts` = `window.__tv` (`data, pace, picture(x), image(id), round`, ...): feed loop, the big mpv, `tv_log`, `tv_put_right`.
-- The hole: only when the big video is ready and nothing moves (`live`): `#pic` fades out, scenes under `#tv` get an evenodd clip-path in the
-  shape of `#tv` (Velvet's lantern has soft edges: a mask). Not for canvases above it (palace `#art`) and not for "In pixels" (Snowdin).
-  Gone in the same frame as `shown` changes, `on` ends or it moves. The feed loads at the press, the big one once it's covered.
-- The frame: `moveBefore`, parked before Home's row goes away; a button over it on Home (scrolling, controller), pointer passed on.
-- 4K HDR: the feed doesn't tone-map; needs a small correction.
-Then vite plugin, Home row `tv`, App (corner player closed first), hints, SPEC sections (5, 3, 15.3, 18, a new one), looks in all themes.
+How it works, found while trying it:
+- The big video is only shown once mpv has told its position three times since it was ready (`big.told`): before that it's the old picture.
+- What covers the screen between two channels is held until the new picture is there (up to 2.6 s).
+- A reel used again starts empty, or the last picture of that programme flashes by.
+- Hollow's page must be done with its resize before it grows (`grow()` two frames later), or it jumps.
+
+Next:
+- Neon, Velvet (soft edges of the lantern, `#art` above), Paper, Mochi in the same way.
+- The options' own pages (channels, what may be on, diary, find box), sleep timer, power, from the beginning, watch it properly, end of a
+  programme, F11, resize, theme change, corner player closed first, controller and mouse in turns.
+- The plough's roof is cut off on Home (Snowdin). 4K HDR correction with a real file. Smoothness on Home.
+- SPEC sections (3, 5, 12, 15.3, 15.4, 17, 18, a new one), a migration on a fresh copy, then master and install.

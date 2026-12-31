@@ -22,7 +22,7 @@ export default function PadScreen() {
         if (event === "hello") feel(HELLO, true);
         else if (event === "up" && !greeted) {
           greeted = true;
-          if (!document.querySelector(".player:not(.player--corner)")) say(copy.padHello);
+          if (!document.querySelector(".player:not(.player--corner), .tv-over.is-big")) say(copy.padHello);
         } else if (event === "press" && !warned && (padView().battery ?? 100) <= SLEEPY) {
           warned = true;
           say(copy.padSleepy);

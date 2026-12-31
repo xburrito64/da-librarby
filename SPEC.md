@@ -1425,6 +1425,7 @@ From earlier sessions (owner's wishes or postponed):
 Newest first. One line per change (or batch), dated. Version releases are described in detail in
 `docs/release-notes/`.
 
+- **2026-12-31**: The TV in the app runs in the dev copy (branch `tv-in-the-app`, not finished, not installed): a row "On TV" on Home with the theme's own little TV and real episodes, a click makes it fill the window with the real player behind its glass (`src/tv/`, `tv/app/`). Checked so far: Hollow's Eve and Snowdin. State and next steps in `docs/plans/tv-in-the-app.md`.
 - **2026-12-31**: The TV in the app, begun (branch `tv-in-the-app`, not finished, nothing to see yet): what's on, own channels and the TV's own diary (`library/tv.rs`, schema 21: `tv_channels`, `tv_channel_shows`, `tv_plan`, `tv_log`, `tv_songs`), a small picture feed (`feed.rs`). The mock-ups moved from `docs/tv` to `tv`. State and next steps: `docs/plans/tv-in-the-app.md`.
 - 2026-12-31: Quality check, Mochi's TVs (mock-ups only), small repairs: sweets that lie in their jars, holes and sprinkles in the right place on the biscuit, a house with a roof. The check of all 24 TVs is finished.
 - 2026-12-31: Quality check, Paper's TVs (mock-ups only): the comic no longer says "undefined", stories end with a sentence, a 5 that isn't an S (`tv/build/hand5.py`), the pop-up book's title clear of the channel number, tidier rooftops, four red corners and clean water in the folded valley.

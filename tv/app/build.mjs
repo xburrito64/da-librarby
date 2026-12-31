@@ -26,6 +26,12 @@ export function tvPage(theme) {
   const shows = read("tv/shows.js"), at = (s) => { const i = shows.indexOf(s); if (i < 0) throw new Error(s); return i; };
   put(shows, shows.slice(0, at("const nowMin")) + "const TAU=Math.PI*2;\n" + shows.slice(at("const el="), at("const S={")) + read("tv/app/shows.js"));
   put(/\["blade","moon","crumb","winter","garden","tram"\]\.forEach\(.*\n/.exec(h)[0], "");
+  put('<canvas width="640" height="360" data-c=', '<canvas width="176" height="99" data-c=');
+  h = h.replaceAll("channels.at(-1).n+1", "nextN()");
+  if (theme === "hollow") {
+    put("${rewound?1:Math.min(100,(m-x.at)/x.len*100)}", "${rewound?(Date.now()-rewoundAt)/6e4/x.len*100:Math.min(100,(m-x.at)/x.len*100)}");
+    put("if(cut%4===3)", "if(false)");
+  } else put("done=rewound?0:", "done=rewound?(Date.now()-rewoundAt)/6e4:");
   if (theme === "hollow") put('const r=$("#slot").getBoundingClientRect()', "const r=homeBox()");
   else if (theme === "snowdin") {
     put("const w=innerWidth,h=innerHeight,hm=isHome();k=Math.max(2,Math.round(Math.min(w/(hm?600:540),h/330)));", "const hm=isHome(),B=homeBox(),w=hm?B.width:innerWidth,h=hm?B.height:innerHeight;stage.style.left=hm?B.left+'px':0;stage.style.top=hm?B.top+'px':0;k=Math.max(hm?1:2,Math.round(Math.min(w/(hm?300:540),h/(hm?169:330))));");

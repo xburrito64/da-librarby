@@ -72,7 +72,7 @@ function mark() {
 let missed = 0;
 function keepWatch() {
   if (!padView().on) return;
-  const free = document.querySelector(".player:not(.player--corner), .pad-keys") == null;
+  const free = document.querySelector(".player:not(.player--corner), .tv-over.is-big, .pad-keys") == null;
   if (free && !chosen()) {
     if (++missed >= 3) {
       missed = 0;

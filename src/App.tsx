@@ -12,6 +12,8 @@ import { useTheme } from "./theme/theme";
 import { findTheme } from "./theme/themes";
 import { useThemeOptions } from "./theme/options";
 import { loadOwnFiles } from "./theme/ownFiles";
+import TvScreen from "./tv/TvScreen";
+import { useTv } from "./tv/useTv";
 
 const OBSERVED = [
   "pause",
@@ -53,11 +55,15 @@ export default function App() {
     setMusicLevel(JSON.parse(optionsKey).music);
   }, [theme, optionsKey]);
 
+  /** Da Librarby TV over the whole window. */
+  const { big: tvBig, covers: tvCovers } = useTv();
+
   // A theme's interface sounds stay quiet over a video.
+  const watching = playing != null || tvBig;
   useEffect(() => {
-    setSoundsMuted(playing != null);
-    holdMusic("video", playing != null);
-  }, [playing]);
+    setSoundsMuted(watching);
+    holdMusic("video", watching);
+  }, [watching]);
 
   // Start mpv right away so playback begins instantly when something is picked.
   useEffect(() => {
@@ -85,6 +91,12 @@ export default function App() {
     setCorner(false);
     setPlaying(item);
   }, []);
+
+  /** The TV takes over from the video in the corner. */
+  const closeCorner = useCallback(async () => {
+    await mpv.command("stop").catch(() => {});
+    show(null);
+  }, [show]);
 
   /** Plays `item`, after the theme's intro if it has one. */
   const start = useCallback((item: PlayItem) => {
@@ -140,11 +152,11 @@ export default function App() {
           of the page: taken out, all of it had to be styled and laid out again for the corner.) */}
       <div
         style={{
-          contentVisibility: playing && !corner ? "hidden" : undefined,
+          contentVisibility: (playing && !corner) || tvCovers ? "hidden" : undefined,
           clipPath: corner && cornerRect ? cornerHole(cornerRect, window.innerWidth, window.innerHeight) : undefined,
         }}
       >
-        <LibraryView active={!playing || corner} onPlay={play} onShuffle={shuffle} />
+        <LibraryView active={(!playing || corner) && !tvBig} onPlay={play} onShuffle={shuffle} />
       </div>
       {playing && (
         <PlayerView
@@ -166,6 +178,7 @@ export default function App() {
           onDone={() => setIntro(null)}
         />
       )}
+      <TvScreen busy={playing != null} onClear={closeCorner} onPlay={show} />
       <PadScreen />
       {error && (
         <button className="toast" onClick={() => setError(null)}>

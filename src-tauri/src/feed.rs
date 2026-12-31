@@ -14,7 +14,7 @@ use crate::mpv::{Canvas, Event, Mpv};
 
 pub const WIDTH: usize = 640;
 pub const HEIGHT: usize = 360;
-/// Before the picture in every answer: its number and where in the video it is (two f64), and padding.
+/// Before the picture in every answer: its number, where in the video it is, and 1 for HDR (three f64), and padding.
 const HEAD: usize = 32;
 
 #[derive(Default)]
@@ -39,8 +39,11 @@ struct Shared {
 struct Latest {
     number: u64,
     at: f64,
-    /// What was asked for last has begun: pictures from before it aren't told as its own.
+    /// The video asked for last, and whether this picture is from it (not still from the one before).
+    wanted: String,
     begun: bool,
+    /// Its colours are for an HDR screen: they look pale here.
+    hdr: bool,
     pixels: Vec<u8>,
     gone: bool,
 }
@@ -65,7 +68,8 @@ fn options() -> Vec<(&'static str, String)> {
         ("zimg-fast", "yes"),
         ("sws-scaler", "bilinear"),
         ("zimg-scaler", "bilinear"),
-        ("sub-auto", "fuzzy"),
+        // (Too small to read.)
+        ("sid", "no"),
     ]
     .into_iter()
     .map(|(k, v)| (k, v.to_string()))
@@ -80,14 +84,18 @@ fn start(libmpv: &Path) -> Result<Running, String> {
     std::thread::Builder::new()
         .name("tv-feed".into())
         .spawn(move || {
-            let mut begun = false;
+            let (mut playing, mut hdr) = (String::new(), false);
+            let text = |name: &str| m.get_property(name).ok().and_then(|v| v.as_str().map(str::to_string)).unwrap_or_default();
             loop {
                 // (Everything that happened, before the next picture: a new file's first one comes after it began.)
                 loop {
                     match m.wait_event(0.0) {
                         Event::Nothing => break,
-                        Event::StartFile => begun = false,
-                        Event::PlaybackRestart => begun = true,
+                        Event::StartFile => playing.clear(),
+                        Event::PlaybackRestart => {
+                            playing = text("path");
+                            hdr = matches!(text("video-params/gamma").as_str(), "pq" | "hlg");
+                        }
                         Event::Shutdown => {
                             s.latest.lock().unwrap().gone = true;
                             s.bell.notify_all();
@@ -97,14 +105,15 @@ fn start(libmpv: &Path) -> Result<Running, String> {
                     }
                 }
                 let Some(pixels) = canvas.next(Duration::from_millis(100)) else { continue };
-                for p in pixels.chunks_exact_mut(4) {
+                for p in pixels.as_chunks_mut::<4>().0 {
                     p[3] = 255;
                 }
                 let at = m.get_property("time-pos").ok().and_then(|v| v.as_f64()).unwrap_or(-1.0);
                 let mut latest = s.latest.lock().unwrap();
                 latest.number += 1;
                 latest.at = at;
-                latest.begun = begun;
+                latest.begun = !playing.is_empty() && playing == latest.wanted;
+                latest.hdr = hdr;
                 latest.pixels.clear();
                 latest.pixels.extend_from_slice(pixels);
                 s.bell.notify_all();
@@ -124,6 +133,7 @@ fn next(shared: &Shared, after: u64) -> Vec<u8> {
     let mut out = Vec::with_capacity(HEAD + latest.pixels.len());
     out.extend_from_slice(&(latest.number as f64).to_le_bytes());
     out.extend_from_slice(&latest.at.to_le_bytes());
+    out.extend_from_slice(&f64::from(u8::from(latest.hdr)).to_le_bytes());
     out.resize(HEAD, 0);
     out.extend_from_slice(&latest.pixels);
     out
@@ -138,7 +148,11 @@ pub async fn feed_play(app: AppHandle, feed: State<'_, Feed>, path: String, at: 
         if running.is_none() {
             *running = Some(start(&crate::player::find_libmpv(&app).ok_or("libmpv is missing")?)?);
         }
-        running.as_ref().map(|r| r.mpv.clone()).ok_or("not running")?
+        let r = running.as_ref().ok_or("not running")?;
+        let mut latest = r.shared.latest.lock().unwrap();
+        latest.wanted.clone_from(&path);
+        latest.begun = false;
+        r.mpv.clone()
     };
     mpv.command(&["loadfile", &path, "replace", "-1", &format!("start={at:.2}")])?;
     mpv.set_property("pause", &false.into())
@@ -187,6 +201,7 @@ mod tests {
         let running = start(&libmpv).unwrap();
         for file in std::env::var("FEED_FILES").expect("FEED_FILES").split('|') {
             let asked = Instant::now();
+            running.shared.latest.lock().unwrap().wanted = file.to_string();
             running.mpv.command(&["loadfile", file, "replace", "-1", "start=300"]).unwrap();
             let mut after = running.shared.latest.lock().unwrap().number;
             let mut first = None;
