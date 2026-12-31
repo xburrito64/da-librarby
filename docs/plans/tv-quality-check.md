@@ -129,6 +129,6 @@ Premiere:
 13. The canopy's fans were behind the buttons, guests turned into ghosts in the doorway (they walk in now), the heron stood on its own sentence, the moon had a dark disc, sign cut off in very wide windows. Done
 14. Poked while closed nothing much happened: a searchlight looks along the front. Done
 
-Checked: every state of each before, and after the changes the ones they touch; rest and more at up to five sizes; 773 real clicks (all four at 1920x1080,
+Checked: every state of each before, and after the changes the ones they touch; rest and more at up to five sizes; 762 real clicks (all four at 1920x1080,
 2560x1080, 1100x760), 0 wrong; 144 pictures a second at rest and while switching at 1920x1080, old and new alike. One hitch of about a tenth of a second when it
 goes to full size or back, as before. Not checked: a weak machine.
