@@ -24,18 +24,22 @@ setInterval(remember,1000);
 note=()=>{};
 proper=()=>{if(!on||empty!=null)return;const x=find(channels[cur]).x;host.proper(x.file,at(x))};
 /** Where in its file a programme is right now. */
-const at=(x)=>x.from+Math.max(0,rewound&&pin?.x===x?(Date.now()-rewoundAt)/1000:Date.now()/1000-x.start);
-restart=()=>{if(empty!=null||!on)return;if(rewound){rewound=0;pin=null}else{pin={key:channels[cur].key,x:find(channels[cur]).x};rewound=1;rewoundAt=Date.now()}if(K==="hollow")toast(rewound?"From the beginning. Press again to go back to what's on now.":"Back to what's on now");info()};
+const at=(x)=>x.from+Math.max(0,rewound&&pinned?.x===x?(Date.now()-rewoundAt)/1000:Date.now()/1000-x.start);
+restart=()=>{if(empty!=null||!on)return;if(rewound){rewound=0;pinned=null}else{pinned={key:channels[cur].key,x:find(channels[cur]).x};rewound=1;rewoundAt=Date.now()}if(K==="hollow")toast(rewound?"From the beginning. Press again to go back to what's on now.":"Back to what's on now");info()};
 const home0=home;home=(to)=>{if(to)host.leave();else host.open()};
-const tune0=tune;tune=(...a)=>{pin=null;return tune0(...a)};
-const power0=power;power=()=>{pin=null;power0();host.changed({channel:channels[cur].key,on})};
+const tune0=tune;tune=(...a)=>{pinned=null;return tune0(...a)};
+const power0=power;power=()=>{pinned=null;power0();host.changed({channel:channels[cur].key,on})};
 
 /* ---------- Louder, quieter ---------- */
 const vol=document.createElement("div");vol.className="vol";$("#osd").append(vol);let volT=0;
-function loud(v,quiet){const s=host.volume(v,quiet);vol.classList.toggle("shh",s.muted);vol.innerHTML=Array.from({length:10},(_,i)=>`<i class="${s.volume>=i*10+10?"on":s.volume>i*10?"half":""}"></i>`).join("")+`<b>${s.muted?"Shh":s.volume}</b>`;$("#osd").classList.add("show-vol");clearTimeout(volT);volT=setTimeout(()=>$("#osd").classList.remove("show-vol"),1500);const r=$("#loud");if(r)r.value=s.muted?0:s.volume}
+function loud(v,quiet){const s=host.volume(v,quiet);vol.classList.toggle("shh",s.muted);vol.innerHTML=Array.from({length:10},(_,i)=>`<i class="${s.volume>=i*10+10?"on":s.volume>i*10?"half":""}"></i>`).join("")+`<b>${s.muted?"Shh":s.volume}</b>`;$("#osd").classList.add("show-vol");clearTimeout(volT);volT=setTimeout(()=>$("#osd").classList.remove("show-vol"),1500);const r=$("#loud");if(r)knob(r,s)}
+function knob(r,s){r.value=s.muted?0:s.volume;r.style.setProperty("--v",r.value+"%")}
 const louder=(by)=>{const s=host.state();loud(Math.max(0,Math.min(100,(s.muted&&by>0?s.volume:s.volume)+by)),false)},hush1=()=>loud(null,!host.state().muted);
-{const f=document.createElement("label");f.className="volk";f.innerHTML=`<kbd>◄►</kbd><input id="loud" type="range" min="0" max="100" step="5" aria-label="How loud" value="${host.state().volume}">`;$("#keys").insertBefore(f,$("#keys").children[1]);$("#loud").oninput=(e)=>loud(+e.target.value,false);$("#loud").onchange=(e)=>e.target.blur();
+{const f=document.createElement("label");f.className="volk";f.innerHTML=`<kbd>◄►</kbd><input id="loud" type="range" min="0" max="100" step="5" aria-label="How loud">`;$("#keys").insertBefore(f,$("#keys").children[1]);knob($("#loud"),host.state());$("#loud").oninput=(e)=>loud(+e.target.value,false);$("#loud").onchange=(e)=>e.target.blur();
   const b=document.createElement("button");b.innerHTML="<kbd>F11</kbd>Full screen";b.dataset.k="full";$("#keys").append(b);$("#keys").addEventListener("click",(e)=>{if(e.target.closest("[data-k=full]"))host.fullscreen()})}
+/** The row of keys is as wide as it is: in a narrow window it's drawn smaller, instead of losing its end. */
+function fitKeys(){const k=$("#keys");k.style.zoom=1;const w=Math.max(k.scrollWidth,k.offsetWidth);k.style.zoom=w?Math.min(1,(innerWidth-28)/w):1}
+addEventListener("resize",fitKeys);document.fonts.ready.then(fitKeys);
 
 /* ---------- The options' own pages ---------- */
 const H1=(s,b)=>K==="hollow"?`<header>${b?'<button class="x" data-p="main" aria-label="Back">‹</button>':""}<h2>${s}</h2><button class="x" data-p="close" aria-label="Close">×</button></header>`:`<header>${b?'<button class="x" data-p="main" aria-label="Back">&lt;</button>':""}<span>${K==="snowdin"?"* ":""}${s}</span><button class="x" data-p="close" aria-label="Close">${K==="snowdin"?"X":"x"}</button></header>`;
@@ -91,14 +95,16 @@ function open1(r){const w=innerWidth,h=innerHeight,bw=getComputedStyle(tv).borde
   if(K==="hollow"){const[x,y,bW,bH]=L.box;far=`M-4000 -4000H6000V6000H-4000Z`+(L.clip&&!wide?moved(L.clip,x,y):round(x,y,bW,bH,wide?0:27,wide?0:27));if(!wide){const m=new DOMMatrix(getComputedStyle(stage).transform);ground.style.clipPath=`path(evenodd,"${all}${round(r.left+4,r.top+4,r.width-8,r.height-8,30*m.a,30*m.a)}")`}}
   holes=under();for(const e of holes)e.style.clipPath=far?`path(evenodd,"${far.replace(/M-4000/,"M-4000")}")`:`path(evenodd,"${all}${plain}")`;
   if(K==="hollow")for(const e of[$("#castroom")]){const l=parseFloat(e.style.left),t=parseFloat(e.style.top);e.style.clipPath=`path(evenodd,"M-4000 -4000H6000V6000H-4000Z${L.clip&&!wide?moved(L.clip,L.box[0]-l,L.box[1]-t):round(L.box[0]-l,L.box[1]-t,L.box[2],L.box[3],27,27)}")`}
+  // The lantern's picture has soft edges on its sheet, so its hole has them too.
+  if(L.id==="lantern"&&!wide)for(const e of holes){e.style.clipPath="";e.style.mask=`linear-gradient(#000 0 0),linear-gradient(90deg,transparent,#000 1.1% 98.9%,transparent) ${r.left}px ${r.top}px/${r.width}px ${r.height}px no-repeat,linear-gradient(transparent,#000 1.9% 98.1%,transparent) ${r.left}px ${r.top}px/${r.width}px ${r.height}px no-repeat`;e.style.maskComposite="exclude,intersect"}
   if(K!=="hollow"||wide)ground.style.clipPath=`path(evenodd,"${all}${plain}")`;holes.push(ground)}
-function shut(){for(const e of holes)e.style.clipPath="";holes=[];if(K==="neon")place()}
+function shut(){for(const e of holes){e.style.clipPath="";e.style.mask=""}holes=[];if(K==="neon")place()}
 /* After every frame of the page: says what should be on, and lets the video through once it is there and nothing moves. */
 let lastX="",lastCh=null,overT=0,small1=true,wasIn=false;
-const tagOf=(x,ch)=>x.file+"@"+x.start+(rewound&&pin?.x===x?"r"+rewoundAt:"");
+const tagOf=(x,ch)=>x.file+"@"+x.start+(rewound&&pinned?.x===x?"r"+rewoundAt:"");
 function after(){const ch=looking(),nx=channels[cur];if(!ch||!nx)return void requestAnimationFrame(after);const big=!isHome(),yes=on&&empty==null,quiet=!moves();
   body.classList.toggle("out-of-home",big&&(K!=="neon"||quiet));
-  if(rewound&&pin&&(Date.now()-rewoundAt)/1000>pin.x.len*60){rewound=0;pin=null;if(big)info()}
+  if(rewound&&pinned&&(Date.now()-rewoundAt)/1000>pinned.x.len*60){rewound=0;pinned=null;if(big)info()}
   const x=find(ch).x,n=find(nx).x,tag=tagOf(x,ch),now=performance.now();noticed(x);
   // What covers the screen between two channels waits for the new picture, like a TV still looking for it.
   if(yes&&now-begunAt<2600&&!host.picture(x)){if(K==="hollow"){const p=(now-fx)/fxMs,hold=L.id==="big"?.3:.92;if(p>hold&&p<1)fx=now-fxMs*hold}else if(zapHow!=="none"){const z=now-zapAt,[,over,done]=L.zaps[zapHow];if(z>=over&&z<done)zapAt=now-over}}
@@ -120,7 +126,7 @@ window.tvPage={
   drop(){openMenu(false);guide(false);tv.classList.remove("show-info","show-num");wide=false;body.classList.remove("wide");body.classList.add("home","now");if(K==="neon")go(true);else if(K==="snowdin")fit();else size();setTimeout(()=>body.classList.remove("now"),80)},
   fit(){if(K==="neon")go(true);else if(K==="snowdin")fit();else{body.classList.add("now");size();void stage.offsetWidth;body.classList.remove("now")}},
   tune(key){const i=channels.findIndex(c=>c.key===key);if(i>=0){if(!on)power();if(i!==cur)tune(i)}},power:()=>power(),
-  carryOn,tell,over(){if(rewound){rewound=0;pin=null;info()}},
+  carryOn,tell,over(){if(rewound){rewound=0;pinned=null;info()}},
   awake:()=>body.classList.contains("awake"),
   mode:()=>body.classList.contains(OPEN)?"options":tv.classList.contains("is-guide")?"guide":on?wide?"close":"tv":"off",
   pad(on1){body.classList.toggle("pad",on1)},

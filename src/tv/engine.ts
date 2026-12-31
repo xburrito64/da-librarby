@@ -525,6 +525,8 @@ function fit(r: NonNullable<Tick["rect"]>) {
   if (key === big.rect) return;
   big.rect = key;
   big.rectAt = performance.now();
+  // (And that many pictures at the new size, or the old one shines through.)
+  big.told = 0;
   const sides = { left: r.x, top: r.y, right: 1 - r.x - r.w, bottom: 1 - r.y - r.h };
   for (const [side, v] of Object.entries(sides)) void mpv.setProperty(`video-margin-ratio-${side}`, Math.min(0.95, Math.max(0, v))).catch(() => {});
   void mpv.setProperty("panscan", cut ? 1 : 0).catch(() => {});
@@ -628,6 +630,7 @@ let ghost: HTMLInputElement | null = null;
 // ---------- What the page asks for ----------
 
 let lastFit = 16 / 9;
+let corner = 0;
 let lastTick = 0;
 
 const host = {
@@ -639,6 +642,8 @@ const host = {
   },
   box: () => (stage === "home" || !from ? null : from),
   home: () => stage === "home",
+  /** How round the corners of its place on Home are. */
+  round: () => (stage === "home" && slot ? (corner = parseFloat(getComputedStyle(slot).borderTopLeftRadius) || 0) : corner),
   fit: () => lastFit,
   data: () => ({ ...view.tv!, rules, diary }),
   image: (id: number) => img(pictures.get(id)),
@@ -743,7 +748,7 @@ const host = {
     lastFit = fills(t.rect.shape, 16 / 9) ? t.rect.shape : 16 / 9;
     fit(t.rect);
     // (A few frames for mpv to draw it there.)
-    return big.ready && big.tag === t.now.tag && big.told > 2 && now - big.rectAt > 90 && view.covers;
+    return big.ready && big.tag === t.now.tag && big.told > 3 && now - big.rectAt > 120 && view.covers;
   },
 };
 export type TvHost = typeof host;

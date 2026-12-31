@@ -1,7 +1,7 @@
 
 /* ========== Velvet's clothes over the shared page: black glass, champagne gold, and a real programme for the cinema ========== */
 :root{--bg:#09090c;--glass:rgba(18,12,14,.93);--line:rgba(240,196,119,.2);--text:#f6f3ee;--muted:#a79f9b;--pink:#f0c477;--cyan:#f3dcae;--show:Show,Georgia,serif}
-body[data-tv] #art{display:block}[data-tv=palace] #light{display:block}[data-tv=palace] #art.sc{z-index:1;pointer-events:none}body:not([data-tv=palace]) #bot{display:none!important}body[data-tv=palace] #bot{display:block}.wide #art{display:none!important}
+body[data-tv] #art{display:block}[data-tv=palace] #light{display:block}[data-tv=palace] #art.sc{z-index:1;pointer-events:none}body:not([data-tv=palace]) #bot{display:none!important}body[data-tv=palace] #bot{display:block}.wide:not(.moving) #art{display:none!important}
 #tv{border-radius:.9%/1.6%}#tv::after{background:none;box-shadow:inset 0 0 5cqw rgba(0,0,0,.3)}
 #menu header span,.stat b,.big,.name{font-family:var(--show)}#menu,#say,#keys,#back,#cap{border-color:var(--line);box-shadow:0 24px 60px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.05)}#menu{border-radius:20px;overflow:hidden}#menu header{font-weight:600;font-size:24px;text-transform:none;letter-spacing:0;text-shadow:none}.x{border-radius:50%;width:36px}
 #say{border-radius:14px;font:italic 500 18px/1.45 var(--show)}#say::before{content:""}#say.typing::after{display:none}#keys,#back,#cap{border-radius:99px}#cap{text-transform:none;letter-spacing:0;font-size:14px}

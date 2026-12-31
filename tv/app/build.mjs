@@ -53,8 +53,9 @@ export function tvPage(theme) {
   }
   if (theme === "paper") {
     put("id?NEWS[id]:NONEWS", "id?news(id):NONEWS");
-    put("id?GRADES[id]:", "id?grade(id):");
+    put("id?GRADES[id]:", "id?markOf(id):");
   }
+  put('value="${draft.name}"', 'value="${plain(draft.name)}"');
   return h.replace("</head>", () => `<style>${read("tv/app/after.css")}</style></head>`).replace("</body>", () => `<script>${read("tv/app/after.js")}</script></body>`);
 }
 

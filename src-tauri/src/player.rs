@@ -79,6 +79,21 @@ pub async fn player_init(
 
 #[tauri::command]
 pub async fn player_command(player: State<'_, Player>, args: Vec<String>) -> Result<(), String> {
+    // Only what the app itself uses: mpv also knows commands that start programs.
+    const ALLOWED: [&str; 9] = [
+        "add",
+        "cycle",
+        "frame-back-step",
+        "frame-step",
+        "loadfile",
+        "screenshot-to-file",
+        "seek",
+        "stop",
+        "sub-add",
+    ];
+    if !args.first().is_some_and(|name| ALLOWED.contains(&name.as_str())) {
+        return Err("The player doesn't take this command".into());
+    }
     player.get()?.command(&args)
 }
 
