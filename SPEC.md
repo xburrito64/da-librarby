@@ -154,7 +154,7 @@ LICENSE                   GPL-3.0
 app-icon.svg              source of the app icon (npx tauri icon app-icon.svg → src-tauri/icons)
 docs/release-notes/       one file per published version (vX.Y.Z.md), used as GitHub release text
 docs/themes/              design mockups made before building Snowdin and Hollow's Eve
-docs/tv/                  mock-up of Da Librarby TV (round 5), Hollow's Eve: looks/ is the page (build.mjs puts it in one file) with four TVs to
+tv/                  mock-up of Da Librarby TV (round 5), Hollow's Eve: looks/ is the page (build.mjs puts it in one file) with four TVs to
                           switch between, three in the theme's own drawing (scenes.ts) and one built and lit in Blender (build/*.py), each
                           lamp a picture of its own (art/) that the page adds up, so they flicker and take the colour of what's on
                           snowdin/: Snowdin's four TVs, drawn and lit pixel by pixel in code (world.js is what they share, then shy.js,
@@ -1204,9 +1204,9 @@ The project lives in `C:\Dev\Da Librarby`, beside the owner's other projects (un
 in `C:\Projects`). Nothing in the repo depends on the location; after moving it again, leave out
 `src-tauri/target` (it stores full paths) and let it build fresh.
 
-Blender 5.3 (only to rebuild the TV pictures: `blender -b --factory-startup -P docs/tv/build/hollow.py -- OUT_FOLDER 100 160`, then to webp in
-`docs/tv/art` (without more words it makes everything; add `room,wide`, `screen`, `candleL,candleR,fire` or `mini` for a part); its cat: `hollow-cat.py -- OUT 150 72 none all 0/2` and `1/2` at the same time (about four minutes; `none tail` only the tail), then `pack-cat.py`; the page (`cat3`) turns, blends and bends those pictures in a small shader, so nothing it does moves in steps; `grown.py` has the shapes for living things; Neon's alley: `docs/tv/build/neon.py -- OUT 100 110`, about six minutes, then `docs/tv/build/pack-neon.py -- OUT docs/tv/art/neon`;
-Velvet's palace the same way with `palace.py` and `pack-palace.py`; Mochi's bunny with `bunny.py -- OUT 1 80 PART` once per part (plate, body, bits, tum, bear, chick, seal; two at a time, three fill the graphics memory), then `pack-bunny.py -- OUT docs/tv/art/mochi/bunny`; all run by Blender; the mock-up's own fonts `@fontsource/limelight`, `@fontsource/ribeye`, `@fontsource/unifrakturmaguntia`, `@fontsource/old-standard-tt`, `@fontsource/gochi-hand` and `@fontsource-variable/playfair-display` (all from npm, free licences) come with `npm install`), Rust (rustup), Node.js, Visual Studio C++ build tools, `libmpv-2.dll` in `src-tauri/lib`
+Blender 5.3 (only to rebuild the TV pictures: `blender -b --factory-startup -P tv/build/hollow.py -- OUT_FOLDER 100 160`, then to webp in
+`tv/art` (without more words it makes everything; add `room,wide`, `screen`, `candleL,candleR,fire` or `mini` for a part); its cat: `hollow-cat.py -- OUT 150 72 none all 0/2` and `1/2` at the same time (about four minutes; `none tail` only the tail), then `pack-cat.py`; the page (`cat3`) turns, blends and bends those pictures in a small shader, so nothing it does moves in steps; `grown.py` has the shapes for living things; Neon's alley: `tv/build/neon.py -- OUT 100 110`, about six minutes, then `tv/build/pack-neon.py -- OUT tv/art/neon`;
+Velvet's palace the same way with `palace.py` and `pack-palace.py`; Mochi's bunny with `bunny.py -- OUT 1 80 PART` once per part (plate, body, bits, tum, bear, chick, seal; two at a time, three fill the graphics memory), then `pack-bunny.py -- OUT tv/art/mochi/bunny`; all run by Blender; the mock-up's own fonts `@fontsource/limelight`, `@fontsource/ribeye`, `@fontsource/unifrakturmaguntia`, `@fontsource/old-standard-tt`, `@fontsource/gochi-hand` and `@fontsource-variable/playfair-display` (all from npm, free licences) come with `npm install`), Rust (rustup), Node.js, Visual Studio C++ build tools, `libmpv-2.dll` in `src-tauri/lib`
 (`scripts/setup-mpv.ps1`, pinned to shinchiro release 20261005, ~120 MB, not in git), `SDL3.dll` beside it
 (`scripts/setup-sdl.ps1`, SDL's own Windows build 3.4.18, 2.8 MB, zlib licence, not in git), `npm install`.
 
@@ -1357,7 +1357,7 @@ exports, clippy) was done on 2026-12-05.
 1. `PlayerView.tsx` still holds a lot of state (its timers moved into hooks on 2026-12-26); the corner box and the
    seek bar could follow.
 - Snowdin's font (Pixelify Sans) draws 5 like S and 2 like Z, so times and counts are hard to read unless an own font is added. The TV
-  mock-up's numbers font (`docs/tv/snowdin/numbers.woff2`) could go in front of it in the app too.
+  mock-up's numbers font (`tv/snowdin/numbers.woff2`) could go in front of it in the app too.
 
 ---
 
@@ -1367,12 +1367,12 @@ exports, clippy) was done on 2026-12-05.
 gets lost (+ filler marks), 2 the player, 3 spoilers and coming back, 4 choosing, 5 channels, 6 memories.
 It has a verdict on all 26 ideas, open questions for the owner and technical notes per round. **Rounds 1
 to 4 and controller support are built** (2026-12-27; not released on GitHub yet: the owner wants one release after all six).
-Next: 5, channels: being designed one theme at a time, Hollow's Eve first (`docs/tv/looks/`: four TVs,
-all kept, approved 2026-12-27), then Snowdin (`docs/tv/snowdin/`: four TVs, the fourth
-swapped for a snowplough on 2026-12-28), then Neon (`docs/tv/neon/`: four TVs, accepted
-2026-12-28), then Velvet (`docs/tv/velvet/`: four TVs; "not entirely
-happy", to be looked at again when the owner feels like it), then Paper (`docs/tv/paper/`: four TVs, 2026-12-30, waiting for the owner's
-verdict), then Mochi (`docs/tv/mochi/`: four TVs, 2026-12-30; three accepted ("I like them a lot"), the bunny made again in Blender the same day: "this is great"). A quality check of all 24, theme by theme, is finished (`docs/plans/tv-quality-check.md`): Hollow's Eve done 2026-12-31 (his four wishes on it included), Snowdin the same day ("I like it very much"), Velvet, Neon, Paper and Mochi done the same day. All six themes have their TVs now;
+Next: 5, channels: being designed one theme at a time, Hollow's Eve first (`tv/looks/`: four TVs,
+all kept, approved 2026-12-27), then Snowdin (`tv/snowdin/`: four TVs, the fourth
+swapped for a snowplough on 2026-12-28), then Neon (`tv/neon/`: four TVs, accepted
+2026-12-28), then Velvet (`tv/velvet/`: four TVs; "not entirely
+happy", to be looked at again when the owner feels like it), then Paper (`tv/paper/`: four TVs, 2026-12-30, waiting for the owner's
+verdict), then Mochi (`tv/mochi/`: four TVs, 2026-12-30; three accepted ("I like them a lot"), the bunny made again in Blender the same day: "this is great"). A quality check of all 24, theme by theme, is finished (`docs/plans/tv-quality-check.md`): Hollow's Eve done 2026-12-31 (his four wishes on it included), Snowdin the same day ("I like it very much"), Velvet, Neon, Paper and Mochi done the same day. All six themes have their TVs now;
 next is building them into the app. The owner only ever uses Snowdin and Hollow's Eve, so the critique of the other themes' looks is Claude's job. Every theme gets four TVs of its own (owner, 2026-12-27); what the owner decided is in the plan;
 not built until they've said yes to it. The owner is trying controllers for real (Xbox so far, §10.7).
 Night sound has his OK; clear voices in surround too; still to hear: the gentler stereo version (2026-12-27). "Pick together" is
@@ -1425,8 +1425,9 @@ From earlier sessions (owner's wishes or postponed):
 Newest first. One line per change (or batch), dated. Version releases are described in detail in
 `docs/release-notes/`.
 
+- **2026-12-31**: The TV in the app, begun (branch `tv-in-the-app`, not finished, nothing to see yet): what's on, own channels and the TV's own diary (`library/tv.rs`, schema 21: `tv_channels`, `tv_channel_shows`, `tv_plan`, `tv_log`, `tv_songs`), a small picture feed (`feed.rs`). The mock-ups moved from `docs/tv` to `tv`. State and next steps: `docs/plans/tv-in-the-app.md`.
 - 2026-12-31: Quality check, Mochi's TVs (mock-ups only), small repairs: sweets that lie in their jars, holes and sprinkles in the right place on the biscuit, a house with a roof. The check of all 24 TVs is finished.
-- 2026-12-31: Quality check, Paper's TVs (mock-ups only): the comic no longer says "undefined", stories end with a sentence, a 5 that isn't an S (`docs/tv/build/hand5.py`), the pop-up book's title clear of the channel number, tidier rooftops, four red corners and clean water in the folded valley.
+- 2026-12-31: Quality check, Paper's TVs (mock-ups only): the comic no longer says "undefined", stories end with a sentence, a 5 that isn't an S (`tv/build/hand5.py`), the pop-up book's title clear of the channel number, tidier rooftops, four red corners and clean water in the folded valley.
 - 2026-12-31: Quality check, Neon's TVs (mock-ups only): the back alley rendered anew (a robot in a raincoat that really holds its can, clean puddles, a cardboard box somebody lives in), the dog, tentacles, gumballs, claw machine and terminal put right. Puddles and Velvet's polished floor always mirror the film that's on, never an old one.
 - 2026-12-31: Quality check, Velvet's TVs (mock-ups only): the palace rendered anew (a real usher, furry audience, petrol wallpaper, a new popcorn cart), hedgehogs that look like hedgehogs, the cartoon twice as smooth and tidied, premiere guests who really walk in. On the page Neon, Velvet, Paper and Mochi share: the channel number is in front of the switch, the info box waits for its end, buttons no longer stay away after a resize.
 - 2026-12-31: Quality check, Snowdin's TVs (mock-ups only): new people at the shop window, everything moves about four times as smoothly (light in slices, figures on a canvas of their own), arms on the snowplough's wheel, turning penguins, a proper band on the shy one's earmuffs, the channel number always readable.

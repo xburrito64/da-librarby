@@ -345,6 +345,14 @@ pub async fn player_skips(app: AppHandle, file_id: i64, duration: f64, chapters:
     .map_err(|e| e.to_string())
 }
 
+/// The same from what's known already, for the TV's channel of openings.
+pub fn known_skips(app: &AppHandle, file_id: i64, duration: f64, chapters: &[Chapter]) -> Skips {
+    let library = app.state::<Library>();
+    let list = known(&|work| library.with_db(|c| work(c)), file_id, false).unwrap_or_default();
+    let heard = library.with_db(|c| openings::known(c, file_id)).unwrap_or_default();
+    find(chapters, duration, &list, heard)
+}
+
 /// Asks about the next episode ahead of time, so its answer is there when it starts.
 #[tauri::command]
 pub async fn player_skips_ahead(app: AppHandle, file_id: i64) {

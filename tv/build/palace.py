@@ -1,7 +1,7 @@
 """Velvet's first TV: a picture palace the size of a sideboard, built by mice for mice. Gold arch, red velvet, a row of them in front of us
 with popcorn, an usher with a torch. Every light is a picture of its own; the screen's light is also kept in 8 x 4 soft patches (as in neon.py),
 and the curtain that closes between channels is rendered by itself: lit by the footlights, by the house, and by the one bulb left on at night.
-  blender -b --factory-startup -P docs/tv/build/palace.py -- OUT_FOLDER 100 128 [groups | patches | curtain | look]   (then pack-palace.py)"""
+  blender -b --factory-startup -P tv/build/palace.py -- OUT_FOLDER 100 128 [groups | patches | curtain | look]   (then pack-palace.py)"""
 import sys, os; sys.path.insert(0, os.path.dirname(__file__)); import common; from common import *
 import json, numpy as np, grown as G
 from mathutils import Matrix, Euler

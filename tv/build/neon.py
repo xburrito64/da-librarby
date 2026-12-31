@@ -1,7 +1,7 @@
 """Neon: a back alley in the rain. A huge screen stands on the wet ground, between a sign, a drinks machine and two small sets, and a
 robot in a raincoat watches with you. Every light is a picture of its own; the big screen's light is also kept in 8 x 4 soft patches,
 so the street takes the colours of whatever is on, where it's on.
-  blender -b --factory-startup -P docs/tv/build/neon.py -- OUT_FOLDER 100 128          (then docs/tv/build/pack-neon.py)"""
+  blender -b --factory-startup -P tv/build/neon.py -- OUT_FOLDER 100 128          (then tv/build/pack-neon.py)"""
 import sys, os; sys.path.insert(0, os.path.dirname(__file__)); import common; from common import *
 import json, numpy as np, grown as G3
 random.seed(12); D, CZ, VW, VH, MID = 20, .8, 27.0, 27.0 * 9 / 16, -1.85

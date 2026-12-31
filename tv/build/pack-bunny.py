@@ -1,4 +1,4 @@
-"""Turns bunny.py's renders into what the page loads: blender -b --factory-startup -P docs/tv/build/pack-bunny.py -- IN OUT
+"""Turns bunny.py's renders into what the page loads: blender -b --factory-startup -P tv/build/pack-bunny.py -- IN OUT
 Every part becomes one sheet of tiles: per frame the five lights (key, low, sky, tv, lamp), then how solid it is (or how near).
 Light is kept as (light / 2.5) ^ (1 / 2.2). Shade sheets say how much darker it gets when the ears and the audience are there."""
 import sys, glob, os, json, numpy as np, OpenImageIO as oiio

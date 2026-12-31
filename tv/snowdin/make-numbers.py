@@ -1,5 +1,5 @@
 """Draws clear pixel numbers (and C, G, Z) to go with Pixelify Sans, whose 5 looks like an S and whose 2 is its Z:
-python docs/tv/snowdin/make-numbers.py OUT.woff2 (needs fonttools and brotli)."""
+python tv/snowdin/make-numbers.py OUT.woff2 (needs fonttools and brotli)."""
 import sys
 from fontTools.fontBuilder import FontBuilder
 from fontTools.pens.ttGlyphPen import TTGlyphPen

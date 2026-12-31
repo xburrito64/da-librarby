@@ -1,4 +1,4 @@
-/* Neon's light: every lamp in the alley is a picture of its own (docs/tv/build/neon.py), added up here on the graphics card. The big
+/* Neon's light: every lamp in the alley is a picture of its own (tv/build/neon.py), added up here on the graphics card. The big
  * screen's light is kept in 8 x 4 patches, so the street gets the colours of what's on, where it's on. Then come the things that move:
  * rings in the puddles, rain, steam and the glow round everything bright. */
 const LAMPS = ["room", "edge", "mini", "pink", "bolt", "cyan", "pink2", "steam0", "steam1", "steam2", "vend", "bot", "face"];

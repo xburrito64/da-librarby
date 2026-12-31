@@ -1,4 +1,4 @@
-"""Turns palace.py's renders into what the page loads: blender -b --factory-startup -P docs/tv/build/pack-palace.py -- IN OUT
+"""Turns palace.py's renders into what the page loads: blender -b --factory-startup -P tv/build/pack-palace.py -- IN OUT
 Lights are kept as (light / 4) ^ (1 / 2.2). The patches are grey, three to a picture, in one sheet of 4 x 3."""
 import sys, glob, os, shutil, numpy as np, OpenImageIO as oiio
 A, B = sys.argv[sys.argv.index("--") + 1:][:2]; R = 4.0; os.makedirs(B, exist_ok=True)

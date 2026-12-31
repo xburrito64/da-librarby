@@ -1,4 +1,4 @@
-/* The bunny's graphics: everybody was modelled and lit in Blender (docs/tv/build/bunny.py), one picture per kind of light. Here the lights are
+/* The bunny's graphics: everybody was modelled and lit in Blender (tv/build/bunny.py), one picture per kind of light. Here the lights are
  * added up (the picture's own light in the colours of what's on), and every part is a soft sheet that can be turned, squashed and pulled.
  * Places are in picture units: 16 x 9 round the middle, y up. */
 const makeDough=(cv,art,info)=>{const g=cv.getContext("webgl2",{alpha:false,antialias:false,preserveDrawingBuffer:true,powerPreference:"high-performance"});g.getExtension("EXT_color_buffer_float");g.getExtension("OES_texture_float_linear");

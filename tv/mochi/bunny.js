@@ -1,5 +1,5 @@
 /* Mochi's first: dough. A lop-eared bunny made of rice cake whose tummy is the TV. Everybody was modelled and lit in Blender, part by part and lamp
- * by lamp (docs/tv/build/bunny.py); dough.js puts them together. Here is what they do: look, blink, wobble, get pulled, doze off. */
+ * by lamp (tv/build/bunny.py); dough.js puts them together. Here is what they do: look, blink, wobble, get pulled, doze off. */
 {let D=null,eye=[0,0],mood3=[1,0,0],out=0,ear=[0,0],earV=[0,0],hop=0,hopV=0,at={},grab=null,pull=[0,0],pullV=[0,0],gp=[0,0,1],gid="",poke=[0,0,1,-1e9],pid="",lastPull=0,turnB=0,turnS=0,walk1=0,gz=[0,0],crowdK=[1,1];
 const ago=(k,n)=>(n-(at[k]??-1e9))/1000,len=Math.hypot,TVR=[-4.58,-2.632,4.58,2.52];
 /* small sums with places: [a,b,c,d,x,y] */

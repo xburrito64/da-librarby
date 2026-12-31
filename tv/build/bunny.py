@@ -1,4 +1,4 @@
-"""Mochi's bunny, built and lit in Blender: blender -b --factory-startup -P docs/tv/build/bunny.py -- OUT SCALE SAMPLES [parts]
+"""Mochi's bunny, built and lit in Blender: blender -b --factory-startup -P tv/build/bunny.py -- OUT SCALE SAMPLES [parts]
 Everybody is a formula (melted together softly), turned into a fine mesh. Each part is rendered by itself, with everybody else still
 standing there for the light, once per kind of light; the page (mochi/dough.js) adds the lights up and moves the parts.
 Here x is right, y is up, z comes towards us, like in the page; Blender gets (x, -z, y). The picture is 16 x 9 units at z = 0."""

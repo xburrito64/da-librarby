@@ -15,6 +15,7 @@ pub mod parse;
 pub mod rating;
 pub mod rounds;
 pub mod scan;
+pub mod tv;
 pub mod watch;
 pub mod watcher;
 

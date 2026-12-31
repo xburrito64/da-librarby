@@ -131,6 +131,31 @@ pub fn probe(mpv: &Mpv, file: &Path) -> Option<FileInfo> {
     Some(info)
 }
 
+/// How long a file is, and its chapters (which `FileInfo` only counts). Opens it in a player of its own, without
+/// picture or sound. None: it couldn't be opened.
+pub fn chapters(libmpv: &Path, path: &str) -> Option<(f64, Vec<crate::skips::Chapter>)> {
+    let options: Vec<(&str, String)> = [
+        ("config", "no"), ("terminal", "no"), ("vo", "null"), ("ao", "null"), ("vid", "no"), ("aid", "no"), ("sid", "no"),
+        ("pause", "yes"), ("idle", "yes"), ("keep-open", "always"), ("demuxer-readahead-secs", "0"),
+    ]
+    .into_iter()
+    .map(|(k, v)| (k, v.to_string()))
+    .collect();
+    let mpv = Mpv::new(libmpv, &options).ok()?;
+    mpv.command(&["loadfile", path]).ok()?;
+    let started = std::time::Instant::now();
+    loop {
+        match mpv.wait_event(0.25) {
+            crate::mpv::Event::FileLoaded => break,
+            crate::mpv::Event::EndFile { .. } => return None,
+            _ if started.elapsed().as_secs() > 15 => return None,
+            _ => {}
+        }
+    }
+    let duration = mpv.get_property("duration").ok()?.as_f64()?;
+    Some((duration, serde_json::from_value(mpv.get_property("chapter-list").ok()?).unwrap_or_default()))
+}
+
 /// "yuv420p10" -> 10, "yuv420p" -> 8.
 fn bit_depth(pixel_format: &str) -> Option<i64> {
     if pixel_format.is_empty() {

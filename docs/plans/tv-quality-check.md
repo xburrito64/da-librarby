@@ -2,7 +2,7 @@
 
 Wish of 2026-12-30: bring every TV of Da Librarby TV (SPEC §18) up to the quality of Mochi's remade bunny, one theme after
 another. "If not much ends up changing, that is fine." It is a check, not a redesign: ideas, places and characters stay.
-Only the mock-ups in `docs/tv/`; the app itself isn't touched.
+Only the mock-ups in `tv/`; the app itself isn't touched.
 
 ## The same steps for every theme
 
@@ -163,7 +163,7 @@ Newspaper:
 3. Shade on the page was violet and blotchy: warm now, lighter. The bookworm no longer starts on the first word. Done
 
 Notebook:
-4. The handwriting's 5 couldn't be told from an S: one of its own (`docs/tv/build/hand5.py`). Done
+4. The handwriting's 5 couldn't be told from an S: one of its own (`tv/build/hand5.py`). Done
 5. Norbert's head was behind the buttons when he stood under the TV (a little smaller down there), stars lay on "Go to sleep, Norbert", the pencil light covered the to-do list. Done
 
 Pop-up book:

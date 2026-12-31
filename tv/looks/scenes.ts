@@ -2,13 +2,13 @@
 // picture: `back` behind the TV's picture, `front` over it (its edge, whatever stands in front), and where the picture goes.
 // (blackCat, moon, moonBats and ironFence are let out of scene.ts by build.mjs.)
 // @ts-expect-error see above
-import { blackCat, moon, moonBats, ironFence } from "../../../src/theme/hollow/scene";
-import { C, ghostShape, HANGING_BAT } from "../../../src/theme/hollow/art";
-import { drawPumpkin, pumpkinDefs, type PumpkinSpec } from "../../../src/theme/hollow/pumpkins";
-import { faceTree, farTree, owlTree, spiralTree, swingTree } from "../../../src/theme/hollow/trees";
-import { house } from "../../../src/theme/hollow/house";
-import { tombstone, type Stone } from "../../../src/theme/hollow/tombstones";
-import { tuft } from "../../../src/theme/hollow/grass";
+import { blackCat, moon, moonBats, ironFence } from "../../src/theme/hollow/scene";
+import { C, ghostShape, HANGING_BAT } from "../../src/theme/hollow/art";
+import { drawPumpkin, pumpkinDefs, type PumpkinSpec } from "../../src/theme/hollow/pumpkins";
+import { faceTree, farTree, owlTree, spiralTree, swingTree } from "../../src/theme/hollow/trees";
+import { house } from "../../src/theme/hollow/house";
+import { tombstone, type Stone } from "../../src/theme/hollow/tombstones";
+import { tuft } from "../../src/theme/hollow/grass";
 
 /** `room`: what's behind the TV; `set`: the TV; `over`: its parts in front of the picture; `near`: what stands in front of it all.
  *  `box`: where the picture goes, `clip`: its outline; `rim`: what the picture lights up right round it; `whole`: all of the TV (for the

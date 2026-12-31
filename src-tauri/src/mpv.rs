@@ -87,9 +87,32 @@ struct Api {
     free_node_contents: unsafe extern "C" fn(*mut RawNode),
     error_string: unsafe extern "C" fn(c_int) -> *const c_char,
     terminate_destroy: unsafe extern "C" fn(Handle),
+    render: RenderApi,
     // Must outlive the function pointers above.
     _lib: Library,
 }
+
+/// Drawing into our own memory instead of a window (see feed.rs).
+struct RenderApi {
+    create: unsafe extern "C" fn(*mut Handle, Handle, *mut RenderParam) -> c_int,
+    set_update_callback: unsafe extern "C" fn(Handle, Option<unsafe extern "C" fn(*mut c_void)>, *mut c_void),
+    update: unsafe extern "C" fn(Handle) -> u64,
+    render: unsafe extern "C" fn(Handle, *mut RenderParam) -> c_int,
+    free: unsafe extern "C" fn(Handle),
+}
+
+#[repr(C)]
+struct RenderParam {
+    kind: c_int,
+    data: *mut c_void,
+}
+
+const RENDER_API_TYPE: c_int = 1;
+const RENDER_SW_SIZE: c_int = 17;
+const RENDER_SW_FORMAT: c_int = 18;
+const RENDER_SW_STRIDE: c_int = 19;
+const RENDER_SW_POINTER: c_int = 20;
+const RENDER_UPDATE_FRAME: u64 = 1;
 
 impl Api {
     unsafe fn load(path: &Path) -> Result<Self, String> {
@@ -115,8 +138,92 @@ impl Api {
             free_node_contents: sym!("mpv_free_node_contents"),
             error_string: sym!("mpv_error_string"),
             terminate_destroy: sym!("mpv_terminate_destroy"),
+            render: RenderApi {
+                create: sym!("mpv_render_context_create"),
+                set_update_callback: sym!("mpv_render_context_set_update_callback"),
+                update: sym!("mpv_render_context_update"),
+                render: sym!("mpv_render_context_render"),
+                free: sym!("mpv_render_context_free"),
+            },
             _lib: lib,
         })
+    }
+}
+
+/// Rows of pixels, laid out the way mpv draws fastest.
+#[repr(C, align(64))]
+#[derive(Clone, Copy)]
+struct Block([u8; 64]);
+
+/// mpv's pictures, drawn small into memory by the processor. The `Mpv` needs `vo=libmpv`. One thread only.
+pub struct Canvas {
+    mpv: std::sync::Arc<Mpv>,
+    context: Handle,
+    woken: Box<(std::sync::Mutex<bool>, std::sync::Condvar)>,
+    width: usize,
+    height: usize,
+    pixels: Vec<Block>,
+}
+
+// (Made and used by one thread after another, never by two at once.)
+unsafe impl Send for Canvas {}
+
+unsafe extern "C" fn wake(woken: *mut c_void) {
+    let (flag, bell) = &*(woken as *const (std::sync::Mutex<bool>, std::sync::Condvar));
+    *flag.lock().unwrap() = true;
+    bell.notify_one();
+}
+
+impl Canvas {
+    /// `width` has to be a multiple of 16 (rows then need no padding).
+    pub fn new(mpv: std::sync::Arc<Mpv>, width: usize, height: usize) -> Result<Self, String> {
+        let mut context: Handle = std::ptr::null_mut();
+        let mut params = [
+            RenderParam { kind: RENDER_API_TYPE, data: c"sw".as_ptr() as *mut c_void },
+            RenderParam { kind: 0, data: std::ptr::null_mut() },
+        ];
+        let code = unsafe { (mpv.api.render.create)(&mut context, mpv.handle, params.as_mut_ptr()) };
+        mpv.check(code).map_err(|e| format!("mpv_render_context_create: {e}"))?;
+        let woken = Box::new((std::sync::Mutex::new(false), std::sync::Condvar::new()));
+        unsafe { (mpv.api.render.set_update_callback)(context, Some(wake), &*woken as *const _ as *mut c_void) };
+        let pixels = vec![Block([0; 64]); (width * height * 4).div_ceil(64)];
+        Ok(Self { mpv, context, woken, width, height, pixels })
+    }
+
+    /// Waits for the next picture and draws it: red, green, blue, nothing. None: none came in that time.
+    pub fn next(&mut self, wait: std::time::Duration) -> Option<&mut [u8]> {
+        let (flag, bell) = &*self.woken;
+        let mut rung = bell.wait_timeout_while(flag.lock().unwrap(), wait, |r| !*r).unwrap().0;
+        if !std::mem::take(&mut *rung) {
+            return None;
+        }
+        drop(rung);
+        let updated = unsafe { (self.mpv.api.render.update)(self.context) };
+        if updated & RENDER_UPDATE_FRAME == 0 {
+            return None;
+        }
+        let mut size = [self.width as c_int, self.height as c_int];
+        let mut stride = self.width * 4;
+        let mut params = [
+            RenderParam { kind: RENDER_SW_SIZE, data: size.as_mut_ptr() as *mut c_void },
+            RenderParam { kind: RENDER_SW_FORMAT, data: c"rgb0".as_ptr() as *mut c_void },
+            RenderParam { kind: RENDER_SW_STRIDE, data: &mut stride as *mut usize as *mut c_void },
+            RenderParam { kind: RENDER_SW_POINTER, data: self.pixels.as_mut_ptr() as *mut c_void },
+            RenderParam { kind: 0, data: std::ptr::null_mut() },
+        ];
+        let code = unsafe { (self.mpv.api.render.render)(self.context, params.as_mut_ptr()) };
+        let bytes = self.width * self.height * 4;
+        (code >= 0).then(|| unsafe { std::slice::from_raw_parts_mut(self.pixels.as_mut_ptr() as *mut u8, bytes) })
+    }
+}
+
+impl Drop for Canvas {
+    fn drop(&mut self) {
+        unsafe {
+            (self.mpv.api.render.set_update_callback)(self.context, None, std::ptr::null_mut());
+            // (Has to go before the player itself does.)
+            (self.mpv.api.render.free)(self.context);
+        }
     }
 }
 

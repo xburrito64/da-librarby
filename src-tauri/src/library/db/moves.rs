@@ -218,6 +218,7 @@ pub(super) fn merge_file(conn: &Connection, old: i64, new: i64, gone: bool) -> r
         [old, new],
     )?;
     copy_row(conn, "marks", "file_id", old, new, "", false)?;
+    copy_row(conn, "tv_log", "file_id", old, new, "", false)?;
     merge_rating(conn, "file", old, new)?;
     // Its subtitle timing, and a subtitle file given to it.
     conn.execute(
@@ -257,7 +258,7 @@ pub(super) fn merge_file(conn: &Connection, old: i64, new: i64, gone: bool) -> r
         )?;
         conn.execute("DELETE FROM files WHERE id = ?1", [old])?;
     } else {
-        for table in ["watch", "viewings", "watch_log", "marks"] {
+        for table in ["watch", "viewings", "watch_log", "marks", "tv_log"] {
             conn.execute(&format!("DELETE FROM {table} WHERE file_id = ?1"), [old])?;
         }
     }
@@ -265,14 +266,14 @@ pub(super) fn merge_file(conn: &Connection, old: i64, new: i64, gone: bool) -> r
 }
 
 /// What's kept for one show each, by its id: its sound and subtitles, its spoiler veil, whether it was
-/// looked back at, whether it's hidden.
-const TITLE_SETTINGS: [&str; 4] = ["ui.tracks.", "ui.veil.", "ui.lookedBack.", "ui.hide."];
+/// looked back at, whether it's hidden, which of its episodes may be on TV.
+const TITLE_SETTINGS: [&str; 5] = ["ui.tracks.", "ui.veil.", "ui.lookedBack.", "ui.hide.", crate::library::tv::SHOW_SETTING];
 
 /// Gives what belongs to a whole show (or movie) to another: My List, ratings, the match, the picture
 /// picked, its sound and subtitle choice, and the same for its seasons.
 fn merge_title(conn: &Connection, old: i64, new: i64, gone: bool) -> rusqlite::Result<()> {
     merge_rating(conn, "title", old, new)?;
-    for table in ["my_list", "banner_choice", "continue_hidden", "filler_choice", "rounds"] {
+    for table in ["my_list", "banner_choice", "continue_hidden", "filler_choice", "rounds", "tv_channel_shows"] {
         copy_row(conn, table, "title_id", old, new, "", false)?;
         if !gone {
             conn.execute(&format!("DELETE FROM {table} WHERE title_id = ?1"), [old])?;

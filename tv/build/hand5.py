@@ -1,5 +1,5 @@
 """A 5 for Paper's handwriting: the font's own 5 can't be told from its S. Drawn here, by hand, as a pen line.
-python docs/tv/build/hand5.py  ->  docs/tv/art/paper/hand5.woff (one letter; build.mjs lays it over the font)"""
+python tv/build/hand5.py  ->  tv/art/paper/hand5.woff (one letter; build.mjs lays it over the font)"""
 import math
 from fontTools.fontBuilder import FontBuilder
 from fontTools.pens.ttGlyphPen import TTGlyphPen
@@ -26,4 +26,4 @@ for L in lines:
 F = FontBuilder(U, isTTF=True); F.setupGlyphOrder([".notdef", "five"]); F.setupCharacterMap({ord("5"): "five"})
 F.setupGlyf({".notdef": TTGlyphPen(None).glyph(), "five": pen.glyph()}); F.setupHorizontalMetrics({".notdef": (WIDE, 0), "five": (WIDE, round(.1 * H * 1.42 - r))})
 F.setupHorizontalHeader(ascent=UP, descent=DOWN); F.setupNameTable({"familyName": "Librarby Five", "styleName": "Regular"}); F.setupOS2(sTypoAscender=UP, sTypoDescender=DOWN, usWinAscent=UP, usWinDescent=-DOWN); F.setupPost()
-F.font.flavor = "woff"; F.save("docs/tv/art/paper/hand5.woff")
+F.font.flavor = "woff"; F.save("tv/art/paper/hand5.woff")

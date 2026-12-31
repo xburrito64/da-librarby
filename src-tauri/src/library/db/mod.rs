@@ -31,7 +31,7 @@ pub use people::*;
 pub use read::*;
 pub use search::*;
 
-pub const SCHEMA_VERSION: i32 = 20;
+pub const SCHEMA_VERSION: i32 = 21;
 
 const SCHEMA_V1: &str = "
 CREATE TABLE libraries (
@@ -270,6 +270,10 @@ pub fn upgrade(conn: &Connection) -> rusqlite::Result<()> {
     if version < 20 {
         // Who plays in a show (a film's cast is kept with the film).
         conn.execute_batch(people::SCHEMA_V20)?;
+    }
+    if version < 21 {
+        // Da Librarby TV: channels of your own, what's on, and its diary.
+        conn.execute_batch(super::tv::SCHEMA_V21)?;
     }
     conn.pragma_update(None, "user_version", SCHEMA_VERSION)
 }

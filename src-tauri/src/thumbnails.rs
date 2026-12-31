@@ -422,9 +422,14 @@ pub(crate) fn video_key(path: &Path) -> String {
         .and_then(|m| m.modified().ok())
         .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
         .map_or(0, |d| d.as_secs());
+    video_key_of(&path.to_string_lossy(), size, mtime)
+}
+
+/// The same from what's known about the file, without looking at the drive.
+pub(crate) fn video_key_of(path: &str, size: u64, mtime: u64) -> String {
     // FNV-1a: stable between app versions, unlike the standard library's hasher.
     let mut hash: u64 = 0xcbf29ce484222325;
-    for byte in format!("{}|{size}|{mtime}", path.to_string_lossy().to_lowercase()).bytes() {
+    for byte in format!("{}|{size}|{mtime}", path.to_lowercase()).bytes() {
         hash ^= u64::from(byte);
         hash = hash.wrapping_mul(0x100000001b3);
     }

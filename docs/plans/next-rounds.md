@@ -204,15 +204,15 @@ middle of a scene in that sample; nothing in the corner or mini player broke.
 ### Round 5: Da Librarby TV (7)
 
 The showpiece. It gets its own mock-up first, and we talk before I build it. **First mock-up (2026-12-27): six sets at once, "cool but could be better", too zoomed out, Snowdin's vibe "totally off"**
-(in git: `docs/tv/mockup.html` before this line changed). So now one TV at a time until the owner loves it: Hollow's Eve first,
+(in git: `tv/mockup.html` before this line changed). So now one TV at a time until the owner loves it: Hollow's Eve first,
 then a 3D one, then a comparison of four: the attic drawn in the theme's hand, a giant pumpkin with the picture carved into it, the
 ghost holding up his sheet as a cinema screen, and the 3D one. **Verdict (2026-12-27): they like all four and want to keep all of them**,
 to switch with the mood, perhaps changing by itself every few hours; all needed more polish. Polished and put together in one page the same
-day, `docs/tv/looks/` (`node docs/tv/looks/build.mjs OUT.html`; the 3D one's pictures come from `docs/tv/build/hollow.py`): which TV is
+day, `tv/looks/` (`node tv/looks/build.mjs OUT.html`; the 3D one's pictures come from `tv/build/hollow.py`): which TV is
 picked in the options on the TV, each has a few options of its own, and the small one on the home page is always the chosen one.
 **Hollow's Eve is done (2026-12-27): "I love it"** (their one catch, the eyes sitting beside their rings in the 3D one, is fixed).
-**Snowdin (2026-12-27): the shy one is liked ("this is very good"), three more made; the fourth changed on 2026-12-28, then on to Neon at the owner's word.** `docs/tv/snowdin/`
-(`node docs/tv/snowdin/build.mjs OUT.html`), all in pixels worked out live, lit by what's on. Each is a place with its own way to zap and to
+**Snowdin (2026-12-27): the shy one is liked ("this is very good"), three more made; the fourth changed on 2026-12-28, then on to Neon at the owner's word.** `tv/snowdin/`
+(`node tv/snowdin/build.mjs OUT.html`), all in pixels worked out live, lit by what's on. Each is a place with its own way to zap and to
 switch off: **the shy one** (`shy.js`: earmuffs, scarf and boots, out in the snow; a snowball; it falls asleep), **the shop window** (`shop.js`:
 in town, small sets beside it show the same, each broken in its own way, people stop to watch; the glass frosts over and a mitten wipes it;
 a shutter), **the ice cave** (`ice.js`: frozen into the ice, the lake mirrors it, penguins and a seal; the ice cracks off with the old picture
@@ -222,7 +222,7 @@ looks through the hole you wipe). The snowplough took the place of the encounter
 the game's own fight screen. Its two zaps cover the picture completely, so in the app they don't need a snapshot of the old one.
 **Real places of the game with its characters (wish of 2026-12-28): dropped the same day.** Everything stays our own invention (SPEC §12.2);
 the owner chose the first four with a new fourth instead.
-**Neon (begun 2026-12-28): the first is "cool and good as long as the style of the other ones isn't the exact same" (owner), so each of the four has its own drawing style.** `docs/tv/neon/` (`node docs/tv/neon/build.mjs OUT.html`):
+**Neon (begun 2026-12-28): the first is "cool and good as long as the style of the other ones isn't the exact same" (owner), so each of the four has its own drawing style.** `tv/neon/` (`node tv/neon/build.mjs OUT.html`):
 **the back alley**, a big screen with a neon rim over a wet street, built in Blender, every lamp its own picture, added up live. The puddles
 mirror what's on, two small sets show two other channels (a click goes there), a small robot in a raincoat watches along. Zaps: tile by tile,
 or down to a line and torn open again. Off is pulling the plug: the alley goes dark lamp by lamp and only the robot's face stays on. Own
@@ -233,7 +233,7 @@ horizon, always moving, a dog in the passenger seat; zaps: full speed, redrawn i
 dots; off: closed, insert coin), **the terminal** (`text.js`: a room made of letters, a cat of text, a fish tank, a keyboard that types; zaps:
 letter by letter, line by line; off: only the cat's eyes; instead of a wall of monitors, which would have been the alley again). All zaps
 cover the picture completely, so in the app none needs a snapshot of the old one; two need a small copy of it (72 x 30, 64 x 22).
-**Velvet** (`docs/tv/velvet/`, 2026-12-28): a hundred years of cinema, each drawn the way its time drew. **The picture palace** ("doesn't look bad"; the usher's flash redone on request), a whole old cinema built for
+**Velvet** (`tv/velvet/`, 2026-12-28): a hundred years of cinema, each drawn the way its time drew. **The picture palace** ("doesn't look bad"; the usher's flash redone on request), a whole old cinema built for
 mice, in Blender, lit live by the film. A row of them in front with popcorn, some in the boxes, an usher whose eyes and torch follow the
 mouse. Zaps: the curtain closes and opens, or the film gets stuck and burns through (the audience throws popcorn). Off: the house lights
 come up, go out, and one bare bulb stays on, as in real theatres. Own options: house lights, a worn film, the audience, the torch. What's on
@@ -244,7 +244,7 @@ hedgehogs watching; zaps: a whale's shadow, the next glass slide; off: blown out
 leaks out; zaps: the black circle, a pot of ink; off: nightcap, good night), **the premiere** (`premiere.js`: golden art deco, rays in the
 film's colours, searchlights, herons in evening dress arriving; zaps: a fan, a lift; off: "Until tomorrow", one guest waits in the rain).
 All zaps cover the picture completely, so in the app none needs a snapshot of the old one.
-**Paper** (`docs/tv/paper/`, 2026-12-30; the owner doesn't use the theme and asked for extra thought up front, so all four were made at once;
+**Paper** (`tv/paper/`, 2026-12-30; the owner doesn't use the theme and asked for extra thought up front, so all four were made at once;
 waiting for the verdict): what you can do with a sheet of paper. **The morning paper** (`front.js`, printed): The Daily Librarby on the
 breakfast table, its photo is the TV. Headline, story and small ads about what's on, a bookworm that eats the story, a crossword that can be
 solved, two photos that are other channels, coffee that leaves rings. Zaps: a new edition spins in, or it's rolled off the press; off:
@@ -255,7 +255,7 @@ and opens elsewhere, a paper tab; off: The end. **The folded valley** (`fold.js`
 the clock; fox, frog, boat, pinwheels, a crane on the frame. Zaps: the picture folds itself into a crane and flies off while the next one
 lands, or closes like a fan; off: folded for the night. For the weak Android TV the valley needs ready-made pictures instead.
 
-**Mochi** (`docs/tv/mochi/`, 2026-12-30; all four at once like Paper; the owner likes wool, sky
+**Mochi** (`tv/mochi/`, 2026-12-30; all four at once like Paper; the owner likes wool, sky
 and sweet shop "a lot", those stay as they are; the bunny was "somewhat sloppy" and was made again in Blender the same day: "this is great"): four soft things, each drawn
 its own way. **The bunny** (`bunny.js`, `dough.js`, dough): the bunny is the TV, its chin rests on the frame; a bear with cocoa, a chick on its head and a
 seal watch on a fluffy rug. Day, evening and night lights (a mushroom lamp, a string of bulbs). Cheeks, ears, feet and animals can be pulled with the

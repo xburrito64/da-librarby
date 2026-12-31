@@ -7,6 +7,7 @@ mod openings;
 mod perf;
 mod player;
 mod skips;
+mod feed;
 mod fileinfo;
 mod grimoire;
 mod theme_files;
@@ -75,6 +76,7 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .manage(player::Player::default())
         .manage(thumbnails::Thumbs::default())
+        .manage(feed::Feed::default())
         .manage(openings::Listener::default())
         .setup(|app| {
             let library = library::Library::open(app.handle())?;
@@ -169,6 +171,16 @@ pub fn run() {
             library::idle_seconds,
             library::watch_continue,
             library::watch_stats,
+            feed::feed_play,
+            feed::feed_next,
+            feed::feed_set,
+            feed::feed_stop,
+            library::tv::tv_all,
+            library::tv::tv_put_right,
+            library::tv::tv_log,
+            library::tv::tv_diary,
+            library::tv::tv_channel_save,
+            library::tv::tv_channel_delete,
             library::watch_hide,
             library::watch_set_title,
             library::watch_again,

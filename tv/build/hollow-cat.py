@@ -1,5 +1,5 @@
 """The black cat on the old TV, in the light of hollow.py's room: many small pictures (heads that look everywhere, a yawn, a lick, a paw, one tail that the page bends) that the page puts together and blends, so that it moves smoothly.
-blender -b --factory-startup -P docs/tv/build/hollow-cat.py -- OUT SCALE SAMPLES none [look|all|tail] [0/2]   (then pack-cat.py; 0/2 and 1/2: half of the pictures each, so that two can run at once)"""
+blender -b --factory-startup -P tv/build/hollow-cat.py -- OUT SCALE SAMPLES none [look|all|tail] [0/2]   (then pack-cat.py; 0/2 and 1/2: half of the pictures each, so that two can run at once)"""
 import sys, os, json, math, numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 PART = [int(q) for q in sys.argv.pop().split("/")] if "/" in sys.argv[-1][:4] else [0, 1]; WHAT = sys.argv[-1] if sys.argv[-1] in ("look", "all", "tail") else "all"; COUNT = [0]
