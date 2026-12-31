@@ -37,7 +37,7 @@ const looking=()=>{let i;try{i=shown}catch{i=cur}return channels[i]??channels[0]
 let begunAt=-1e9,begunId="",drawn=null;
 /** What's on `#pic`: the small moving picture. While a channel hasn't one yet, the last one (it's covered then), a black moment, or a still. */
 const noticed=(x)=>{if(begunId!==x.file+"@"+x.start){begunId=x.file+"@"+x.start;begunAt=performance.now()}};
-function moving(c,x,id){const p=host.picture(x),now=performance.now();noticed(x);
+function moving(c,x,id){stillOf(id);const p=host.picture(x),now=performance.now();noticed(x);
   const cut=(p)=>{const f=host.fit(),w=f>16/9?640:360*f,h=f>16/9?640/f:360;c.drawImage(p,(640-w)/2,(360-h)/2,w,h,0,0,640,360)};
   if(p){drawn=p;return cut(p)}if(drawn&&now-begunAt<(host.home()?2500:240))return cut(drawn);
   c.fillStyle="#050308";c.fillRect(0,0,640,360);if(now-begunAt<1300)return;onStill(c,id,now/1000);c.fillStyle="rgba(6,4,12,.45)";c.fillRect(0,0,640,360)}

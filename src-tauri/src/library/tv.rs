@@ -721,7 +721,7 @@ fn diary(conn: &Connection) -> rusqlite::Result<Diary> {
     let shows = shows_by_file(conn)?;
     let mut stmt = conn.prepare(
         "SELECT g.file_id, f.title_id, t.name, g.started_at, g.seconds FROM tv_log g JOIN files f ON f.id = g.file_id
-         JOIN titles t ON t.id = f.title_id ORDER BY g.started_at DESC, g.session DESC LIMIT 60",
+         JOIN titles t ON t.id = f.title_id ORDER BY g.started_at DESC, g.session DESC LIMIT 300",
     )?;
     let entries = stmt
         .query_map([], |r| {
@@ -729,7 +729,9 @@ fn diary(conn: &Connection) -> rusqlite::Result<Diary> {
             Ok(DiaryEntry { file, title: r.get(1)?, name: r.get(2)?, what: shows.get(&file).cloned().unwrap_or_default(), at: r.get(3)?, seconds: r.get(4)? })
         })?
         .collect::<rusqlite::Result<Vec<_>>>()?;
-    let (seconds, count) = conn.query_row("SELECT COALESCE(SUM(seconds), 0), COUNT(*) FROM tv_log WHERE seconds >= 60", [], |r| Ok((r.get(0)?, r.get(1)?)))?;
+    let mut entries = one_after_another(entries);
+    entries.truncate(60);
+    let (seconds, count) = conn.query_row("SELECT COALESCE(SUM(seconds), 0), COUNT(CASE WHEN seconds >= 60 THEN 1 END) FROM tv_log", [], |r| Ok((r.get(0)?, r.get(1)?)))?;
     let today = conn.query_row("SELECT COALESCE(SUM(seconds), 0) FROM tv_log WHERE started_at >= ?1", [day_start(conn, 0)?], |r| r.get(0))?;
     let top = conn
         .query_row(
@@ -741,6 +743,21 @@ fn diary(conn: &Connection) -> rusqlite::Result<Diary> {
         .optional()?;
     let channel = conn.query_row("SELECT channel FROM tv_log GROUP BY channel ORDER BY SUM(seconds) DESC LIMIT 1", [], |r| r.get(0)).optional()?;
     Ok(Diary { entries, seconds, count, today, top, channel })
+}
+
+/// Coming back to the same programme within half an hour is one line in the diary, not two. (Newest first.)
+fn one_after_another(entries: Vec<DiaryEntry>) -> Vec<DiaryEntry> {
+    let mut out: Vec<DiaryEntry> = Vec::new();
+    for e in entries {
+        match out.last_mut() {
+            Some(later) if later.file == e.file && later.at - (e.at + e.seconds as i64) < 1800 => {
+                later.at = e.at;
+                later.seconds += e.seconds;
+            }
+            _ => out.push(e),
+        }
+    }
+    out
 }
 
 fn shows_by_file(conn: &Connection) -> rusqlite::Result<HashMap<i64, String>> {
@@ -1076,9 +1093,14 @@ mod tests {
         write_log(&conn, 2_000_000, 101, "all", 120.0).unwrap();
         write_log(&conn, 3_000_000, 400, "films", 30.0).unwrap();
         let d = diary(&conn).unwrap();
-        assert_eq!((d.entries.len(), d.seconds, d.count), (2, 120.0, 1));
+        assert_eq!((d.entries.len(), d.seconds, d.count), (2, 150.0, 1));
         assert_eq!((d.entries[0].what.as_str(), d.entries[1].what.as_str()), ("Film", "Season 1, episode 1"));
         assert_eq!(d.top.map(|t| t.0), Some(1));
+        // Back to the same one a few minutes later: still one line. A day later: another one.
+        write_log(&conn, 3_200_000, 400, "films", 50.0).unwrap();
+        write_log(&conn, 90_000_000, 400, "films", 70.0).unwrap();
+        let d = diary(&conn).unwrap();
+        assert_eq!(d.entries.iter().map(|e| (e.at, e.seconds)).collect::<Vec<_>>(), [(90_000, 70.0), (3_000, 80.0), (2_000, 120.0)]);
         let others: i64 = conn.query_row("SELECT (SELECT COUNT(*) FROM watch_log) + (SELECT COUNT(*) FROM viewings)", [], |r| r.get(0)).unwrap();
         assert_eq!(others, 0);
         assert_eq!(conn.query_row("SELECT updated_at FROM watch WHERE file_id = 101", [], |r| r.get::<_, i64>(0)).unwrap(), 1);

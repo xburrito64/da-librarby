@@ -40,6 +40,9 @@ export function tvPage(theme) {
     put("g.ph = Math.round(Math.min(H * .31, W * .5 * 9 / 16));", "g.ph = Math.round(Math.min(H * .6, W * .62 * 9 / 16));");
     put("g.gy = Math.round(H * .605);", "g.gy = Math.round(H * .885);");
     put("g.px = Math.min(W - g.pw - 56, Math.round(W * .6)); if (W < 330) g.px = Math.round((W - g.pw) / 2);", "g.px = Math.round((W - g.pw) / 2);");
+    // The little pictures of the TVs in the options show what's on, too.
+    put('S.crumb(p.getContext("2d"),4)', 'const sid=find(looking()).x?.s.id,ok=!!stillOf(sid);S[sid](p.getContext("2d"),4)');
+    put("sw,sh,0,0,220,140)}return thumbs[l.id]}", "sw,sh,0,0,220,140);if(!ok){delete thumbs[l.id];return o}}return thumbs[l.id]}");
     put("if (B4[(y & 3) * 4 + (x & 3)] < (y - g.gy - 12) / 26) room.k[y * W + x] = 0;", "if (false) room.k[y * W + x] = 0;");
   } else {
     if (!h.includes("window.HOMEBOX=")) put("const AT=", "window.HOMEBOX=1;const AT=");

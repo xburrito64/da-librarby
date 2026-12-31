@@ -77,21 +77,53 @@ pub async fn player_init(
     Ok(())
 }
 
+/// What the page may set. mpv has settings that write files or run scripts, too: a new one the app needs is added here.
+const SETS: [&str; 18] = [
+    "af",
+    "aid",
+    "chapter",
+    "contrast",
+    "mute",
+    "panscan",
+    "pause",
+    "saturation",
+    "sid",
+    "speed",
+    "sub-delay",
+    "sub-pos",
+    "sub-scale",
+    "video-margin-ratio-bottom",
+    "video-margin-ratio-left",
+    "video-margin-ratio-right",
+    "video-margin-ratio-top",
+    "volume",
+];
+
+/// Whether this is one of the commands the app itself uses, the way it uses it: mpv also knows some that start programs.
+fn takes(args: &[String]) -> bool {
+    let args: Vec<&str> = args.iter().map(String::as_str).collect();
+    // A file on a drive or the network, not an address or one of mpv's own kinds of source.
+    let file = |path: &str| Path::new(path).is_absolute() && !path.contains("://");
+    match args.as_slice() {
+        ["stop"] | ["frame-step" | "frame-back-step", ..] | ["seek", ..] => true,
+        ["cycle", name] => SETS.contains(name),
+        ["add", name, _] => SETS.contains(name),
+        ["loadfile", path, "replace"] => file(path),
+        ["loadfile", path, "replace", "-1", options] => {
+            file(path) && options.split(',').all(|o| ["start", "aid", "sid"].contains(&o.split('=').next().unwrap_or_default()))
+        }
+        ["sub-add", path, "select"] => file(path),
+        ["screenshot-to-file", path, "subtitles" | "video"] => {
+            let to = Path::new(path);
+            file(path) && to.extension().is_some_and(|e| e == "jpg") && to.parent().is_some_and(|d| d.ends_with("Da Librarby"))
+        }
+        _ => false,
+    }
+}
+
 #[tauri::command]
 pub async fn player_command(player: State<'_, Player>, args: Vec<String>) -> Result<(), String> {
-    // Only what the app itself uses: mpv also knows commands that start programs.
-    const ALLOWED: [&str; 9] = [
-        "add",
-        "cycle",
-        "frame-back-step",
-        "frame-step",
-        "loadfile",
-        "screenshot-to-file",
-        "seek",
-        "stop",
-        "sub-add",
-    ];
-    if !args.first().is_some_and(|name| ALLOWED.contains(&name.as_str())) {
+    if !takes(&args) {
         return Err("The player doesn't take this command".into());
     }
     player.get()?.command(&args)
@@ -103,6 +135,9 @@ pub async fn player_set_property(
     name: String,
     value: Value,
 ) -> Result<(), String> {
+    if !SETS.contains(&name.as_str()) {
+        return Err("The player doesn't take this setting".into());
+    }
     player.get()?.set_property(&name, &value)
 }
 
@@ -241,4 +276,25 @@ fn spawn_event_thread(app: AppHandle, mpv: Arc<Mpv>) {
             }
         })
         .expect("failed to spawn mpv event thread");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_the_apps_own_commands() {
+        let ok = |args: &[&str]| takes(&args.iter().map(|a| a.to_string()).collect::<Vec<_>>());
+        assert!(ok(&["stop"]) && ok(&["seek", "-10", "relative"]) && ok(&["cycle", "pause"]) && ok(&["add", "chapter", "1"]) && ok(&["frame-step", "1", "seek"]));
+        assert!(ok(&["loadfile", r"D:\Shows\A, b = c\01.mkv", "replace", "-1", "start=12.50,aid=auto,sid=auto"]));
+        assert!(ok(&["loadfile", r"\\nas\shows\01.mkv", "replace"]));
+        assert!(ok(&["sub-add", r"D:\Shows\01.srt", "select"]));
+        assert!(ok(&["screenshot-to-file", r"C:\Pictures\Da Librarby\Show S1E1 1.02.jpg", "subtitles"]));
+
+        assert!(!ok(&[]) && !ok(&["run", "calc.exe"]) && !ok(&["subprocess", "calc.exe"]) && !ok(&["load-script", r"C:\a.lua"]));
+        assert!(!ok(&["cycle", "log-file"]) && !ok(&["add", "input-ipc-server", "1"]));
+        assert!(!ok(&["loadfile", "https://example.com/a.mkv", "replace"]) && !ok(&["loadfile", "edl://a", "replace"]) && !ok(&["loadfile", "a.mkv", "replace"]));
+        assert!(!ok(&["loadfile", r"D:\01.mkv", "replace", "-1", "start=1,script=C:/a.lua"]));
+        assert!(!ok(&["screenshot-to-file", r"C:\Windows\a.jpg", "subtitles"]) && !ok(&["screenshot-to-file", r"C:\Pictures\Da Librarby\a.exe", "video"]));
+    }
 }

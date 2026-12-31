@@ -5,6 +5,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { openKeys } from "../controller/PadKeys";
 import { watchMouse } from "../controller/pad";
 import { img, library, watch, type PlayItem } from "../library/api";
+import { DEFAULT_SUB_STYLE, type SubStyle } from "../player/controls";
 import { mpv } from "../player/mpv";
 import { applySound } from "../player/sound";
 import { applyTrackPrefs, type Track, type TrackPrefs } from "../player/tracks";
@@ -45,6 +46,8 @@ interface Tick {
   old: boolean;
   pixels: boolean;
   /** 1, going down to 0 before it switches itself off. */
+  /** How much of the picture's height the words about it take up, from below: subtitles go above them. */
+  words: number;
   fade: number;
 }
 
@@ -409,6 +412,8 @@ const big = {
   ready: false,
   /** How often it told where it is since then: it only does with its picture on the screen (until then it's the old one). */
   told: 0,
+  words: -1,
+  subs: DEFAULT_SUB_STYLE,
   time: 0,
   timeAt: 0,
   shape: 16 / 9,
@@ -509,6 +514,7 @@ async function handBack() {
   stopBig();
   big.volume = -1;
   big.old = false;
+  big.words = -1;
   big.rect = "";
   for (const side of ["left", "top", "right", "bottom"]) void mpv.setProperty(`video-margin-ratio-${side}`, 0).catch(() => {});
   for (const name of ["saturation", "contrast", "panscan"]) void mpv.setProperty(name, 0).catch(() => {});
@@ -560,6 +566,11 @@ export async function openTv() {
   stage = "growing";
   await app?.clear();
   listen();
+  void getSetting<Partial<SubStyle>>("ui.subs").then((s) => {
+    big.subs = { ...DEFAULT_SUB_STYLE, ...s };
+    big.words = -1;
+    void mpv.setProperty("sub-scale", big.subs.scale).catch(() => {});
+  });
   from = slot.getBoundingClientRect();
   change({ big: true });
   slot.classList.add("is-away");
@@ -738,6 +749,10 @@ const host = {
       big.volume = volume;
       void mpv.setProperty("volume", volume).catch(() => {});
       void mpv.setProperty("mute", false).catch(() => {});
+    }
+    if (t.words !== big.words) {
+      big.words = t.words;
+      void mpv.setProperty("sub-pos", Math.round(Math.max(20, big.subs.lift ? Math.min(big.subs.pos, 100 - t.words * 100) : big.subs.pos))).catch(() => {});
     }
     if (t.old !== big.old) {
       big.old = t.old;
