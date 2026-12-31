@@ -154,3 +154,24 @@ Terminal:
 Checked: every state of each before, and after the changes the ones they touch; rest and more at up to five sizes; 751 real clicks (all four at 1920x1080,
 2560x1080, 1100x760), 0 wrong; about 144 pictures a second at rest and while switching at 1920x1080, old and new alike. The test browser itself held frames back now and
 then (old page and new page). Not checked: a weak machine.
+
+### 5. Paper: done 2026-12-31
+
+Newspaper:
+1. The comic sometimes said "undefined" (a sixth picture without a word; Blot says "Again!" there now). Done
+2. Stories broke off in the middle of a sentence: as many whole ones as fit. Done
+3. Shade on the page was violet and blotchy: warm now, lighter. The bookworm no longer starts on the first word. Done
+
+Notebook:
+4. The handwriting's 5 couldn't be told from an S: one of its own (`docs/tv/build/hand5.py`). Done
+5. Norbert's head was behind the buttons when he stood under the TV (a little smaller down there), stars lay on "Go to sleep, Norbert", the pencil light covered the to-do list. Done
+
+Pop-up book:
+6. The page's title was under the channel number: it's below the picture now. Done
+7. Rooftops: an oddly cut moon, a cloud, a chimney and its smoke half behind the frame, the ginger cat's tail cut off, a stick on the roof (an aerial now). Done
+
+Folded valley:
+8. Two of the frame's corners were grey, two red; tulips inside out; grey slivers in the pond; the boat covered a button; far cranes seen edge on, as thin lines. Done
+
+Checked: every state of each looked at in pictures; five sizes; 747 real clicks (all four at 1920x1080, 2560x1080, 1100x760), one missed once and not again in three
+repeats; about 144 pictures a second at rest, going to full size 121 to 144 (before: 127 to 144). Not checked: a weak machine.

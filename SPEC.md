@@ -1372,7 +1372,7 @@ all kept, approved 2026-12-27), then Snowdin (`docs/tv/snowdin/`: four TVs, the 
 swapped for a snowplough on 2026-12-28), then Neon (`docs/tv/neon/`: four TVs, accepted
 2026-12-28), then Velvet (`docs/tv/velvet/`: four TVs; "not entirely
 happy", to be looked at again when the owner feels like it), then Paper (`docs/tv/paper/`: four TVs, 2026-12-30, waiting for the owner's
-verdict), then Mochi (`docs/tv/mochi/`: four TVs, 2026-12-30; three accepted ("I like them a lot"), the bunny made again in Blender the same day: "this is great"). A quality check of all 24, theme by theme, is under way (`docs/plans/tv-quality-check.md`): Hollow's Eve done 2026-12-31 (his four wishes on it included), Snowdin the same day ("I like it very much"), Velvet and Neon done the same day; then Paper, Mochi. All six themes have their TVs now;
+verdict), then Mochi (`docs/tv/mochi/`: four TVs, 2026-12-30; three accepted ("I like them a lot"), the bunny made again in Blender the same day: "this is great"). A quality check of all 24, theme by theme, is under way (`docs/plans/tv-quality-check.md`): Hollow's Eve done 2026-12-31 (his four wishes on it included), Snowdin the same day ("I like it very much"), Velvet, Neon and Paper done the same day; then Mochi. All six themes have their TVs now;
 next is building them into the app. The owner only ever uses Snowdin and Hollow's Eve, so the critique of the other themes' looks is Claude's job. Every theme gets four TVs of its own (owner, 2026-12-27); what the owner decided is in the plan;
 not built until they've said yes to it. The owner is trying controllers for real (Xbox so far, §10.7).
 Night sound has his OK; clear voices in surround too; still to hear: the gentler stereo version (2026-12-27). "Pick together" is
@@ -1425,6 +1425,7 @@ From earlier sessions (owner's wishes or postponed):
 Newest first. One line per change (or batch), dated. Version releases are described in detail in
 `docs/release-notes/`.
 
+- 2026-12-31: Quality check, Paper's TVs (mock-ups only): the comic no longer says "undefined", stories end with a sentence, a 5 that isn't an S (`docs/tv/build/hand5.py`), the pop-up book's title clear of the channel number, tidier rooftops, four red corners and clean water in the folded valley.
 - 2026-12-31: Quality check, Neon's TVs (mock-ups only): the back alley rendered anew (a robot in a raincoat that really holds its can, clean puddles, a cardboard box somebody lives in), the dog, tentacles, gumballs, claw machine and terminal put right. Puddles and Velvet's polished floor always mirror the film that's on, never an old one.
 - 2026-12-31: Quality check, Velvet's TVs (mock-ups only): the palace rendered anew (a real usher, furry audience, petrol wallpaper, a new popcorn cart), hedgehogs that look like hedgehogs, the cartoon twice as smooth and tidied, premiere guests who really walk in. On the page Neon, Velvet, Paper and Mochi share: the channel number is in front of the switch, the info box waits for its end, buttons no longer stay away after a resize.
 - 2026-12-31: Quality check, Snowdin's TVs (mock-ups only): new people at the shop window, everything moves about four times as smoothly (light in slices, figures on a canvas of their own), arms on the snowplough's wheel, turning penguins, a proper band on the shy one's earmuffs, the channel number always readable.
