@@ -24,7 +24,7 @@ Decided while building:
 Steps: 1 what's on and the diary (Rust, tests) · 2 small frames · 3 pages in the app · 4 Home and going in · 5 controller ·
 6 all six themes looked at, checks, installed · 7 sounds (sound-check skill), after he has seen it.
 
-## Where it stands (2026-12-31, on the branch `tv-in-the-app`; master is untouched)
+## Where it stands (2026-12-31, finished and in master)
 
 Done: step 1 (`library/tv.rs`), step 2 (`feed.rs`, `Canvas`), and step 3 runs in the dev copy: `src/tv/` (engine, row on Home, the TV over
 the whole window, controller), `tv/app/` (`shows.js` real shows, `after.js`/`after.css` last in every page, `build.mjs`, `vite.mjs`).
@@ -39,5 +39,4 @@ How it works, found while trying it:
 - Hollow's page must be done with its resize before it grows (`grow()` two frames later), or it jumps.
 
 Next:
-- Options pages in Neon, Velvet, Paper, Mochi; round 4 clicked through again; then master and install.
-- After he has seen it: the sounds (step 7).
+- He looks at it. Then the sounds (step 7).

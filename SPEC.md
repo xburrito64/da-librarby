@@ -1412,13 +1412,13 @@ exports, clippy) was done on 2026-12-05.
 gets lost (+ filler marks), 2 the player, 3 spoilers and coming back, 4 choosing, 5 channels, 6 memories.
 It has a verdict on all 26 ideas, open questions for the owner and technical notes per round. **Rounds 1
 to 4 and controller support are built** (2026-12-27; not released on GitHub yet: the owner wants one release after all six).
-Next: 5, channels: being designed one theme at a time, Hollow's Eve first (`tv/looks/`: four TVs,
+5, channels, is built too; it was designed one theme at a time, Hollow's Eve first (`tv/looks/`: four TVs,
 all kept, approved 2026-12-27), then Snowdin (`tv/snowdin/`: four TVs, the fourth
 swapped for a snowplough on 2026-12-28), then Neon (`tv/neon/`: four TVs, accepted
 2026-12-28), then Velvet (`tv/velvet/`: four TVs; "not entirely
 happy", to be looked at again when the owner feels like it), then Paper (`tv/paper/`: four TVs, 2026-12-30, waiting for the owner's
 verdict), then Mochi (`tv/mochi/`: four TVs, 2026-12-30; three accepted ("I like them a lot"), the bunny made again in Blender the same day: "this is great"). A quality check of all 24, theme by theme, is finished (`docs/plans/tv-quality-check.md`): Hollow's Eve done 2026-12-31 (his four wishes on it included), Snowdin the same day ("I like it very much"), Velvet, Neon, Paper and Mochi done the same day. All six themes have their TVs now;
-next is building them into the app. The owner only ever uses Snowdin and Hollow's Eve, so the critique of the other themes' looks is Claude's job. Every theme gets four TVs of its own (owner, 2026-12-27); what the owner decided is in the plan;
+they are in the app since 2026-12-31 (§10.8), waiting for the owner's verdict; next their sounds (with the sound-check skill), then round 6. The owner only ever uses Snowdin and Hollow's Eve, so the critique of the other themes' looks is Claude's job. Every theme gets four TVs of its own (owner, 2026-12-27); what the owner decided is in the plan;
 not built until they've said yes to it. The owner is trying controllers for real (Xbox so far, §10.7).
 Night sound has his OK; clear voices in surround too; still to hear: the gentler stereo version (2026-12-27). "Pick together" is
 talked through with the owner before it's built. Keep it current: tick rounds off there as they're released.
