@@ -132,3 +132,25 @@ Premiere:
 Checked: every state of each before, and after the changes the ones they touch; rest and more at up to five sizes; 762 real clicks (all four at 1920x1080,
 2560x1080, 1100x760), 0 wrong; 144 pictures a second at rest and while switching at 1920x1080, old and new alike. One hitch of about a tenth of a second when it
 goes to full size or back, as before. Not checked: a weak machine.
+
+### 4. Neon: done 2026-12-31
+
+Alley (most of the work, `neon.py` rendered anew):
+1. The robot's can and hand floated. New: yellow raincoat with hood, buttons and pockets, red boots and mittens, the can really in its hand, turned towards us. Done
+2. Muddy, blurry puddles: clean edges, fine stones, the TV's edge and the film mirrored in them. Done
+3. The puddle mirrored an old picture of the film (an upload that Chromium answers with a stale copy of the canvas): now always the one that's on. Velvet's palace had the same mistake. Done
+4. Cans in the vending machine stuck through the glass, FIZZ off centre, a box that was just a block (cardboard now, with flaps and a hole), rain in thick bars. Done
+5. Extra: somebody lives in the box. Two eyes now and then, when you click it, and when it's dark. Done
+
+Drive:
+6. The dog in the back seat had its face on the back of its head; two road signs on top of each other; coarse reflection. Done
+
+Arcade:
+7. Tentacles in pieces (one outline with suckers now), gumballs floating in their ball (piled up, they hop when clicked), coin slot and chute of the claw machine behind the cabinet, toys in the air. Done
+
+Terminal:
+8. Skyline with holes, the cat's tail not attached, bars nobody could read, buttons off the line, a box a row too tall. Done
+
+Checked: every state of each before, and after the changes the ones they touch; rest and more at up to five sizes; 751 real clicks (all four at 1920x1080,
+2560x1080, 1100x760), 0 wrong; about 144 pictures a second at rest and while switching at 1920x1080, old and new alike. The test browser itself held frames back now and
+then (old page and new page). Not checked: a weak machine.

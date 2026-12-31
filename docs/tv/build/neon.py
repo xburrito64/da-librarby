@@ -3,7 +3,7 @@ robot in a raincoat watches with you. Every light is a picture of its own; the b
 so the street takes the colours of whatever is on, where it's on.
   blender -b --factory-startup -P docs/tv/build/neon.py -- OUT_FOLDER 100 128          (then docs/tv/build/pack-neon.py)"""
 import sys, os; sys.path.insert(0, os.path.dirname(__file__)); import common; from common import *
-import json
+import json, numpy as np, grown as G3
 random.seed(12); D, CZ, VW, VH, MID = 20, .8, 27.0, 27.0 * 9 / 16, -1.85
 s = start(cam_z=CZ, dist=D); c = s.camera.data; c.lens = 36 * D / VW; c.shift_y = (MID - CZ) / VW; s.render.resolution_x, s.render.resolution_y = 2560, 1440; s.cycles.max_bounces = 7; s.cycles.sample_clamp_indirect = 12; s.cycles.caustics_reflective = False
 G = -5.85   # the ground
@@ -25,7 +25,7 @@ def worn(name, col, dirt, rough=.45, metal=0, coat=0, scale=1.6, bump=.25):
     bp = add(t, "Bump"); bp.inputs["Strength"].default_value = bump; bp.inputs["Distance"].default_value = .03; t.links.new(fine.outputs[0], bp.inputs["Height"]); t.links.new(bp.outputs[0], b.inputs["Normal"]); return m
 
 # ---------- What it's all made of ----------
-CASE = worn("case", (.034, .03, .052), (.012, .01, .02), .34, .5, .3); RIM = worn("rim", (.07, .065, .1), (.025, .022, .04), .3, .8); STEEL = worn("steel", (.16, .16, .2), (.05, .04, .055), .35, .9); RUBBER = mat("rubber", (.012, .012, .016), .5, bump=(20, .1)); BLACK = mat("void", (.002, .002, .003), .8)
+CASE = worn("case", (.034, .03, .052), (.016, .014, .026), .34, .5, .3, bump=.10); RIM = worn("rim", (.07, .065, .1), (.035, .031, .05), .3, .8, bump=.05); STEEL = worn("steel", (.16, .16, .2), (.05, .04, .055), .35, .9); RUBBER = mat("rubber", (.012, .012, .016), .5, bump=(20, .1)); BLACK = mat("void", (.002, .002, .003), .8)
 def wall():
     m = mat("bricks", (.1, .07, .12), .7); t, n, b = nodes(m); g = add(t, "NewGeometry"); sp = add(t, "SeparateXYZ"); cb = add(t, "CombineXYZ"); br = add(t, "TexBrick"); nz = add(t, "TexNoise"); nz.inputs["Scale"].default_value = .55; nz.inputs["Detail"].default_value = 8; f = add(t, "TexNoise"); f.inputs["Scale"].default_value = 9; f.inputs["Detail"].default_value = 6
     t.links.new(g.outputs["Position"], sp.inputs[0]); t.links.new(sp.outputs[0], cb.inputs[0]); t.links.new(sp.outputs[2], cb.inputs[1]); t.links.new(cb.outputs[0], br.inputs["Vector"]); t.links.new(g.outputs["Position"], nz.inputs["Vector"]); t.links.new(g.outputs["Position"], f.inputs["Vector"])
@@ -35,10 +35,24 @@ def wall():
     wet = ramp(t, nz.outputs[0], [(.34, (.22,) * 3), (.6, (.75,) * 3)]); t.links.new(wet.outputs[0], b.inputs["Roughness"])
     ma = add(t, "Math", operation="MULTIPLY_ADD"); ma.inputs[1].default_value = -1; mb = add(t, "Math", operation="MULTIPLY"); mb.inputs[1].default_value = .35; t.links.new(f.outputs[0], mb.inputs[0]); t.links.new(br.outputs[1], ma.inputs[0]); t.links.new(mb.outputs[0], ma.inputs[2]); bp = add(t, "Bump"); bp.inputs["Strength"].default_value = .8; bp.inputs["Distance"].default_value = .06; t.links.new(ma.outputs[0], bp.inputs["Height"]); t.links.new(bp.outputs[0], b.inputs["Normal"]); return m
 def street():
-    """Asphalt with water standing in it: mirrors where it's deep, a wet shine everywhere else."""
-    m = mat("street", (.02, .02, .027), .4); t, n, b = nodes(m); g = add(t, "NewGeometry"); mp = add(t, "Mapping"); mp.inputs["Scale"].default_value = (.17, .3, 1); mp.inputs["Location"].default_value = (3.1, .4, 0); nz = add(t, "TexNoise"); nz.inputs["Scale"].default_value = 1.25; nz.inputs["Detail"].default_value = 5; nz.inputs["Roughness"].default_value = .5; f = add(t, "TexNoise"); f.inputs["Scale"].default_value = 7.5; f.inputs["Detail"].default_value = 9; f.inputs["Roughness"].default_value = .7
-    t.links.new(g.outputs["Position"], mp.inputs[0]); t.links.new(mp.outputs[0], nz.inputs["Vector"]); t.links.new(g.outputs["Position"], f.inputs["Vector"]); dry = ramp(t, nz.outputs[0], [(.47, (0, 0, 0)), (.57, (1, 1, 1))]); mr = add(t, "MapRange"); mr.inputs[3].default_value = .025; mr.inputs[4].default_value = .3; t.links.new(dry.outputs[0], mr.inputs[0]); t.links.new(mr.outputs[0], b.inputs["Roughness"])
-    cl = ramp(t, dry.outputs[0], [(0, (.006, .006, .01)), (1, (.026, .025, .034))]); t.links.new(cl.outputs[0], b.inputs["Base Color"]); b.inputs["Specular IOR Level"].default_value = .75; ml = add(t, "Math", operation="MULTIPLY"); t.links.new(dry.outputs[0], ml.inputs[0]); t.links.new(f.outputs[0], ml.inputs[1]); bp = add(t, "Bump"); bp.inputs["Strength"].default_value = .55; bp.inputs["Distance"].default_value = .07; t.links.new(ml.outputs[0], bp.inputs["Height"]); t.links.new(bp.outputs[0], b.inputs["Normal"]); return m
+    """Asphalt with water standing in it: a mirror with a clean edge, a wet rim round it, small stones everywhere else."""
+    m = mat("street", (.02, .02, .027), .4); t, n, b = nodes(m); g = add(t, "NewGeometry"); mp = add(t, "Mapping"); mp.inputs["Scale"].default_value = (.17, .34, 1); mp.inputs["Location"].default_value = (3.1, .4, 0); nz = add(t, "TexNoise"); nz.inputs["Scale"].default_value = 1.25; nz.inputs["Detail"].default_value = 1.6; nz.inputs["Roughness"].default_value = .38
+    st = add(t, "TexVoronoi"); st.inputs["Scale"].default_value = 26; f = add(t, "TexNoise"); f.inputs["Scale"].default_value = 1.1; f.inputs["Detail"].default_value = 7
+    t.links.new(g.outputs["Position"], mp.inputs[0]); t.links.new(mp.outputs[0], nz.inputs["Vector"]); t.links.new(g.outputs["Position"], st.inputs["Vector"]); t.links.new(g.outputs["Position"], f.inputs["Vector"])
+    dry = ramp(t, nz.outputs[0], [(.498, (0, 0, 0)), (.510, (1, 1, 1))]); rim = ramp(t, nz.outputs[0], [(.50, (0, 0, 0)), (.60, (1, 1, 1))])
+    ro = ramp(t, rim.outputs[0], [(0, (.24,) * 3), (1, (.44,) * 3)]); mr = add(t, "Math", operation="MULTIPLY"); t.links.new(dry.outputs[0], mr.inputs[0]); t.links.new(ro.outputs[0], mr.inputs[1]); mm = add(t, "Math", operation="MAXIMUM"); mm.inputs[1].default_value = .02; t.links.new(mr.outputs[0], mm.inputs[0]); t.links.new(mm.outputs[0], b.inputs["Roughness"])
+    tone = ramp(t, st.outputs["Color"], [(0, (.014, .014, .02)), (1, (.05, .047, .06))]); worn2 = ramp(t, f.outputs[0], [(.3, (.45, .45, .5)), (.7, (1, 1, 1))])
+    def mult(x, y):
+        q = add(t, "Mix", data_type="RGBA", blend_type="MULTIPLY"); q.inputs[0].default_value = 1; c2 = [k for k in q.inputs if k.type == "RGBA"]; t.links.new(x, c2[0]); t.links.new(y, c2[1]); return [k for k in q.outputs if k.type == "RGBA"][0]
+    damp = ramp(t, rim.outputs[0], [(0, (.34, .34, .40)), (1, (1, 1, 1))]); t.links.new(mult(mult(tone.outputs[0], worn2.outputs[0]), damp.outputs[0]), b.inputs["Base Color"]); b.inputs["Specular IOR Level"].default_value = .75
+    h = add(t, "Math", operation="MULTIPLY"); t.links.new(dry.outputs[0], h.inputs[0]); t.links.new(st.outputs["Distance"], h.inputs[1]); bp = add(t, "Bump"); bp.invert = True; bp.inputs["Strength"].default_value = .32; bp.inputs["Distance"].default_value = .022; t.links.new(h.outputs[0], bp.inputs["Height"]); t.links.new(bp.outputs[0], b.inputs["Normal"]); return m
+class Parts:
+    """Everything made while this is open hangs on one handle."""
+    def __enter__(self): self.old = set(bpy.data.objects); return self
+    def __exit__(self, *_):
+        self.e = bpy.data.objects.new("group", None); bpy.context.scene.collection.objects.link(self.e)
+        for o in [o for o in bpy.data.objects if o not in self.old and o != self.e and not o.parent]: o.parent = self.e
+    def put(self, at, turn=0, tip=0): self.e.location = at; self.e.rotation_euler = (tip, 0, turn); bpy.context.view_layer.update(); self.at = self.e.matrix_world.copy(); return self
 def neon(name, col, power): m = mat(name, col, .3, emit=col, strength=power); return m
 
 # ---------- The alley ----------
@@ -109,38 +123,94 @@ def letters(word, x, z, h, m, y, r):
     F = {"F": [[(1, 1), (0, 1), (0, 0)], [(0, .52), (.8, .52)]], "I": [[(.5, 1), (.5, 0)]], "Z": [[(0, 1), (1, 1), (0, 0), (1, 0)]]}
     for ch in word:
         w = h * (.24 if ch == "I" else .62)
-        for st in F[ch]: tube([(x + px * w, y, z + pz * h) for a, b4 in zip(st, st[1:]) for px, pz in [(a[0] + (b4[0] - a[0]) * k / 4, a[1] + (b4[1] - a[1]) * k / 4) for k in range(5)]], r, m, res=4)
+        for st in F[ch]: tube([(x + px * w, y, z + pz * h) for a, b4 in zip(st, st[1:]) for px, pz in [(a[0] + (b4[0] - a[0]) * k / 4, a[1] + (b4[1] - a[1]) * k / 4) for k in range(5)]], r, m, res=4); [ball((x + a * w, y, z + b4 * h), r, m, 3) for a, b4 in (st[0], st[-1])]
         x += w + h * .27
-letters("FIZZ", VX0 + .56, -.22, .5, mat("ink", (.3, .01, .06), .35, coat=.6), -.4, .058)
-for x in (wx0 + .06, wx1 - .06): glow("vend", tube([(x, .0, wz0 + .1), (x, .0, (wz0 + wz1) / 2), (x, .0, wz1 - .1)], .035, WHITE), WHITE, 7)
-CANS = [mat("can" + str(i), c2, .25, .55, coat=.5) for i, c2 in enumerate(((.9, .05, .25), (.05, .55, .9), (.95, .7, .05), (.25, .8, .25), (.5, .15, .85), (.95, .95, .95)))]; TIN = mat("tin", (.8, .8, .85), .25, 1)
+letters("FIZZ", (VX0 + VX1) / 2 - .728, -.23, .5, mat("ink", (.035, .0, .012), .5), -.4, .064)
+for x in (wx0 + .10, wx1 - .02): glow("vend", tube([(x, .0, wz0 + .1), (x, .0, (wz0 + wz1) / 2), (x, .0, wz1 - .1)], .035, WHITE), WHITE, 7)
+CANS = [mat("can" + str(i), c2, .25, .55, coat=.5) for i, c2 in enumerate(((.9, .05, .25), (.05, .55, .9), (.95, .7, .05), (.25, .8, .25), (.5, .15, .85), (.95, .95, .95)))]; TIN = mat("tin", (.8, .8, .85), .25, 1); BAND = mat("band", (.9, .88, .84), .3, .1, coat=.5)
+def can(at, k, lying=None, size=1, band=True):
+    """A drinks can: a waist at both ends, a band, a lid with its ring."""
+    with Parts() as q:
+        lathe([(0, .02), (.10, .015), (.115, 0), (.15, .05), (.15, .47), (.115, .55)], (0, 0, 0), CANS[k], 32); lathe([(.115, .55), (.118, .565), (.105, .565), (.10, .545), (0, .545)], (0, 0, 0), TIN, 32); ball((0, -.03, .552), .035, TIN, 2, (1, 1.5, .25))
+        if band: lathe([(.151, .20), (.1525, .21), (.1525, .33), (.151, .34)], (0, 0, 0), BAND, 32)
+        else: ball((0, -.146, .27), .085, BAND, 3, (1, .12, 1))
+    q.put(at); q.e.scale = (size,) * 3
+    if lying is not None: q.e.rotation_euler = (math.pi / 2, .7, lying)
+    bpy.context.view_layer.update(); return q.e
 for r2 in range(4):
     z = wz0 + .06 + r2 * .79; box(wx0, wx1, -.12, .75, z - .06, z, STEEL, .01); box(wx0, wx1, -.16, -.12, z - .1, z + .04, WHITE if False else STEEL, .01)
-    for i in range(5): x = wx0 + .22 + i * (wx1 - wx0 - .44) / 4; lathe([(0, 0), (.12, 0), (.15, .05), (.15, .5), (.11, .57)], (x, .22, z), CANS[(i * 2 + r2 * 3 + (i == 3)) % 6], 24); lathe([(.11, .57), (.11, .585), (0, .575)], (x, .22, z), TIN, 24)
+    for i in range(4): can((wx0 + .45 + i * (wx1 - wx0 - .80) / 3, .06, z), (i * 2 + r2 * 3 + (i == 3)) % 6, size=1.02, band=False)
 glass = mat("pane", (1, 1, 1), .02, trans=1); nodes(glass)[2].inputs["IOR"].default_value = 1.02
 KEY = neon("key", (.2, 1, .55), 1); kx = VX1 - .5
 for i in range(6): glow("vend", box(kx - .22 + (i % 2) * .26, kx - .04 + (i % 2) * .26, -.36, -.28, -1.5 - (i // 2) * .28, -1.34 - (i // 2) * .28, KEY, .02), KEY, 1.6)
 box(kx - .26, kx + .26, -.37, -.28, -2.75, -2.45, BLACK, .02); box(kx - .02, kx + .03, -.4, -.3, -3.3, -3.05, STEEL, .01); box(wx0 + .1, wx1 - .1, -.38, -.2, -5.1, -4.45, RUBBER, .05); box(wx0 + .2, wx1 - .2, -.43, -.36, -4.98, -4.56, STEEL, .03)
 lamp("vend", "AREA", ((wx0 + wx1) / 2, -.1, wz1 - .05), (1, .86, .7), 22, 1.2, ((wx0 + wx1) / 2, .3, wz0)); lamp("vend", "AREA", ((wx0 + wx1) / 2, -.45, (wz0 + wz1) / 2), (1, .8, .62), 55, 1.8, ((wx0 + wx1) / 2, -8, -6)); box(VX0 + .1, VX1 - .1, -.1, 2.2, G - .05, G + .1, RUBBER, .02)
 # ---------- The robot in the raincoat ----------
-RX, RY = -8.95, -2.7; COAT = mat("coat", (.95, .52, .02), .26, coat=.8, sss=.05); BOOT = mat("boot", (.9, .12, .2), .25, coat=.8); BODY = worn("body", (.55, .57, .62), (.3, .3, .34), .35, .4, .3)
-for q in (-.3, .3): lathe([(0, 0), (.24, 0), (.26, .06), (.24, .16), (.2, .2), (.2, .42), (.23, .46), (.2, .48)], (RX + q, RY, G), BOOT, 32); ball((RX + q, RY - .14, G + .1), .19, BOOT, 4, (1, 1.2, .6))
-lathe([(0, .3), (.74, .32), (.76, .38), (.7, .75), (.6, 1.1), (.5, 1.32), (.2, 1.4)], (RX, RY, G), COAT, 48)
-for z in (.6, .92): ball((RX, RY - (.735 - (z - .4) * .28), G + z), .055, BODY, 3, (1, .5, 1))
-tube([(RX, RY - .74, G + .34), (RX, RY - .7, G + .75), (RX, RY - .52, G + 1.28)], .02, mat("seam", (.5, .25, .01), .4))
-HZ = G + 1.86; hd = plate(rrect(1.5, 1.12, .42, 12, RX, HZ), [rrect(1.12, .72, .24, 10, RX, HZ - .02)], RY - .55, 1.1, BODY, .14, 6); plate(rrect(1.16, .76, .25, 10, RX, HZ - .02), [], RY - .46, .1, BLACK, .01); hood = plate(rrect(1.86, 1.46, .6, 14, RX, HZ + .04), [rrect(1.5, 1.12, .44, 12, RX, HZ)], RY - .42, 1.2, COAT, .16, 6)
-box(RX - .85, RX + .85, RY + .3, RY + .75, HZ - .6, HZ + .66, COAT, .3, 8); tube([(RX + .2, RY, HZ + .6), (RX + .22, RY, HZ + .9), (RX + .24, RY, HZ + 1.02)], .025, STEEL)
-tube([(RX - .5, RY - .1, G + 1.12), (RX - .82, RY - .35, G + .92), (RX - .7, RY - .72, G + 1.05)], .15, COAT, lambda k: 1.15 - k * .25); ball((RX - .68, RY - .8, G + 1.1), .13, BODY, 4)
-tube([(RX + .5, RY - .1, G + 1.12), (RX + .86, RY - .3, G + .95), (RX + 1.0, RY - .62, G + 1.1)], .15, COAT, lambda k: 1.15 - k * .25); ball((RX + 1.02, RY - .7, G + 1.14), .13, BODY, 4)
-# (a can from the machine)
-lathe([(0, 0), (.1, 0), (.12, .04), (.12, .36), (.09, .42), (0, .41)], (RX + 1.02, RY - .82, G + 1.02), CANS[1], 24)
-BULB = neon("bulb", (1, .05, .4), 1); glow("bot", ball((RX + .24, RY, HZ + 1.08), .085, BULB, 4), BULB, 9); lamp("bot", "POINT", (RX + .24, RY - .1, HZ + 1.1), (1, .1, .45), 7, .1); EYE = mat("eye", (0, 0, 0), .3, emit=(.2, .9, 1), strength=1); lamp("face", "AREA", (RX, RY - .7, HZ), (.25, .85, 1), 9, .7, (RX, RY - 6, G))
+# Made in one piece each: coat, hood, sleeves and boots are formulas; it stands on the origin and is then put in its place.
+RX, RY, TURN = -8.95, -2.7, .42; COAT = mat("coat", (.95, .50, .015), .24, coat=.8, sss=.05); BOOT = mat("boot", (.90, .10, .18), .22, coat=.8); BODY = worn("body", (.55, .57, .62), (.38, .39, .44), .3, .4, .3, bump=.05); SEAM = mat("seam", (.55, .24, .005), .35, coat=.4); SOLE = mat("sole", (.05, .02, .03), .6)
+def rbox(x, y, z, c, b, r):
+    q = [np.abs(v - c[i]) - b[i] + r for i, v in enumerate((x, y, z))]; return np.sqrt(sum(np.maximum(v, 0) ** 2 for v in q)) + np.minimum(np.maximum(np.maximum(q[0], q[1]), q[2]), 0) - r
+def coatr(z): return np.interp(z, [.40, .46, .70, 1.0, 1.25, 1.42, 1.55], [.86, .85, .77, .66, .54, .40, .30])
+def skirt(x, y, z):
+    a = np.arctan2(x, -y); low = np.clip((1.05 - z) / .6, 0, 1); return (np.sqrt(x * x + (y * 1.08) ** 2) - coatr(z) - .028 * np.cos(a * 8 + .6) * low) * .86
+def coat(x, y, z): return G3.carve(np.maximum(np.maximum(skirt(x, y, z), .44 - z), z - 1.52), G3.ball(x, y, z, (0, 0, .30), (.79, .74, .42)), .05)
+HZ = 1.98; SH = [(-.44, .02, 1.22), (-.80, -.10, .98), (-.96, -.34, .82)], [(.44, .02, 1.22), (.86, -.14, .96), (.74, -.62, 1.10)]
+def sleeve(q):
+    a, b2, d = SH[q]; u = Vector(d) - Vector(b2); e = Vector(d) + u.normalized() * .02
+    def f(x, y, z):
+        s2 = G3.melt(G3.limb(x, y, z, a, b2, .17, .165), G3.limb(x, y, z, b2, tuple(e), .160, .185), .08); n = u.normalized(); cut = (x - e.x) * n.x + (y - e.y) * n.y + (z - e.z) * n.z; h0 = Vector(d) - n * .16
+        return G3.carve(np.maximum(s2, cut), G3.limb(x, y, z, tuple(h0), tuple(Vector(d) + n * .3), .135, .15), .03)
+    return f, e, u.normalized()
+with Parts() as bot:
+    for q in (-.31, .31):
+        G3.shape("boot", lambda x, y, z: np.maximum(G3.carve(G3.melt(G3.ball(x, y, z, (q, -.17, .13), (.235, .37, .21)), G3.limb(x, y, z, (q, .03, .2), (q, .04, .62), .20, .205), .16), G3.limb(x, y, z, (q, .04, .5), (q, .04, .8), .165), .02), .035 - z), (q - .4, -.7, -.05), (q + .4, .4, .95), .016, BOOT)
+        G3.shape("sole", lambda x, y, z: np.maximum(np.maximum(G3.ball(x, y, z, (q, -.15, .10), (.262, .40, .26)), z - .055), -z), (q - .4, -.7, -.05), (q + .4, .4, .2), .012, SOLE); tube([(q, .04, .3), (q, .03, .5), (q, .02, .9)], .10, BODY)
+    G3.shape("coat", coat, (-1.05, -1.05, .30), (1.05, 1.05, 1.65), .018, COAT)
+    # a flap down the front with three snaps, two pockets, a collar
+    on = lambda x, y, z: skirt(x, y, z)
+    G3.shape("flap", lambda x, y, z: np.maximum(np.maximum(on(x, y, z) - .022, -.06 - on(x, y, z)), np.maximum(np.maximum(np.abs(x - .02) - .095, np.maximum(.47 - z, z - 1.36)), y)), (-.3, -1.05, .35), (.3, 0, 1.5), .012, COAT)
+    for z in (.66, .90, 1.14): y0 = -(float(coatr(z)) + .028 * math.cos(.6) * max(0, (1.05 - z) / .6)) / 1.08 - .024; ball((.02, y0, z), .046, BODY, 4, (1, .45, 1))
+    for q in (-1, 1): G3.shape("pocket", lambda x, y, z: np.maximum(np.maximum(on(x, y, z) - .026, -.06 - on(x, y, z)), np.maximum(rbox(x, y, z, (q * .45, -.6, .74), (.15, .6, .075), .03), y)), (-.8, -1.05, .5), (.8, 0, 1.0), .012, COAT)
+    lathe([(.30, 1.44), (.41, 1.45), (.44, 1.51), (.40, 1.57), (.30, 1.58)], (0, 0, 0), COAT, 48)
+    ends = []
+    for q in (0, 1): f, e, u = sleeve(q); lo = [min(p[i] for p in SH[q]) - .4 for i in range(3)]; hi = [max(p[i] for p in SH[q]) + .4 for i in range(3)]; G3.shape("sleeve", f, lo, hi, .014, COAT); ends.append((e, u))
+    # the head, and the hood round it
+    G3.shape("hood", lambda x, y, z: G3.carve(G3.melt(rbox(x, y, z, (0, .16, HZ + .03), (.95, .72, .76), .56), G3.ball(x, y, z, (0, .30, HZ + .55), (.42, .52, .34)), .2), rbox(x, y, z, (0, -.45, HZ), (.765, .75, .575), .42), .05), (-1.2, -.8, HZ - 1), (1.2, 1.1, HZ + 1.15), .02, COAT)
+    G3.shape("head", lambda x, y, z: G3.carve(rbox(x, y, z, (0, .10, HZ), (.74, .60, .55), .40), rbox(x, y, z, (0, -.72, HZ - .02), (.565, .52, .365), .20), .03), (-1, -.8, HZ - .8), (1, .9, HZ + .8), .016, BODY)
+    plate(rrect(1.12, .72, .20, 10, 0, HZ - .02), [], -.41, .06, BLACK, .01)
+    for q in (-1, 1): lathe([(.10, 0), (.10, .03), (.07, .05), (0, .05)], (q * .655, -.42, HZ + .36), BODY, 24, "y", .55)
+    tube([(.26, .22, HZ + .7), (.27, .22, HZ + .92), (.30, .22, HZ + 1.08)], .024, STEEL); lathe([(.07, 0), (.075, .03), (.04, .07), (.025, .08)], (.26, .22, HZ + .80), RUBBER, 24)
+    BULB = neon("bulb", (1, .05, .4), 1); glow("bot", ball((.305, .22, HZ + 1.14), .085, BULB, 4), BULB, 9)
+    # one hand holds the can, the other hangs and is half open
+    e, u = ends[1]; cp = Vector(e) + u * .27 + Vector((0, 0, .02)); side = math.atan2((Vector(e) - cp).y, (Vector(e) - cp).x)
+    def grip(x, y, z):
+        d = G3.ball(x, y, z, tuple(cp + Vector((math.cos(side) * .17, math.sin(side) * .17, .0))), (.12, .12, .15)); d = G3.melt(d, G3.limb(x, y, z, tuple(Vector(e) - u * .10), tuple(cp + Vector((math.cos(side) * .18, math.sin(side) * .18, 0))), .085, .10), .06)
+        for sg, zz, far in ((1, .095, 2.5), (1, -.005, 2.6), (1, -.105, 2.4), (-1, .05, 1.7)):
+            P = [tuple(cp + Vector((math.cos(side + sg * far * k / 4) * .20, math.sin(side + sg * far * k / 4) * .20, zz))) for k in range(5)]
+            for a, b3 in zip(P, P[1:]): d = G3.melt(d, G3.limb(x, y, z, a, b3, .053, .050), .025)
+        return d
+    G3.shape("grip", grip, [cp[i] - .5 for i in range(3)], [cp[i] + .5 for i in range(3)], .011, BOOT)
+    c9 = can(cp + Vector((0, 0, -.26)), 1); tube([(cp.x + .04, cp.y, cp.z + .26), (cp.x + .05, cp.y + .02, cp.z + .50), (cp.x + .03, cp.y + .12, cp.z + .60)], .018, BAND)
+    e, u = ends[0]; w0 = Vector(e) + u * .14
+    def rest(x, y, z): # a mitten, hanging, the thumb towards us
+        d = G3.melt(G3.limb(x, y, z, tuple(Vector(e) - u * .12), tuple(w0), .085, .105), G3.ball(x, y, z, tuple(w0 + u * .10), (.125, .10, .15)), .08); a = w0 + u * .16; m1 = a + (u + Vector((.25, 0, -.35))).normalized() * .15
+        t1 = w0 + Vector((.07, -.06, .0)); return G3.melt(G3.melt(d, G3.limb(x, y, z, tuple(a), tuple(m1), .105, .085), .06), G3.limb(x, y, z, tuple(t1), tuple(t1 + u * .13 + Vector((.09, -.06, .04))), .055, .050), .04)
+    G3.shape("rest", rest, [w0[i] - .55 for i in range(3)], [w0[i] + .55 for i in range(3)], .011, BOOT)
+bot.put((RX, RY, G), TURN); bpy.context.view_layer.update()
+W3 = lambda *p: bot.at @ Vector(p)
+lamp("bot", "POINT", tuple(W3(.30, .1, HZ + 1.2)), (1, .1, .45), 7, .1); EYE = mat("eye", (0, 0, 0), .3, emit=(.2, .9, 1), strength=1); lamp("face", "AREA", tuple(W3(0, -.55, HZ)), (.25, .85, 1), 9, .7, tuple(W3(0, -6, 0)))
+# (a weak light from the street behind us, so that the coat is a coat even when the picture is dark)
+lamp("room", "AREA", (RX - 1.5, RY - 6, G + 4), (1, .62, .42), 60, 2.5, (RX, RY, G + 1.4))
 # ---------- Somebody's things ----------
-random.seed(4); CARD = worn("card", (.3, .19, .1), (.14, .085, .05), .8)
-o = box(8.1, 9.5, -2.3, -1.2, G, G + .85, CARD, .02); o.rotation_euler = (0, 0, .1)
-for i, (x, y, k) in enumerate(((7.7, -2.7, 1), (10.4, -2.0, 3), (-11.6, -1.7, 2))):
-    q = lathe([(0, 0), (.12, 0), (.15, .05), (.15, .5), (.11, .57), (0, .56)], (0, 0, 0), CANS[k], 24); q.location = (x, y, G + .15); q.rotation_euler = (math.pi / 2, 0, .5 + i * 1.1)
-for i in range(26): x, y = random.uniform(-13, 13), random.uniform(-5.4, 2); r = random.uniform(.03, .08); ball((x, y, G + r * .3), r, RUBBER, 2, (1, .8, .6), .3, 2, i)
+random.seed(4); CARD = worn("card", (.46, .29, .15), (.30, .185, .095), .8)
+with Parts() as pack: # open at the top, a hole to carry it by; somebody lives in it
+    bw, bd, bh = .74, .56, .92; plate([(-bw, 0), (bw, 0), (bw, bh), (-bw, bh)], [rrect(.62, .22, .10, 8, 0, .56)], -bd, .04, CARD, .008); plate([(-bw, 0), (bw, 0), (bw, bh), (-bw, bh)], [], bd - .04, .04, CARD, .008)
+    for q in (-1, 1): box(q * bw - .02, q * bw + .02, -bd, bd, 0, bh, CARD, .008); fl = box(0, .52, -bd, bd, -.018, .018, CARD, .008); fl.location = (q * bw, 0, bh); fl.rotation_euler = (0, .62 if q > 0 else math.pi - .95, 0)
+    fl = box(-bw + .03, bw - .03, -.018, .018, 0, .40, CARD, .008); fl.location = (0, bd - .02, bh); fl.rotation_euler = (-.5, 0, 0); box(-bw, bw, -bd, bd, .0, .03, BLACK, 0); box(-bw + .04, bw - .04, -bd + .10, -bd + .13, .3, .88, BLACK, 0)
+    TAPE = mat("tape", (.42, .30, .16), .28, coat=.3); box(-.10, .10, -bd - .006, -bd + .01, 0, .30, TAPE, .002); box(-bw - .025, -bw + .1, -bd - .006, -bd + .01, .12, .20, TAPE, .002)
+pack.put((8.75, -1.75, G), -.34); CAN = ((7.35, -3.1, 1, .5), (10.55, -2.3, 3, 1.5), (-6.55, -3.75, 2, 2.4))
+for x, y, k, a in CAN: can((x, y, G + .155), k, a)
+for i in range(16): x, y = random.uniform(-13, 13), random.uniform(-4.6, 2); r = random.uniform(.02, .05); ball((x, y, G + r * .3), r, STEEL, 2, (1, .8, .6), .3, 2, i)
 # ---------- The dark itself ----------
 lamp("room", "AREA", (-6, -9, 15), (.36, .24, .95), 2600, 10, (0, 1, -3)); lamp("room", "AREA", (14, -10, 9), (.14, .34, .85), 1500, 7, (5, 1, -2)); lamp("room", "AREA", (0, 2.4, 9), (.6, .2, .9), 420, 5, (0, 3, 2))
 # (What the signs and the screen's rim throw on the bricks.)
@@ -163,6 +233,8 @@ def only(g, patch=None):
         if isinstance(q, tuple): q[0].node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value = q[1]
     pw.inputs[1].default_value = 3.0 if g == "screen" else 0; al.inputs[1].default_value = 0 if patch else 1
     if patch: knobs["x"].default_value, knobs["z"].default_value = patch
+CROP = os.environ.get("CROP")   # x0,y0,x1,y1 of the picture, from the top left: only that piece
+if CROP: q = [float(v) for v in CROP.split(",")]; s.render.use_border = s.render.use_crop_to_border = True; s.render.border_min_x, s.render.border_max_x, s.render.border_min_y, s.render.border_max_y = q[0], q[2], 1 - q[3], 1 - q[1]
 s.render.image_settings.file_format = "OPEN_EXR"; s.render.image_settings.color_depth = "16"; pct = s.render.resolution_percentage
 def shoot(name): s.render.filepath = os.path.join(OUT, name + ".exr"); bpy.ops.render.render(write_still=True)
 if ONLY == ["look"]: # everything at once, to see how it's coming along
@@ -177,4 +249,4 @@ if not ONLY or "patches" in ONLY:
     for j, z in enumerate(zs):
         for i, x in enumerate(xs): only("screen", (x, z)); shoot(f"patch-{j * NX + i:02d}")
 frame = lambda x, z: [round((x + VW / 2) / VW, 5), round((MID + VH / 2 - z) / VH, 5)]
-json.dump({"tv": [*frame(-W / 2, H / 2), *frame(W / 2, -H / 2)], "minis": [[*frame(x - w / 2, z + w * 9 / 32), *frame(x + w / 2, z - w * 9 / 32)] for x, z, w in minis], "face": [*frame(*seen(RX - .56, RY - .46, HZ + .34)), *frame(*seen(RX + .56, RY - .46, HZ - .38))], "drain": [*frame(*seen(3.6, -3.1, G)), *frame(*seen(6.7, -3.1, G))], "panel": [*frame(*seen(-6.12, -.69, -5.04)), *frame(*seen(6.12, -.69, G + .14))], "mirror": frame(0, G)[1], "ground": frame(0, seen(0, 2.5, G)[1])[1], "foot": frame(0, seen(0, -.6, G)[1])[1]}, open(os.path.join(OUT, "neon.json"), "w"))
+json.dump({"tv": [*frame(-W / 2, H / 2), *frame(W / 2, -H / 2)], "minis": [[*frame(x - w / 2, z + w * 9 / 32), *frame(x + w / 2, z - w * 9 / 32)] for x, z, w in minis], "face": (lambda c, r: [*frame(c[0] - .56 * r, c[1] + .36 * r), *frame(c[0] + .56 * r, c[1] - .36 * r)])(seen(*W3(0, -.42, HZ - .02)), D / (W3(0, -.42, HZ).y + D)), "hole": (lambda c: [*frame(c[0] - .30, c[1] + .11), *frame(c[0] + .30, c[1] - .11)])(seen(*(pack.at @ Vector((0, -.56, .56))))), "cans": [frame(*seen(x, y, G + .15)) for x, y, k, a in CAN], "drain": [*frame(*seen(3.6, -3.1, G)), *frame(*seen(6.7, -3.1, G))], "panel": [*frame(*seen(-6.12, -.69, -5.04)), *frame(*seen(6.12, -.69, G + .14))], "mirror": frame(0, G)[1], "ground": frame(0, seen(0, 2.5, G)[1])[1], "foot": frame(0, seen(0, -.6, G)[1])[1]}, open(os.path.join(OUT, "neon.json"), "w"))

@@ -17,7 +17,7 @@ ${LAMPS.map((n, i) => `  if(uL[${i}]>.002) c+=lin(texture(uLamp[${i}],q).rgb)*uL
   vec2 p=(u-uTv.xy)/(uTv.zw-uTv.xy); vec2 rb=abs(p-.5)*vec2(16.,9.)-vec2(8.,4.5)+.45; if(length(max(rb,0.))+min(max(rb.x,rb.y),0.)<.43) c=texture(uPic,p).rgb*uLit*.9;
   vec2 d=max(-u,u-1.); c*=1.-smoothstep(0.,.12,max(d.x,d.y)); o=vec4(c,1); }`;
 const FINISH = `${HEAD}
-uniform sampler2D uAll; uniform float uT, uRain, uHome, uDpr, uSteam, uLines; uniform vec4 uTv, uDrain; uniform vec3 uDrop[6]; uniform float uGround;
+uniform sampler2D uAll; uniform float uT, uRain, uHome, uDpr, uSteam, uLines; uniform vec4 uTv, uDrain, uHole; uniform vec2 uEyes; uniform vec3 uDrop[6]; uniform float uGround;
 float h1(float n){ return fract(sin(n*127.1)*43758.5453); } float h2(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
 float n2(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y); }
 float fbm(vec2 p){ float a=0.,w=.5; for(int i=0;i<4;i++){ a+=w*n2(p); p=p*2.03+7.1; w*=.5; } return a; }
@@ -31,10 +31,12 @@ void main(){ vec2 u=at(), s=u; float hl=0.;
     g.x+=.10*sin(w.y*5.+uT*1.6+sin(w.x*1.7)); s+=g*vec2(.0026,.0052)/max(.8,t); hl=clamp(-g.y*.5+g.x*.2,0.,1.); }
   float px=log2(max(1.,uRect.w/1080.)); vec3 c=L(s,0.); c+=hl*soft(s+vec2(0,-.03),4.+px)*.9;
   c+=soft(s,2.+px)*.05+soft(s,4.+px)*.085+soft(s,5.6+px)*.10+soft(s,7.+px)*.09;
+  // Somebody in the cardboard box: two eyes in the hole one carries it by, now and then.
+  if(uEyes.x>.01){ vec2 q=(u-uHole.xy)/(uHole.zw-uHole.xy); if(q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.) for(int s=-1;s<2;s+=2){ vec2 d=vec2((q.x-.5-uEyes.y*.06)*2.73-float(s)*.44,q.y-.5); float e=smoothstep(1.12,.86,length(d/vec2(.27,.34*uEyes.x))); c+=vec3(1.,.66,.10)*e*(1.-.96*smoothstep(.07,.04,abs(d.x-uEyes.y*.10)))*1.1; } }
   // Steam out of the drain, in the colours round it.
   vec2 st=vec2((u.x-(uDrain.x+uDrain.z)*.5)/(uDrain.z-uDrain.x),(uDrain.y-u.y)/.34); if(st.y>-.02&&st.y<1.){ float w=.34+st.y*.85, x=st.x+.18*sin(st.y*5.-uT*.8)*st.y-.12*st.y; float d=fbm(vec2(x*3.1,st.y*3.4-uT*.55))*fbm(vec2(x*5.3+9.,st.y*5.-uT*.9)); d=smoothstep(.10,.42,d)*smoothstep(w,0.,abs(x))*smoothstep(-.02,.07,st.y)*pow(1.-st.y,1.4); c+=d*uSteam*(soft(u,6.+px)*1.5+soft(u+vec2(.1,-.1),7.+px)*.8+vec3(.012,.014,.03)); }
   // Rain, near and far, lit by whatever it falls past.
-  if(uRain>.01) for(int k=0;k<3;k++){ float f=float(k), n=mix(150.,60.,f*.5); vec2 q=vec2(u.x*n*1.78+u.y*(3.+f)+f*31.,u.y); float i=floor(q.x), a=h1(i+f*77.), sp=1.5+f*.75+a*.6, y=fract(q.y*(.75-f*.14)-uT*sp+a*7.), ln=.10+.13*a; if(h1(i*3.1+f*5.+floor(q.y*(.75-f*.14)-uT*sp+a*7.))<uRain*.62){ float v=smoothstep(1.-ln,1.,y)*step(y,.998)*smoothstep(.5,.12,abs(fract(q.x)-.5)*(1.25-f*.28)*2.); c+=v*(.10+f*.085)*(soft(u,5.+px)*1.5+vec3(.05,.055,.10)); } }
+  if(uRain>.01) for(int k=0;k<3;k++){ float f=float(k), n=mix(230.,105.,f*.5); vec2 q=vec2(u.x*n*1.78+u.y*(3.+f)+f*31.,u.y); float i=floor(q.x), a=h1(i+f*77.), sp=1.5+f*.75+a*.6, y=fract(q.y*(.75-f*.14)-uT*sp+a*7.), ln=.10+.13*a; if(h1(i*3.1+f*5.+floor(q.y*(.75-f*.14)-uT*sp+a*7.))<uRain*.46){ float v=smoothstep(1.-ln,1.,y)*smoothstep(1.,.985,y)*smoothstep(.5,.10,abs(fract(q.x)-.5)*4.6); c+=v*(.20+f*.13)*(soft(u,5.+px)*1.5+vec3(.05,.055,.10)); } }
   c*=1.12; c=c*(2.51*c+.03)/(c*(2.43*c+.59)+.14); c=pow(clamp(c,0.,1.),vec3(1./2.2)); c*=1.-.11*uLines*step(.5,fract(gl_FragCoord.y/3./uDpr)); c+=(h2(gl_FragCoord.xy+fract(uT)*91.)-.5)*.022; c*=1.-.32*pow(length((u-vec2(.5,.45))*vec2(1.05,.8)),2.6);
   float m=mix(1.,smoothstep(0.,.07,u.x)*smoothstep(1.,.8,u.y),uHome); o=vec4(c*m,m); }`;
 function makeLight(canvas, art) {
@@ -48,5 +50,5 @@ function makeLight(canvas, art) {
     g.viewport(0, 0, W, H); g.activeTexture(g.TEXTURE15); g.bindTexture(g.TEXTURE_2D, pic); g.texImage2D(g.TEXTURE_2D, 0, g.SRGB8_ALPHA8, g.RGBA, g.UNSIGNED_BYTE, s.pic);
     const both = (P) => { g.useProgram(P.p); g.uniform4fv(P.u("uRect"), s.rect); g.uniform2f(P.u("uRes"), W, H); g.uniform4fv(P.u("uTv"), s.tv); };
     both(add); g.bindFramebuffer(g.FRAMEBUFFER, fb); LAMPS.forEach((n, i) => bind(add, `uLamp[${i}]`, i, T[n])); bind(add, "uScreen", 13, T.screen); bind(add, "uPatch", 14, T.patches); g.uniform1i(add.u("uPic"), 15); g.uniform1fv(add.u("uL"), LAMPS.map((n) => s.level[n])); g.uniform1f(add.u("uLit"), s.lit); g.uniform3fv(add.u("uC"), s.colors); g.uniform3fv(add.u("uMini"), s.mini); g.uniform1f(add.u("uMirror"), s.mirror); g.drawArrays(g.TRIANGLES, 0, 3);
-    g.bindFramebuffer(g.FRAMEBUFFER, null); both(fin); bind(fin, "uAll", 0, all); g.generateMipmap(g.TEXTURE_2D); g.uniform1f(fin.u("uT"), s.t % 1000); g.uniform1f(fin.u("uRain"), s.rain); g.uniform1f(fin.u("uHome"), s.home); g.uniform1f(fin.u("uDpr"), s.dpr); g.uniform1f(fin.u("uSteam"), s.steam); g.uniform1f(fin.u("uLines"), s.lines); g.uniform4fv(fin.u("uDrain"), s.drain); g.uniform1f(fin.u("uGround"), s.ground); g.uniform3fv(fin.u("uDrop"), s.drops); g.clearColor(0, 0, 0, 0); g.clear(g.COLOR_BUFFER_BIT); g.drawArrays(g.TRIANGLES, 0, 3); } };
+    g.bindFramebuffer(g.FRAMEBUFFER, null); both(fin); bind(fin, "uAll", 0, all); g.generateMipmap(g.TEXTURE_2D); g.uniform1f(fin.u("uT"), s.t % 1000); g.uniform1f(fin.u("uRain"), s.rain); g.uniform1f(fin.u("uHome"), s.home); g.uniform1f(fin.u("uDpr"), s.dpr); g.uniform1f(fin.u("uSteam"), s.steam); g.uniform1f(fin.u("uLines"), s.lines); g.uniform4fv(fin.u("uDrain"), s.drain); g.uniform4fv(fin.u("uHole"), s.hole); g.uniform2fv(fin.u("uEyes"), s.eyes); g.uniform1f(fin.u("uGround"), s.ground); g.uniform3fv(fin.u("uDrop"), s.drops); g.clearColor(0, 0, 0, 0); g.clear(g.COLOR_BUFFER_BIT); g.drawArrays(g.TRIANGLES, 0, 3); } };
 }
