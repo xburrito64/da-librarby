@@ -72,7 +72,7 @@ Checked: every state of each at five sizes; 190 real clicks at 1920x1080 (all fo
 2560x1080 (pumpkin, old one); 300 clicks on the cat; 142 to 144 pictures a second at rest at 2560x1440 (attic, old one). Not checked: a
 weak machine.
 
-### 2. Snowdin: done 2026-12-31, waiting for his word
+### 2. Snowdin: done 2026-12-31, accepted ("I like it very much, especially the upgraded people")
 
 All four:
 1. The world was drawn 16 times a second: snow, people, penguins, the woods outside and scarves moved in steps. Now about 57 times a second: the light is worked out in slices, figures are little pictures moved in every frame. Done
@@ -102,3 +102,33 @@ Snowplough:
 Checked: every state of each, five sizes; about 920 checks with a real mouse and keys (all four at 1920x1080 or 2560x1080, shop, ice and shy one also
 at 1100x760, shop in his window size), 0 wrong; old against new in turns: as many pictures a second or more, longest hitch 31 ms (59 once). That day the
 computer gave neither version more than about 90 a second (142 to 144 the round before), so 144 is not confirmed. Not checked: a weak machine.
+
+### 3. Velvet: done 2026-12-31
+
+All (the shared page, so Neon, Paper and Mochi get these as well):
+1. The channel's number and the info box were covered by the switch. In front now; the box waits until the switch is over. Done
+2. After changing the window's size in the middle of a move the buttons stayed away. Done
+
+Palace (most of the work, `palace.py` rendered anew):
+3. The usher: arms and hands didn't join up. New: furry, facing us, cap, braid, epaulettes, gloves with fingers round the torch, a strip of tickets, deep brown eyes. Done
+4. Everything sank in dark red. Petrol wallpaper with golden fans, black lacquer below the stage; the red is for the velvet. Done
+5. The audience were balls with ears: real fur, own colours, hats and a bow; also in the boxes, whose curtains stuck out of their frames. Done
+6. Popcorn cart was a box: striped roof, sign, kettle, a proper heap. Popped corn is lit by it instead of grey. Done
+7. Pearls beside their groove, curtains held by nothing (cords with tassels now), plain stage ends (fans). Done
+8. Shadow puppet on an empty channel was three circles: a mouse in profile with a bucket. Done
+
+Lantern:
+9. The hedgehogs looked like bears: pointed noses, spines that catch the film's light, sniffing. Done
+10. Lantern without a foot, board on nothing, window in front of the rafter, warm brown things in cold moonlight, a hard picture edge. Done
+
+Cartoon:
+11. The clock's hands crossed its eyes; notes piled up on the uncle; baton black on black; a fist without fingers; flower and lamp cut off when they sway; eyes and nightcap cut off at the top; ink that looked like cat's ears. Done
+12. Twelve drawings a second looked like stuttering: twenty-four, the line still trembles at twelve. Done
+
+Premiere:
+13. The canopy's fans were behind the buttons, guests turned into ghosts in the doorway (they walk in now), the heron stood on its own sentence, the moon had a dark disc, sign cut off in very wide windows. Done
+14. Poked while closed nothing much happened: a searchlight looks along the front. Done
+
+Checked: every state of each before, and after the changes the ones they touch; rest and more at up to five sizes; 773 real clicks (all four at 1920x1080,
+2560x1080, 1100x760), 0 wrong; 144 pictures a second at rest and while switching at 1920x1080, old and new alike. One hitch of about a tenth of a second when it
+goes to full size or back, as before. Not checked: a weak machine.
