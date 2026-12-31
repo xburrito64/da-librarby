@@ -175,3 +175,16 @@ Folded valley:
 
 Checked: every state of each looked at in pictures; five sizes; 747 real clicks (all four at 1920x1080, 2560x1080, 1100x760), one missed once and not again in three
 repeats; about 144 pictures a second at rest, going to full size 121 to 144 (before: 127 to 144). Not checked: a weak machine.
+
+### 6. Mochi: done 2026-12-31
+
+He loves these four, so only real mistakes:
+1. Sweet shop: sweets floated in heaps in their jars (they lie on each other now), the biscuit's holes sat on its notches (one in the middle of every scallop), sprinkles hung over the icing's edge, a line on the board ran through "goose pie". Done
+2. Clouds: a house without a roof, hidden by the cloud frame: moved to where it can be seen. Done
+3. Bunny and knitted room: looked at, nothing to repair.
+
+Checked: rest, dark, empty, off, home and two more sizes of all four, the switches and most settings of the three others; 751 real clicks (all four at 1920x1080,
+2560x1080, 1100x760): none wrong. One hit the help bar instead of the fence below it, as it should. About 144 pictures a second, as before; one slow moment (97) in
+the sweet shop didn't come back in four repeats. Not checked: a weak machine.
+
+With that all 24 are done. Next: building round 5 in the app.
