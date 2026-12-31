@@ -14,8 +14,8 @@ use crate::mpv::{Canvas, Event, Mpv};
 
 pub const WIDTH: usize = 640;
 pub const HEIGHT: usize = 360;
-/// Before the picture in every answer: its number, where in the video it is, and 1 for HDR (three f64), and padding.
-const HEAD: usize = 32;
+/// Before the picture in every answer: its number and where in the video it is (two f64).
+const HEAD: usize = 16;
 
 #[derive(Default)]
 pub struct Feed {
@@ -42,8 +42,6 @@ struct Latest {
     /// The video asked for last, and whether this picture is from it (not still from the one before).
     wanted: String,
     begun: bool,
-    /// Its colours are for an HDR screen: they look pale here.
-    hdr: bool,
     pixels: Vec<u8>,
     gone: bool,
 }
@@ -84,7 +82,7 @@ fn start(libmpv: &Path) -> Result<Running, String> {
     std::thread::Builder::new()
         .name("tv-feed".into())
         .spawn(move || {
-            let (mut playing, mut hdr) = (String::new(), false);
+            let mut playing = String::new();
             let text = |name: &str| m.get_property(name).ok().and_then(|v| v.as_str().map(str::to_string)).unwrap_or_default();
             loop {
                 // (Everything that happened, before the next picture: a new file's first one comes after it began.)
@@ -92,10 +90,7 @@ fn start(libmpv: &Path) -> Result<Running, String> {
                     match m.wait_event(0.0) {
                         Event::Nothing => break,
                         Event::StartFile => playing.clear(),
-                        Event::PlaybackRestart => {
-                            playing = text("path");
-                            hdr = matches!(text("video-params/gamma").as_str(), "pq" | "hlg");
-                        }
+                        Event::PlaybackRestart => playing = text("path"),
                         Event::Shutdown => {
                             s.latest.lock().unwrap().gone = true;
                             s.bell.notify_all();
@@ -113,7 +108,6 @@ fn start(libmpv: &Path) -> Result<Running, String> {
                 latest.number += 1;
                 latest.at = at;
                 latest.begun = !playing.is_empty() && playing == latest.wanted;
-                latest.hdr = hdr;
                 latest.pixels.clear();
                 latest.pixels.extend_from_slice(pixels);
                 s.bell.notify_all();
@@ -133,8 +127,6 @@ fn next(shared: &Shared, after: u64) -> Vec<u8> {
     let mut out = Vec::with_capacity(HEAD + latest.pixels.len());
     out.extend_from_slice(&(latest.number as f64).to_le_bytes());
     out.extend_from_slice(&latest.at.to_le_bytes());
-    out.extend_from_slice(&f64::from(u8::from(latest.hdr)).to_le_bytes());
-    out.resize(HEAD, 0);
     out.extend_from_slice(&latest.pixels);
     out
 }
@@ -142,6 +134,9 @@ fn next(shared: &Shared, after: u64) -> Vec<u8> {
 /// Plays `path` from `at` seconds on.
 #[tauri::command]
 pub async fn feed_play(app: AppHandle, feed: State<'_, Feed>, path: String, at: f64) -> Result<(), String> {
+    if !crate::player::is_file(&path) {
+        return Err("Not a file".into());
+    }
     let _turn = feed.turn.lock().unwrap();
     let mpv = {
         let mut running = feed.running.lock().unwrap();
@@ -171,8 +166,11 @@ pub async fn feed_next(feed: State<'_, Feed>, after: u64) -> Result<tauri::ipc::
 pub async fn feed_set(feed: State<'_, Feed>, name: String, value: serde_json::Value) -> Result<(), String> {
     let mpv = feed.running.lock().unwrap().as_ref().map(|r| r.mpv.clone());
     let Some(mpv) = mpv else { return Ok(()) };
-    if name == "seek" {
+    if name == "seek" && value.is_number() {
         return mpv.command(&["seek", &value.to_string(), "absolute"]);
+    }
+    if !["pause", "speed", "sid"].contains(&name.as_str()) || !crate::player::sets(&name, &value) {
+        return Err("The small picture doesn't take this setting".into());
     }
     mpv.set_property(&name, &value)
 }

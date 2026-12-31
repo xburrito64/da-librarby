@@ -28,7 +28,9 @@ Steps: 1 what's on and the diary (Rust, tests) · 2 small frames · 3 pages in t
 
 Done: step 1 (`library/tv.rs`), step 2 (`feed.rs`, `Canvas`), and step 3 runs in the dev copy: `src/tv/` (engine, row on Home, the TV over
 the whole window, controller), `tv/app/` (`shows.js` real shows, `after.js`/`after.css` last in every page, `build.mjs`, `vite.mjs`).
-Looked at frame by frame with real episodes (Home, growing, big, a zap, up close): all four of Hollow's Eve, all four of Snowdin.
+Looked at frame by frame with real episodes (Home, growing, big, a zap, up close): all 24. Also tried: own channels, diary, guide, options, off and on,
+an empty channel, from the beginning, properly, sleep timer, full screen, resizing, theme change (also while big), corner player first, controller,
+the one HDR film, frames on Home, the update on a copy of the real library.
 
 How it works, found while trying it:
 - The big video is only shown once mpv has told its position three times since it was ready (`big.told`): before that it's the old picture.
@@ -37,8 +39,5 @@ How it works, found while trying it:
 - Hollow's page must be done with its resize before it grows (`grow()` two frames later), or it jumps.
 
 Next:
-- Neon, Velvet (soft edges of the lantern, `#art` above), Paper, Mochi in the same way.
-- The options' own pages (channels, what may be on, diary, find box), sleep timer, power, from the beginning, watch it properly, end of a
-  programme, F11, resize, theme change, corner player closed first, controller and mouse in turns.
-- The plough's roof is cut off on Home (Snowdin). 4K HDR correction with a real file. Smoothness on Home.
-- SPEC sections (3, 5, 12, 15.3, 15.4, 17, 18, a new one), a migration on a fresh copy, then master and install.
+- Options pages in Neon, Velvet, Paper, Mochi; round 4 clicked through again; then master and install.
+- After he has seen it: the sounds (step 7).

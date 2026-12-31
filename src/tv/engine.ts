@@ -8,7 +8,7 @@ import { img, library, watch, type PlayItem } from "../library/api";
 import { DEFAULT_SUB_STYLE, type SubStyle } from "../player/controls";
 import { mpv } from "../player/mpv";
 import { applySound } from "../player/sound";
-import { applyTrackPrefs, type Track, type TrackPrefs } from "../player/tracks";
+import { applyTrackPrefs, readable, type Track, type TrackPrefs } from "../player/tracks";
 import { getSetting, setSetting } from "../ui/settings";
 import { feedApi, RULES, showSetting, tvApi, type Diary, type Rules, type ShowMode, type Tv } from "./api";
 import { fills, follow, showing, wholeState, type TvState } from "./rules";
@@ -262,6 +262,8 @@ export function tvBusy(on: boolean) {
 
 function wakeUp() {
   if (!page) return;
+  // (Out of sight, its little animations stop, too: a frame of its own goes on moving otherwise, and costs smoothness.)
+  frame?.contentDocument?.documentElement.classList.toggle("still", host.pace() === 0);
   if (host.pace() > 0) page.carryOn();
   else if (stage === "home") pauseFeed(true);
 }
@@ -315,24 +317,19 @@ async function runFeed(turn: number) {
       return;
     }
     if (turn !== feed.turn) return;
-    if (data.byteLength <= 32) {
+    if (data.byteLength <= 16) {
       // (Loading, or at its end.)
       if (++empty > 25) await new Promise((r) => window.setTimeout(r, 500));
       continue;
     }
     empty = 0;
-    const [number, at, hdr] = new Float64Array(data, 0, 3);
+    const [number, at] = new Float64Array(data, 0, 2);
     feed.last = number;
     feed.at = at;
     feed.seenAt = performance.now();
     const reel = reels.find((r) => r.file === feed.file);
     if (!reel) return;
-    reel.ctx.putImageData(new ImageData(new Uint8ClampedArray(data, 32), 640, 360), 0, 0);
-    if (hdr) {
-      reel.ctx.filter = "contrast(1.35) saturate(1.7)";
-      reel.ctx.drawImage(reel.canvas, 0, 0);
-      reel.ctx.filter = "none";
-    }
+    reel.ctx.putImageData(new ImageData(new Uint8ClampedArray(data, 16), 640, 360), 0, 0);
     reel.has = true;
     keepUp();
   }
@@ -467,7 +464,7 @@ async function opened() {
   if (!x) return;
   const [list, length] = await Promise.all([mpv.getProperty<Track[]>("track-list"), mpv.getProperty<number>("duration")]).catch(() => [[], 0] as [Track[], number]);
   if (x.tag !== big.tag) return;
-  applyTrackPrefs(list, prefs);
+  applyTrackPrefs(list, readable(list, prefs));
   applySound(prefs.voices ?? 0, prefs.night ?? 0, list.find((t) => t.type === "audio" && t.selected)?.["demux-channel-count"]);
   // (What comes after it starts when it really ends.)
   if (!x.songs && length > 60 && Math.abs(length - x.len) > 1.5) void tvApi.putRight(x.channel, x.file, x.start, length).then(refreshTv).catch(() => {});
@@ -575,7 +572,7 @@ export async function openTv() {
   change({ big: true });
   slot.classList.add("is-away");
   moveFrame(whole);
-  page.carryOn();
+  wakeUp();
   page.fit();
   frame.contentWindow?.focus();
   requestAnimationFrame(() => requestAnimationFrame(() => stage === "growing" && page?.grow()));
@@ -606,6 +603,7 @@ function small() {
   moveFrame(slot ?? park);
   page?.fit();
   change({ big: false, covers: false });
+  wakeUp();
   window.focus();
 }
 

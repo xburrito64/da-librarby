@@ -73,6 +73,16 @@ export function trackDetail(t: Track) {
   return parts.join(" · ") || undefined;
 }
 
+/** For a show nobody chose subtitles for (zapping on the TV): English ones, if the file would start with others. */
+export function readable(list: Track[], prefs: TrackPrefs): TrackPrefs {
+  const english = (t: Track) => /^en/i.test(t.lang ?? "");
+  const now = list.find((t) => t.type === "sub" && t.selected);
+  if (prefs.sub || !now?.lang || english(now)) return prefs;
+  const subs = list.filter((t) => t.type === "sub" && english(t) && !t.forced);
+  const pick = subs.find((t) => !/sign|song/i.test(t.title ?? "")) ?? subs[0];
+  return pick ? { ...prefs, sub: { lang: pick.lang, title: pick.title } } : prefs;
+}
+
 /** Picks the audio and subtitle tracks chosen last time for this show (by language and name). */
 export function applyTrackPrefs(list: Track[], prefs: TrackPrefs) {
   const find = (type: "audio" | "sub", choice: TrackChoice) => {

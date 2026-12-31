@@ -455,6 +455,8 @@ export function hintsHere(): [PadButton, string][] {
   else if (el instanceof HTMLInputElement) hints.push(["ok", "Type"]);
   else if (el?.matches(".ep, .ccard__main, .extra, .pick__play, .upnext__card")) hints.push(["ok", "Play"]);
   else if (el?.matches(".card, .person")) hints.push(["ok", "Open"]);
+  else if (el?.matches(".tv-row__go")) hints.push(["ok", "Watch TV"]);
+  else if (el?.matches(".tv-row__other")) hints.push(["ok", "Switch to it"]);
   else if (!el?.matches(READ)) hints.push(["ok", "Choose"]);
   if (front) return [...hints, ["back", front.matches(".ctx-menu") ? "Never mind" : "Close"], ...(front.querySelector(".settings__nav") ? ([["rb", "Next part"]] as [PadButton, string][]) : [])];
   const deeper = document.querySelector(".tp, .people-page");

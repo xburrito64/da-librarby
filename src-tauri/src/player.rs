@@ -99,23 +99,56 @@ const SETS: [&str; 18] = [
     "volume",
 ];
 
+/// A file on a drive or the network, not an address or one of mpv's own kinds of source.
+pub fn is_file(path: &str) -> bool {
+    Path::new(path).is_absolute() && !path.contains("://")
+}
+
+/// Whether the page may set this, to this.
+pub fn sets(name: &str, value: &Value) -> bool {
+    SETS.contains(&name)
+        && match value {
+            Value::Bool(_) | Value::Number(_) => name != "af",
+            Value::String(text) if name == "af" => filters(text),
+            Value::String(text) => ["auto", "no", "yes"].contains(&text.as_str()),
+            _ => false,
+        }
+}
+
+/// The filters of "Clear voices" and "Night sound" (src/player/sound.ts), or none.
+fn filters(text: &str) -> bool {
+    const KINDS: [&str; 5] = ["acompressor", "aformat", "alimiter", "equalizer", "pan"];
+    let known = |chain: &str| {
+        !chain.contains(['[', ']', '"', '\'', '\\', '%', ';']) && chain.split(',').all(|f| KINDS.contains(&f.split('=').next().unwrap_or_default()))
+    };
+    text.is_empty()
+        || text.strip_suffix(']').is_some_and(|text| {
+            text.split("],").all(|one| one.strip_prefix("@voices:lavfi=[").or_else(|| one.strip_prefix("@night:lavfi=[")).is_some_and(known))
+        })
+}
+
+/// "start=12.5,aid=auto,sid=auto" and nothing else.
+fn opening(options: &str) -> bool {
+    options.split(',').all(|o| match o.split_once('=') {
+        Some(("start", v)) => v == "none" || !v.is_empty() && v.chars().all(|c| c.is_ascii_digit() || c == '.'),
+        Some(("aid" | "sid", v)) => v == "auto" || v == "no" || !v.is_empty() && v.chars().all(|c| c.is_ascii_digit()),
+        _ => false,
+    })
+}
+
 /// Whether this is one of the commands the app itself uses, the way it uses it: mpv also knows some that start programs.
 fn takes(args: &[String]) -> bool {
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
-    // A file on a drive or the network, not an address or one of mpv's own kinds of source.
-    let file = |path: &str| Path::new(path).is_absolute() && !path.contains("://");
     match args.as_slice() {
         ["stop"] | ["frame-step" | "frame-back-step", ..] | ["seek", ..] => true,
         ["cycle", name] => SETS.contains(name),
         ["add", name, _] => SETS.contains(name),
-        ["loadfile", path, "replace"] => file(path),
-        ["loadfile", path, "replace", "-1", options] => {
-            file(path) && options.split(',').all(|o| ["start", "aid", "sid"].contains(&o.split('=').next().unwrap_or_default()))
-        }
-        ["sub-add", path, "select"] => file(path),
+        ["loadfile", path, "replace"] => is_file(path),
+        ["loadfile", path, "replace", "-1", options] => is_file(path) && opening(options),
+        ["sub-add", path, "select"] => is_file(path),
         ["screenshot-to-file", path, "subtitles" | "video"] => {
             let to = Path::new(path);
-            file(path) && to.extension().is_some_and(|e| e == "jpg") && to.parent().is_some_and(|d| d.ends_with("Da Librarby"))
+            is_file(path) && to.extension().is_some_and(|e| e == "jpg") && to.parent().is_some_and(|d| d.ends_with("Da Librarby"))
         }
         _ => false,
     }
@@ -135,7 +168,7 @@ pub async fn player_set_property(
     name: String,
     value: Value,
 ) -> Result<(), String> {
-    if !SETS.contains(&name.as_str()) {
+    if !sets(&name, &value) {
         return Err("The player doesn't take this setting".into());
     }
     player.get()?.set_property(&name, &value)
@@ -295,6 +328,14 @@ mod tests {
         assert!(!ok(&["cycle", "log-file"]) && !ok(&["add", "input-ipc-server", "1"]));
         assert!(!ok(&["loadfile", "https://example.com/a.mkv", "replace"]) && !ok(&["loadfile", "edl://a", "replace"]) && !ok(&["loadfile", "a.mkv", "replace"]));
         assert!(!ok(&["loadfile", r"D:\01.mkv", "replace", "-1", "start=1,script=C:/a.lua"]));
+        assert!(!ok(&["loadfile", r"D:\01.mkv", "replace", "-1", "start=1:log-file=C:/a"]) && !ok(&["loadfile", r"D:\01.mkv", "replace", "-1", "start"]));
         assert!(!ok(&["screenshot-to-file", r"C:\Windows\a.jpg", "subtitles"]) && !ok(&["screenshot-to-file", r"C:\Pictures\Da Librarby\a.exe", "video"]));
+    }
+    #[test]
+    fn only_the_apps_own_settings() {
+        assert!(sets("volume", &json!(55)) && sets("pause", &json!(true)) && sets("sid", &json!("no")) && sets("af", &json!("")));
+        assert!(sets("af", &json!("@voices:lavfi=[aformat=channel_layouts=stereo,pan=3.0|FL=0.5*FL-0.5*FR,alimiter=limit=0.95:level=0],@night:lavfi=[acompressor=threshold=0.03:ratio=2]")));
+        assert!(!sets("log-file", &json!("C:/a")) && !sets("volume", &json!("C:/a")) && !sets("aid", &json!({})));
+        assert!(!sets("af", &json!("@voices:lavfi=[amovie=C:/a]")) && !sets("af", &json!("scaletempo")) && !sets("af", &json!("@night:lavfi=[pan=1],lavfi=[amovie=a]")));
     }
 }

@@ -32,9 +32,11 @@ body.home #btns,body.home #keys,body.home #back{visibility:hidden}
 /* With a controller the app says what its buttons do. */
 body.pad #keys,body.pad #back{opacity:0!important;pointer-events:none!important}
 /* Where you are in the options, with a controller or the arrow keys. */
-:is(#menu,#flap) [data-at]{outline:3px solid var(--yellow,var(--pink,var(--accent)))!important;outline-offset:3px}
+:is(#menu,#flap) :is(button,input){scroll-margin:26px 0}:is(#menu,#flap) [data-at]{outline:3px solid var(--yellow,var(--pink,var(--accent)))!important;outline-offset:3px}
 .sure{color:var(--pink,var(--accent))!important}
 .find{width:100%;margin:4px 0 8px!important}
 .may{padding:10px 0;border-top:1px solid var(--line,#3a3852)}[data-theme=snowdin] .may{border-top:2px dashed #3a3852}.may small{display:block;color:var(--muted);font-size:14px}
 .may .row{display:flex;gap:10px;align-items:baseline}.may .row>span{flex:1}.may .row em{font-style:normal;color:var(--cyan,var(--yellow,var(--gold)));font-variant-numeric:tabular-nums;margin-right:.5em}
 .none{color:var(--muted);padding:14px 0}
+.pad .about>span:last-child:not(:first-child){display:none}
+html.still,html.still *,html.still ::before,html.still ::after{animation-play-state:paused!important}

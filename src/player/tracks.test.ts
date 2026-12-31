@@ -7,7 +7,7 @@ vi.mock("./mpv", () => ({ mpv: { setProperty: (...args: unknown[]) => setPropert
 // (The icons draw the themes' pictures, which needs a real page; no icons are shown here.)
 vi.mock("../ui/icons", () => ({}));
 
-const { applyTrackPrefs, trackDetail, trackLabel } = await import("./tracks");
+const { applyTrackPrefs, readable, trackDetail, trackLabel } = await import("./tracks");
 const { formatTime } = await import("./controls");
 type Track = import("./tracks").Track;
 
@@ -28,6 +28,21 @@ describe("track names", () => {
     expect(trackDetail(audio(1, "eng", undefined, { "demux-channel-count": 2 }))).toBe("Stereo");
     expect(trackDetail(sub(1, "eng", undefined, { forced: true, external: true }))).toBe("Forced · File");
     expect(trackDetail(sub(1, "eng"))).toBeUndefined();
+  });
+});
+
+describe("subtitles nobody chose, on the TV", () => {
+  const en = sub(3, "en", "Signs"), full = sub(4, "en", "Full");
+  it("are English instead of something else", () => {
+    expect(readable([sub(1, "pt", "ptBR", { selected: true }), en, full], {}).sub).toEqual({ lang: "en", title: "Full" });
+  });
+  it("stay as they are when chosen, English, off or without an English one", () => {
+    const foreign = sub(1, "pt", "ptBR", { selected: true });
+    expect(readable([foreign, full], { sub: { lang: "pt" } }).sub).toEqual({ lang: "pt" });
+    expect(readable([foreign, full], { sub: "off" }).sub).toBe("off");
+    expect(readable([sub(1, "en", "Signs", { selected: true }), full], {}).sub).toBeUndefined();
+    expect(readable([sub(1, "pt"), full], {}).sub).toBeUndefined();
+    expect(readable([foreign], {}).sub).toBeUndefined();
   });
 });
 

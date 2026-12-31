@@ -154,7 +154,8 @@ LICENSE                   GPL-3.0
 app-icon.svg              source of the app icon (npx tauri icon app-icon.svg → src-tauri/icons)
 docs/release-notes/       one file per published version (vX.Y.Z.md), used as GitHub release text
 docs/themes/              design mockups made before building Snowdin and Hollow's Eve
-tv/                  mock-up of Da Librarby TV (round 5), Hollow's Eve: looks/ is the page (build.mjs puts it in one file) with four TVs to
+tv/                       the 24 TVs (§10.8), one folder a theme; build.mjs makes one page a theme, app/ is what turns a mock-up into the
+                          real thing (shows.js, after.js/.css, build.mjs, vite.mjs). Hollow's Eve: looks/ is the page (build.mjs puts it in one file) with four TVs to
                           switch between, three in the theme's own drawing (scenes.ts) and one built and lit in Blender (build/*.py), each
                           lamp a picture of its own (art/) that the page adds up, so they flicker and take the colour of what's on
                           snowdin/: Snowdin's four TVs, drawn and lit pixel by pixel in code (world.js is what they share, then shy.js,
@@ -221,6 +222,8 @@ src-tauri/
   src/library/rounds.rs   watching a show again, with its own progress (§8)
   src/skips.rs            where the opening and ending are (chapters, sound, AniSkip; §9.7)
   src/openings.rs         finds an opening by comparing how two episodes sound
+  src/library/tv.rs       Da Librarby TV: what's on, channels, diary (§10.8)
+  src/feed.rs             the TV's small moving picture: a hidden, silent mpv drawing 640 x 360 frames
   src/thumbnails.rs       hidden mpv worker: seek pictures, episode frames, file probes
   src/fileinfo.rs         what's in a video file (codec, HDR, tracks…), cached as JSON
   src/mini_player.rs      window → small always-on-top video and back
@@ -231,6 +234,7 @@ src-tauri/
   src/perf.rs             stress-test plumbing, CPU/GPU/memory readings
 src/
   main.tsx, App.tsx, index.css   entry; App holds player/library/intro switching
+  tv/                     the TV in the app: engine.ts (one page in a frame, both players), TvRow (Home), TvScreen (the whole window), api, rules
   library/                api.ts (all invoke wrappers + shared types/helpers), LibraryView.tsx (shell:
                           nav, search, settings, messages), Browse.tsx (home, grids, search, cards),
                           TitlePage.tsx (show/movie page), MovieParts.tsx, EpisodeInfo.tsx,
@@ -291,7 +295,7 @@ bar\")" mean the part that section is in (the list names what each part holds).
 uses a private test database. To touch the real data, start a process through WMI
 (`Invoke-CimMethod Win32_Process -MethodName Create`) and pass results through a non-AppData folder
 (e.g. `.debug`). `scripts/install.ps1` and `stress.ps1` already do this. Python for such scripts:
-`C:\WINDOWS\py.exe` (the WindowsApps `python.exe` is a Store stub).
+`py` (it was in `C:\WINDOWS`, now in `WindowsApps`; `python.exe` there is a Store stub).
 
 **Never wipe the `watch` table when cleaning up tests.** The owner's real watch history starts
 2026-10-11 (a backup of the earlier test data is at
@@ -301,7 +305,7 @@ uses a private test database. To touch the real data, start a process through WM
 
 ## 5. The database
 
-`src-tauri/src/library/db/mod.rs`. `SCHEMA_VERSION = 20`, kept in `PRAGMA user_version`. Migrations run
+`src-tauri/src/library/db/mod.rs`. `SCHEMA_VERSION = 21`, kept in `PRAGMA user_version`. Migrations run
 in order in `db::upgrade` (`if version < N { … }`); **add a new step at the end and bump
 `SCHEMA_VERSION`; never edit an old step.** Foreign keys on, `ON DELETE CASCADE` from libraries →
 titles → seasons/files → meta/watch rows.
@@ -338,6 +342,10 @@ their history along (§6.6). Only "Forget for good" on a folder that was set asi
 | `move_answers` | (old_title, new_title) | "Is this the same show?" answered |
 | `title_people` | title_id | Who's in a show and who made it, from TMDB: `tmdb_id` they were looked up for, `people` (JSON: `cast` with name, character, photo; `creators`). Films keep theirs in `title_meta.extra`. No row: not looked up yet |
 | `rounds` | (title_id, started_at) | Each time a show was started over (§8). No row: the first time around |
+| `tv_channels`, `tv_channel_shows` | id; (title_id, channel_id) | Channels the owner made on the TV: number, name, shows (§10.8) |
+| `tv_plan` | (channel, day) | What's on that channel that TV day (5:00 to 5:00), as JSON: worked out once, so nothing jumps |
+| `tv_log` | (session, file_id) | The TV's own diary: channel, started, seconds. **Never** mixed with `watch_log`/`viewings`/`watch` |
+| `tv_songs` | file_id | Where a file's opening and ending are, for the channel of songs (forgotten when the file's `size` changes) |
 | `marks` | file_id | The last mark by hand: `watched`, `at` (so a mark counts in the round it was made in) |
 
 The view `now_watch` is `watch` as it stands in the round being watched: what's older than the round counts as
@@ -378,6 +386,10 @@ never read the TMDB key. Values written by the page are JSON.
 | `ui.cornerPlayer`, `ui.cornerWidth` | player/corner.ts | Corner player on/off, its width |
 | `ui.mini` | mini_player.rs | Mini player position and width |
 | `ui.pad` | controller/pad.ts | Controller: vibration (`off`/`soft`/`full`), how much bigger while it's used |
+| `ui.tvState` | tv/engine.ts | The TV: `channel`, `on`, `volume`, `muted` |
+| `ui.tv.<theme>` | tv/engine.ts | That theme's TV: which of the four (`tv`), since when (`at`), its options (`opt`) |
+| `ui.tvRules` | tv.rs | What may be on: `eps`, `first`, and channels put away (`off`) |
+| `ui.tvShow.<titleId>` | tv.rs | A show on the TV: `all` (seen elsewhere), `seen`, `off` |
 | `ui.rating` | rating/settings.ts | Rating style and where ratings show |
 | `ui.updates`, `ui.updateSkipped` | UpdateNote | Auto update check on/off; version dismissed |
 
@@ -700,7 +712,9 @@ client-API calls needed.
 
 The page talks to mpv only through `player_command` / `player_set_property` / `player_get_property`
 and observed properties (`App.tsx` `OBSERVED`: pause, time-pos, duration, track-list, chapter-list,
-chapter, volume, mute, speed, eof-reached).
+chapter, volume, mute, speed, eof-reached). **Only what the app itself uses gets through** (`player::takes`, `sets`: commands,
+settings and their values; files, no addresses): mpv can also start programs and write files. A new command or setting has to be
+added there first. The TV's small player (`feed.rs`) has the same gate.
 
 Files are opened with `aid=auto,sid=auto` as options of their own, so a track picked in one show doesn't
 carry over to the next. **Order matters at the end of a file:** `keep-open` pauses there, and pauses again
@@ -992,6 +1006,33 @@ of a row is a small bump. A PlayStation controller's light takes the theme's col
 
 **Tried for real** (2026-12-27): an Xbox controller, with Steam running (its desktop layout empty). Not yet: PlayStation, Switch, Steam Controller. The older Steam Controller (2015) can't vibrate.
 
+### 10.8 Da Librarby TV (`library/tv.rs`, `feed.rs`, `src/tv/`, `tv/`)
+
+The library as channels that are always on. A row "On TV" on Home shows the theme's own TV, small and silent, with what's on; a click (or
+A, Enter) makes it fill the window. 24 TVs, four a theme; which one, and everything else about the TV, is chosen **on the TV**, not in Settings.
+
+- **What's on** (`tv.rs`, so another device can ask for the same one day): a TV day runs from 5:00 to 5:00 and is worked out once
+  (`tv_plan`). Channels: Everything, Anime, Cartoons, Films, After dark, openings and endings, one show all day, and the owner's own (any
+  shows). Channels with too little to show stay away; so Films appears once two films were seen.
+- **No spoilers:** only episodes that were seen, unless told otherwise. A show seen elsewhere is said once (`ui.tvShow`). Comedies in
+  cartoons have nothing to spoil: any episode.
+- **It counts nowhere else.** Its diary (`tv_log`) is its own; coming back to a programme within half an hour is one line. "Watch it
+  properly" opens the normal player at that spot, and that does count.
+- **Keys:** ↑↓ zap, ←→ volume, digits, G guide, O options, T another TV, B from the beginning, W properly, F up close, P on/off, M quiet,
+  F11 full screen, Backspace Home. A controller is the remote (`usePadTv.ts`). A sleep timer fades it out and switches it off.
+- **Subtitles** follow the show's own choice; with none, English instead of another language (`readable`). They go above the words about the programme.
+
+How it works:
+- Each theme's page is one self-contained file (`/tv/<theme>.html`, made by `tv/app/vite.mjs`), in one frame that is **moved** (`moveBefore`)
+  between Home, a parking place and the whole window, never loaded twice. `window.__tv` (engine) and `tvPage` (page) talk to each other.
+- Small, and for light, puddles and reflections: pictures from the hidden second player (`feed.rs`). Big: the real player under the
+  page, seen through a hole cut in the page (`open1` in `after.js`), only once mpv has told its place three times since the file or the place changed.
+- What covers the screen between two channels waits for the new picture (up to 2.6 s).
+- Out of sight the page stands still: no frames, no CSS animations (`html.still`), and the file is let go after a while.
+- All page scripts share one scope: names in `tv/app` must not exist in a theme's page, and names from the library go through `plain()`.
+  `src/tv/pages.test.ts` checks both.
+- HDR needs no correction in the small picture (compared with the player on the one HDR film, 2026-12-31).
+
 ---
 
 ## 11. Ratings
@@ -1212,7 +1253,7 @@ Velvet's palace the same way with `palace.py` and `pack-palace.py`; Mochi's bunn
 
 **Tools on this PC** (checked 2026-12-05; add a line whenever Claude installs something): git, GitHub
 CLI `gh` (releases), Node 24/npm, Rust stable with `clippy` and `rustfmt`, Visual Studio Build Tools
-2022, VS Code, `py` launcher (`C:\WINDOWS\py.exe`; the WindowsApps `python.exe` is a Store stub;
+2022, VS Code, `py` launcher (the WindowsApps `python.exe` is a Store stub;
 Pythons 3.9/3.10/3.13), `sqlite3` (from the Android SDK's platform-tools), ripgrep `rg`, winget,
 ffmpeg/ffprobe (winget, Gyan build). Not installed: 7-Zip (Windows' `tar` reads .7z instead).
 Nothing else needed installing in the 2026-12-05 tools review: the checkers below run through `npx`
@@ -1249,6 +1290,8 @@ this is fine even while the owner watches something.
   `--config 'profile.dev.package.da-librarby.opt-level=2'`. Needs ffprobe.
 - **Search and Tonight in the real library**: with `SEARCH_DB` = a *copy* of library.db, `cargo test search_in_a_real_library -- --ignored
   --nocapture` (`SEARCH_FOR=a,b,c`; `TITLES_TO` writes the titles as the interface gets them, to deal cards from with `suggest`). Keep both files out of the repo.
+- **TV in the real library**: with `TV_DB` = a *copy* of library.db (its TV tables are written to), `cargo test tv_in_a_real_library -- --ignored
+  --nocapture` prints every channel and what would be on.
 - `npx tsc --noEmit` type-checks the frontend (clean on 2026-12-05; strict, no unused locals/params).
 - `npm test` runs the interface checks (Vitest, 80 on 2026-12-27, about a second), kept beside the
   code they check: `library/watching.test.ts` (`canResume`, `timeLeft`, filler,
@@ -1353,6 +1396,8 @@ tidy-ups to weigh. Remove an item when it's done (and log it in §20). The first
 left" mismatch, credits, user agents, stale notes, dead code, helper duplication, ESLint, unused
 exports, clippy) was done on 2026-12-05.
 
+- `csp` is null in `tauri.conf.json`: a content policy would be a second lock behind the player's gate (§9.1). Needs trying in every theme and TV.
+
 **Structure (bigger, only if worth it)**
 1. `PlayerView.tsx` still holds a lot of state (its timers moved into hooks on 2026-12-26); the corner box and the
    seek bar could follow.
@@ -1425,7 +1470,8 @@ From earlier sessions (owner's wishes or postponed):
 Newest first. One line per change (or batch), dated. Version releases are described in detail in
 `docs/release-notes/`.
 
-- **2026-12-31**: The TV in the app runs in the dev copy (branch `tv-in-the-app`, not finished, not installed): a row "On TV" on Home with the theme's own little TV and real episodes, a click makes it fill the window with the real player behind its glass (`src/tv/`, `tv/app/`). Checked so far: Hollow's Eve and Snowdin. State and next steps in `docs/plans/tv-in-the-app.md`.
+- **2026-12-31**: The TV's small things: the diary puts one programme on one line and adds up right, subtitles go above the words and are English when nobody chose, the controller and arrow keys find the TV on Home, Snowdin's shop and snowplough are whole on Home, no cost while it's out of sight (missed frames 3.6 % -> 0.35 %), no HDR "correction" (it made colours glaring). The players only take the app's own commands and settings (§9.1). New section §10.8.
+- **2026-12-31**: The TV in the app runs: a row "On TV" on Home with the theme's own little TV and real episodes, a click makes it fill the window with the real player behind its glass (`src/tv/`, `tv/app/`). All 24 TVs looked at with real episodes.
 - **2026-12-31**: The TV in the app, begun (branch `tv-in-the-app`, not finished, nothing to see yet): what's on, own channels and the TV's own diary (`library/tv.rs`, schema 21: `tv_channels`, `tv_channel_shows`, `tv_plan`, `tv_log`, `tv_songs`), a small picture feed (`feed.rs`). The mock-ups moved from `docs/tv` to `tv`. State and next steps: `docs/plans/tv-in-the-app.md`.
 - 2026-12-31: Quality check, Mochi's TVs (mock-ups only), small repairs: sweets that lie in their jars, holes and sprinkles in the right place on the biscuit, a house with a roof. The check of all 24 TVs is finished.
 - 2026-12-31: Quality check, Paper's TVs (mock-ups only): the comic no longer says "undefined", stories end with a sentence, a 5 that isn't an S (`tv/build/hand5.py`), the pop-up book's title clear of the channel number, tidier rooftops, four red corners and clean water in the folded valley.

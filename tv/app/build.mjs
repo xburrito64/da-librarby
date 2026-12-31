@@ -37,9 +37,11 @@ export function tvPage(theme) {
     put("const w=innerWidth,h=innerHeight,hm=isHome();k=Math.max(2,Math.round(Math.min(w/(hm?600:540),h/330)));", "const hm=isHome(),B=homeBox(),w=hm?B.width:innerWidth,h=hm?B.height:innerHeight;stage.style.left=hm?B.left+'px':0;stage.style.top=hm?B.top+'px':0;k=Math.max(hm?1:2,Math.round(Math.min(w/(hm?300:540),h/(hm?169:330))));");
     put("rT=setTimeout(()=>{fit();body.classList.remove(\"now\")},90)", "fit();rT=setTimeout(()=>body.classList.remove(\"now\"),90)");
     // (Its own little place on the home page: the whole of the frame, not a corner of a page.)
-    put("g.ph = Math.round(Math.min(H * .31, W * .5 * 9 / 16));", "g.ph = Math.round(Math.min(H * .6, W * .62 * 9 / 16));");
-    put("g.gy = Math.round(H * .605);", "g.gy = Math.round(H * .885);");
+    put("g.ph = Math.round(Math.min(H * .31, W * .5 * 9 / 16));", "const gy = Math.round(H * ({ plough: .955, shop: .935 }[id] ?? .885)); g.ph = Math.round(Math.min(H * .6, W * .62 * 9 / 16, gy - (L.under ?? 26) - ({ plough: 24, shop: (L.over ?? 12) + 17 }[id] ?? 0)));");
+    put("g.gy = Math.round(H * .605);", "g.gy = gy;");
     put("g.px = Math.min(W - g.pw - 56, Math.round(W * .6)); if (W < 330) g.px = Math.round((W - g.pw) / 2);", "g.px = Math.round((W - g.pw) / 2);");
+    // (A low window: narrower buttons, so smaller words on them.)
+    put("width:Math.floor(bw)*k+\"px\"}));", "width:Math.floor(bw)*k+\"px\",fontSize:bw<64?Math.max(5,9.6*bw/66)*k+\"px\":\"\"}));");
     // The little pictures of the TVs in the options show what's on, too.
     put('S.crumb(p.getContext("2d"),4)', 'const sid=find(looking()).x?.s.id,ok=!!stillOf(sid);S[sid](p.getContext("2d"),4)');
     put("sw,sh,0,0,220,140)}return thumbs[l.id]}", "sw,sh,0,0,220,140);if(!ok){delete thumbs[l.id];return o}}return thumbs[l.id]}");
