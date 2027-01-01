@@ -8,6 +8,7 @@ import "./hollow.css";
 import type { Theme } from "../themes";
 import { SOUNDS } from "./sounds";
 import Decor from "./Decor";
+import TvDrawing from "./TvDrawing";
 import Candle from "./Candle";
 import { drawArt } from "./art";
 import { applyFonts, fontChoices, TABLET_FONTS, TITLE_FONTS } from "./fonts";
@@ -239,6 +240,7 @@ export const HOLLOW: Theme = {
       applyFonts(String(options.titleFont ?? "fell"), String(options.tabletFont ?? "fell"));
       applyPointer(String(options.pointer ?? "ghost"), String(options.pointerHand ?? "ghost"), options.pointerThings !== false);
     },
+    TvDrawing,
     Decor,
     PlayIntro: Candle,
     brandClick: trickOrTreat,

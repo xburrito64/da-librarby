@@ -3,11 +3,10 @@
 import { useMemo, useSyncExternalStore } from "react";
 import { getSetting, getSettings, setSetting } from "../ui/settings";
 
-export type RowId = "continue" | "tv" | "list" | "favourites" | "anime" | "shows" | "movies";
+export type RowId = "continue" | "list" | "favourites" | "anime" | "shows" | "movies";
 
 export const ROWS: { id: RowId; label: string }[] = [
   { id: "continue", label: "Continue watching" },
-  { id: "tv", label: "On TV" },
   { id: "list", label: "My List" },
   { id: "favourites", label: "Your favourites" },
   { id: "anime", label: "Anime" },

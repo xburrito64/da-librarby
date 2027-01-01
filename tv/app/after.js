@@ -28,6 +28,11 @@ const at=(x)=>x.from+Math.max(0,rewound&&pinned?.x===x?(Date.now()-rewoundAt)/10
 restart=()=>{if(empty!=null||!on)return;if(rewound){rewound=0;pinned=null}else{pinned={key:channels[cur].key,x:find(channels[cur]).x};rewound=1;rewoundAt=Date.now()}if(K==="hollow")toast(rewound?"From the beginning. Press again to go back to what's on now.":"Back to what's on now");info()};
 const home0=home;home=(to)=>{if(to)host.leave();else host.open()};
 const tune0=tune;tune=(...a)=>{pinned=null;return tune0(...a)};
+/** It's off until somebody switches it on: a click on the screen does, and it says so. */
+const click0=tv.onclick;tv.onclick=(e)=>{if(!isHome()&&!on&&!e.target.closest("[data-n]")&&!tv.classList.contains("is-guide"))return power();click0(e)};
+const darkWords=looks.map(l=>[l,l.darkSay?"darkSay":"asleep",l.darkSay??l.asleep]).filter(([,,w])=>w);
+const howOn=()=>{const pad=body.classList.contains("pad");for(const[l,k,w]of darkWords)l[k]=pad?w:k==="asleep"?w+" Click the screen to switch it on.":"Click the screen to switch it on. "+w};howOn();
+let dark1=0;const sayDark=()=>{if(K!=="hollow")return;clearTimeout(dark1);dark1=setTimeout(()=>{if(!on&&!isHome()&&!body.classList.contains("pad")&&!body.classList.contains(OPEN))tell("It's off. Click the screen to switch it on.")},1100)};
 const power0=power;power=()=>{pinned=null;power0();host.changed({channel:channels[cur].key,on})};
 
 /* ---------- Louder, quieter ---------- */
@@ -51,8 +56,7 @@ const PAGES={
   diary(){const d=host.data().diary;return H1("TV diary",1)+`<div class="in"><p class="none" style="padding:0 0 4px">Only for the TV. None of it counts in your Watch time, your history or where you are in a show.</p>${d.entries.length?(K==="hollow"?`<div class="sum"><div><b>${span(d.seconds)}</b>altogether</div><div><b>${span(d.today)}</b>today</div><div><b>${esc(d.top?.[1]??"")}</b>on the most</div></div>`:`<div class="stat"><span>Altogether<b> ${span(d.seconds)}</b></span><span>Today<b> ${span(d.today)}</b></span><span style="grid-column:1/-1">On the most<b> ${esc(d.top?.[1]??"")}</b></span></div>`)+d.entries.map(e=>`<div class="log"><span>${when(e.at)}</span><span>${K==="hollow"?`<strong>${esc(e.name)}</strong>`:esc(e.name)}<small>${esc(e.what)}, ${e.seconds<60?"zapped past":span(e.seconds)}</small></span><button data-x="watch" data-v="${e.file}">Watch it</button></div>`).join(""):`<p class="none">Nothing yet. It's written down as you watch.</p>`}</div>`},
   may(){const q=find1.toLowerCase(),list=everyShow.filter(s=>!s.hidden&&s.name.toLowerCase().includes(q)).sort((a,b)=>a.name.localeCompare(b.name));return H1("What may be on",1)+`<div class="in"><p class="none" style="padding:0 0 4px">Seen something elsewhere? Say so once, and all of it may be on, on every channel. Nothing changes in your library.</p>${FIND(find1)}${list.map(s=>`<div class="may"><div class="row"><span>${esc(s.name)}<small>${s.movie?"Film":s.anyOrder?"No story to spoil":s.seen===s.episodes?"Seen all of it here":s.seen?`Seen ${s.seen} of ${s.episodes} here`:"Not started here"}</small></span></div>${SEG("mode:"+s.id,s.mode,s.movie?[["all","I've seen it"],["seen","Not yet"],["off","Never"]]:[["all",s.anyOrder?"Any episode":"I've seen it all"],["seen","What I've seen here"],["off","Never"]])}</div>`).join("")||'<p class="none">Nothing called that.</p>'}</div>`},
   channels(){return H1("Channels",1)+`<div class="in">${everyChannel.map(c=>`<div class="may"><div class="row"><span><em>${c.number}</em>${esc(c.name)}<small>${c.on.length?`${c.shows.length} ${c.shows.length===1?"show":"shows"}`:"Nothing on it right now"}</small></span></div>${SEG("ch:"+c.key,c.off?"off":"on",[["on","On"],["off","Put away"]])}${c.own?`<div class="seg"><button data-x="edit" data-v="${c.own}">Change it</button><button data-x="drop" data-v="${c.own}" class="${sure===String(c.own)?"sure":""}">${sure===String(c.own)?"Really take it down?":"Take it down"}</button></div>`:""}</div>`).join("")}</div>`}};
-function added(){if(page==="main"){const d=$("[data-p=diary]",panel);if(d&&!$("[data-p=may]",panel))d.insertAdjacentHTML("beforebegin",GO("channels","Channels","Put some away, change your own")+GO("may","What may be on","Seen elsewhere, or never"));
-    const a=[...panel.querySelectorAll(".opt")].find(o=>o.querySelector("[data-o=auto]"));a?.insertAdjacentHTML("afterend",(K==="hollow"?seg({k:"home",name:"On the home page",v:[["live","It's running"],["still","Just a picture"]]},opt.home):seg({k:"home",name:"On the home page",v:[["live","It's running"],["still","Just a picture"]]})))}
+function added(){if(page==="main"){const d=$("[data-p=diary]",panel);if(d&&!$("[data-p=may]",panel))d.insertAdjacentHTML("beforebegin",GO("channels","Channels","Put some away, change your own")+GO("may","What may be on","Seen elsewhere, or never"));}
   if(page==="build"){const n=$(".name",panel);n?.insertAdjacentHTML("afterend",FIND(find1));sift();const b=$("[data-p=save]",panel);if(b&&draft?.id&&!b.disabled)b.textContent="Save it"}}
 /** Only the shows with what's typed in their name (the ones already picked stay). */
 function sift(){const q=find1.toLowerCase();for(const b of panel.querySelectorAll(".pick")){const hide=q&&!show(b.dataset.s).name.toLowerCase().includes(q)&&b.getAttribute("aria-pressed")!=="true";b.style.display=hide?"none":"";const n=b.nextElementSibling;if(n?.classList.contains("sub"))n.style.display=hide?"none":""}}
@@ -85,7 +89,13 @@ addEventListener("keydown",(e)=>{if(isHome()||e.ctrlKey||e.altKey||e.metaKey)ret
 /* ---------- The hole ---------- */
 let restless=0;const rest=(ms)=>restless=Math.max(restless,performance.now()+ms);
 if(K==="hollow"){const s=size;size=()=>{rest(body.classList.contains("now")?60:920);s()}}
-if(K==="snowdin"){const v=view,t=through;view=()=>{rest(body.classList.contains("now")?60:780);v()};through=(m)=>{rest(560);t(m)}}
+if(K==="snowdin"){const v=view,t=through;view=()=>{rest(body.classList.contains("now")?60:780);v()};through=(m)=>{if(flying)return fly(m);rest(560);t(m)}}
+/** Snowdin's way in and out: the heart goes from the little TV in the town (or the tab) into the dark, and back to it. */
+let flying=false;
+function fly(mid){const out=flying==="out",r=host.box()??homeBox(),v=$("#veil"),g=v.getContext("2d"),q=Math.max(4,k*2),w=v.width=Math.ceil(innerWidth/q),h=v.height=Math.ceil(innerHeight/q);v.style.width=w*q+"px";v.style.height=h*q+"px";flying=false;rest(out?760:800);
+  const there=[r.left+r.width/2,r.top+r.height*.62],middle=[innerWidth/2,innerHeight/2],[a,b]=out?[middle,there]:[there,middle],to=(p,s)=>`translate(${p[0]}px,${p[1]}px) scale(${s})`,[shutAt,swapAt,openAt]=out?[190,230,260]:[260,500,530],e=document.createElement("i");e.id="fly";body.append(e);
+  e.animate([{transform:to(a,.3),opacity:0},{transform:to(a,1.25),opacity:1,offset:.14},{transform:to(a,1),offset:.26,easing:"cubic-bezier(.5,0,.2,1)"},{transform:to(b,1),opacity:1,offset:.8},{transform:to(b,out?.3:1.3),opacity:0}],{duration:out?740:720,fill:"both"}).onfinish=()=>e.remove();
+  const t0=performance.now();let gone=false;(function veil1(now=performance.now()){const t=now-t0,p=t<shutAt?t/shutAt:t<openAt?1:Math.max(0,1-(t-openAt)/190);g.clearRect(0,0,w,h);g.fillStyle="#000";if(p>=1)g.fillRect(0,0,w,h);else for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(B4[(y&3)*4+(x&3)]<p)g.fillRect(x,y,1,1);if(!gone&&t>=swapAt){gone=true;mid()}if(!gone||p>0)everyFrame(veil1);else g.clearRect(0,0,w,h)})()}
 const moves=()=>performance.now()<restless||K==="neon"&&!!A||body.classList.contains("swap")||body.classList.contains("swapping");
 const under=()=>K==="hollow"?["#rooms","#castroom","#sets","#castrim"].map(s=>$(s)):K==="snowdin"?[$("#world")]:[...document.querySelectorAll(".sc")].filter(e=>!(+getComputedStyle(e).zIndex>0));
 const round=(x,y,w,h,a,b)=>a>0?`M${x+a} ${y}H${x+w-a}A${a} ${b} 0 0 1 ${x+w} ${y+b}V${y+h-b}A${a} ${b} 0 0 1 ${x+w-a} ${y+h}H${x+a}A${a} ${b} 0 0 1 ${x} ${y+h-b}V${y+b}A${a} ${b} 0 0 1 ${x+a} ${y}Z`:`M${x} ${y}H${x+w}V${y+h}H${x}Z`;
@@ -115,7 +125,7 @@ function after(){const ch=looking(),nx=channels[cur];if(!ch||!nx)return void req
   const through1=big&&yes&&quiet&&!(opt.look==="pixels"),r=through1?tv.getBoundingClientRect():null;
   const talk=big&&tv.classList.contains("show-info"),how=talk+"|"+wide+body.classList.contains("awake")+quiet;
   if(how!==after.how){after.how=how;const b=tv.getBoundingClientRect(),q=$(".info").getBoundingClientRect();words=talk?Math.max(0,Math.min(.6,(b.bottom-q.top+(wide&&body.classList.contains("awake")?30:0))/b.height)):0}
-  const ok=host.tick({words,big,quiet,on:yes,now:yes?to(x,ch,tag):null,next:yes?to(n,nx,tagOf(n,nx)):null,rect:r&&{x:r.left/innerWidth,y:r.top/innerHeight,w:r.width/innerWidth,h:r.height/innerHeight,shape:r.width/r.height},ground:big&&quiet,home:opt.home,old:K==="hollow"&&opt.old==="lot"&&L.id!=="sheet",pixels:opt.look==="pixels",fade:sleepAt?Math.max(0,Math.min(1,(sleepAt-nowMin())*3)):1});
+  const ok=host.tick({words,big,quiet,on:yes,now:yes?to(x,ch,tag):null,next:yes?to(n,nx,tagOf(n,nx)):null,rect:r&&{x:r.left/innerWidth,y:r.top/innerHeight,w:r.width/innerWidth,h:r.height/innerHeight,shape:r.width/r.height},ground:big&&quiet,old:K==="hollow"&&opt.old==="lot"&&L.id!=="sheet",pixels:opt.look==="pixels",fade:sleepAt?Math.max(0,Math.min(1,(sleepAt-nowMin())*3)):1});
   if(ok&&r){const k=[r.left,r.top,r.width,r.height,L.id,wide,innerWidth,innerHeight].join();if(!live||k!==after.k){if(live)shut();open1(r);after.k=k}if(!live){live=true;body.classList.add("live")}}else if(live){live=false;body.classList.remove("live");shut()}
   if(channels[cur].key!==after.c){after.c=channels[cur].key;host.changed({channel:after.c,on})}
   requestAnimationFrame(after)}
@@ -125,7 +135,7 @@ window.tvPage={
   /** New channels or a new day: stays on the channel it's on. */
   update(){const k=channels[cur]?.key,s=looking()?.key;take(host.data());ruled=opt.eps+opt.first;const i=channels.findIndex(c=>c.key===k);cur=Math.max(0,i);const j=channels.findIndex(c=>c.key===s);setShown(j<0?cur:j);if(i<0&&on)tune0(cur,1);if(body.classList.contains(OPEN)&&!document.activeElement?.matches?.("input"))drawPanel();if(tv.classList.contains("is-guide")){guideAt=Math.min(guideAt,channels.length-1);drawGuide()}caption()},
   /** (The window got bigger just before: the page is done with that first, or it would jump instead of growing.) */
-  grow(){if(K==="hollow"){clearTimeout(size.t);void stage.offsetWidth;body.classList.remove("now")}home0(false)},shrink(){home0(true)},
+  grow(){if(K==="hollow"){clearTimeout(size.t);void stage.offsetWidth;body.classList.remove("now")}flying="in";home0(false);flying=false;if(!on)sayDark()},shrink(){clearTimeout(dark1);$(".toast")?.classList.remove("on");flying="out";home0(true);flying=false},
   /** Away at once, without a word (something else plays now). */
   drop(){openMenu(false);guide(false);tv.classList.remove("show-info","show-num");wide=false;body.classList.remove("wide");body.classList.add("home","now");if(K==="neon")go(true);else if(K==="snowdin")fit();else size();setTimeout(()=>body.classList.remove("now"),80)},
   fit(){if(K==="neon")go(true);else if(K==="snowdin")fit();else{body.classList.add("now");size();void stage.offsetWidth;body.classList.remove("now")}},
@@ -133,13 +143,13 @@ window.tvPage={
   carryOn,tell,over(){if(rewound){rewound=0;pinned=null;info()}},
   awake:()=>body.classList.contains("awake"),
   mode:()=>body.classList.contains(OPEN)?"options":tv.classList.contains("is-guide")?"guide":on?wide?"close":"tv":"off",
-  pad(on1){body.classList.toggle("pad",on1)},
+  pad(on1){body.classList.toggle("pad",on1);howOn()},
   press(b,again){wake();const m=this.mode();
     if(m==="options"){if(["up","down","left","right"].includes(b))step(b);else if(!again&&b==="ok"){const a=$("[data-at]",panel);if(a){going=true;a.matches("input:not([type=range])")?host.type(a.value,(v)=>{const n=$(a.matches("[data-find]")?"[data-find]":".name:not(.find)",panel);if(n){n.value=v;n.dispatchEvent(new Event("input",{bubbles:true}))}}):a.click()}else backTo()}else if(!again&&(b==="back"||b==="menu")){if(page==="main"||b==="menu")openMenu(false);else{draft=draft?.id?null:draft;page="main";drawPanel()}}return}
     if(m==="guide"){if(b==="up"||b==="down"){guideAt=(guideAt+(b==="down"?1:-1)+channels.length)%channels.length;drawGuide()}else if(!again&&b==="ok")tune(guideAt);else if(!again&&(b==="back"||b==="more"))guide(false);return}
     if(b==="left"||b==="right")return louder(b==="right"?5:-5);if(again)return;
     if(m==="off"){if(b==="ok"||b==="l3")power();else if(b==="back")home(true);else if(b==="menu"){openMenu(true);going=true;backTo()}return}
-    ({up:()=>tune(cur+1),down:()=>tune(cur-1),rb:()=>tune(cur+1),lb:()=>tune(cur-1),ok:lean,more:()=>guide(true),search:restart,view:proper,menu(){openMenu(true);going=true;last1="";backTo()},l3:power,r3:()=>host.fullscreen(),back:()=>wide?lean():home(true)})[b]?.()},
+    ({up:()=>tune(cur+1),down:()=>tune(cur-1),ok:lean,more:()=>guide(true),search:restart,view:proper,menu(){openMenu(true);going=true;last1="";backTo()},l3:power,r3:()=>host.fullscreen(),back:()=>wide?lean():home(true)})[b]?.()},
 };
 addEventListener("resize",()=>rest(160));requestAnimationFrame(after);host.ready(window);
 })();

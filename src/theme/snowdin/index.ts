@@ -9,6 +9,7 @@ import { HEART_RED, ICONS, heartScroll, setHeartColors } from "./art";
 import { setScrollLook } from "../autoscroll";
 import { SOUNDS } from "./sounds";
 import Decor from "./Decor";
+import TvDrawing from "./TvDrawing";
 import Encounter from "./Encounter";
 import { signClick } from "./sign";
 
@@ -216,6 +217,7 @@ export const SNOWDIN: Theme = {
       document.documentElement.classList.toggle("sd-heart-pointer", options.pointer !== false);
       setScrollLook("snowdin", options.pointer !== false ? heartScroll(color) : null);
     },
+    TvDrawing,
     Decor,
     PlayIntro: Encounter,
     brandClick: signClick,

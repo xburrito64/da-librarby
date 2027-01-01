@@ -266,7 +266,7 @@ async function startAgain() {
   for (const ms of [260, 350]) {
     await wait(ms);
     // (Gone on in the meantime.)
-    if (mine !== going || layer() || (chosen() && document.activeElement !== from)) return;
+    if (mine !== going || layer() || document.querySelector(".tv-over.is-big") || (chosen() && document.activeElement !== from)) return;
     const to = firstInView(libraryTargets(false));
     if (to) return go(to, true);
   }
@@ -287,7 +287,7 @@ function more() {
 }
 
 /** The tabs of what's in front: Settings' parts, a show's seasons, or the library's pages. */
-function tab(by: number) {
+export function tab(by: number) {
   const front = layer();
   const where = front ? (front.querySelector(".settings__nav") ? ".settings__nav" : null) : document.querySelector(".tp") ? ".seasons__tab" : ".nav__tab";
   const all = where ? [...(front ?? document).querySelectorAll<HTMLElement>(where)].filter((el) => !el.closest(".settings-warmup") || front) : [];
@@ -455,8 +455,7 @@ export function hintsHere(): [PadButton, string][] {
   else if (el instanceof HTMLInputElement) hints.push(["ok", "Type"]);
   else if (el?.matches(".ep, .ccard__main, .extra, .pick__play, .upnext__card")) hints.push(["ok", "Play"]);
   else if (el?.matches(".card, .person")) hints.push(["ok", "Open"]);
-  else if (el?.matches(".tv-row__go")) hints.push(["ok", "Watch TV"]);
-  else if (el?.matches(".tv-row__other")) hints.push(["ok", "Switch to it"]);
+  else if (el?.matches(".hero__tv")) hints.push(["ok", "To the TV"]);
   else if (!el?.matches(READ)) hints.push(["ok", "Choose"]);
   if (front) return [...hints, ["back", front.matches(".ctx-menu") ? "Never mind" : "Close"], ...(front.querySelector(".settings__nav") ? ([["rb", "Next part"]] as [PadButton, string][]) : [])];
   const deeper = document.querySelector(".tp, .people-page");

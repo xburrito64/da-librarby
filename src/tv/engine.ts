@@ -11,7 +11,7 @@ import { applySound } from "../player/sound";
 import { applyTrackPrefs, readable, type Track, type TrackPrefs } from "../player/tracks";
 import { getSetting, setSetting } from "../ui/settings";
 import { feedApi, RULES, showSetting, tvApi, type Diary, type Rules, type ShowMode, type Tv } from "./api";
-import { fills, follow, showing, wholeState, type TvState } from "./rules";
+import { fills, follow, onNow, showing, wholeState, type TvState } from "./rules";
 
 /** A programme as the page tells it. */
 interface On {
@@ -41,7 +41,6 @@ interface Tick {
   rect: { x: number; y: number; w: number; h: number; shape: number } | null;
   /** The page covers everything. */
   ground: boolean;
-  home: "live" | "still";
   /** "How old is this TV?" Very. */
   old: boolean;
   pixels: boolean;
@@ -85,12 +84,12 @@ export interface TvView {
   big: boolean;
   /** Nothing of the library can be seen any more. */
   covers: boolean;
-  /** The page is there. */
-  ready: boolean;
+  /** It's the page that's open: from when it's asked for (its page may still be made then) until it's left. */
+  open: boolean;
   state: TvState;
 }
 
-let view: TvView = { tv: null, big: false, covers: false, ready: false, state: wholeState(null) };
+let view: TvView = { tv: null, big: false, covers: false, open: false, state: wholeState(null) };
 const followers = new Set<() => void>();
 function change(next: Partial<TvView>) {
   view = { ...view, ...next };
@@ -126,6 +125,7 @@ async function fetchAll() {
   pictures = new Map(titles.flatMap((t) => (t.banner ?? t.thumb ? [[t.id, (t.banner ?? t.thumb)!]] : [])));
   change({ tv });
   page?.update();
+  makeSoon(4000);
 }
 
 /** Looks again at what's on (one at a time, and once more if it was asked for meanwhile). */
@@ -172,14 +172,17 @@ let frame: HTMLIFrameElement | null = null;
 let page: Page | null = null;
 let theme = "";
 let stage: Stage = "home";
-let slot: HTMLElement | null = null;
-/** Whether the small one can be seen, is pointed at, and whether a video plays somewhere else. */
+/** What it grew out of: its tab, or the little TV in the theme's drawing. */
+let origin: HTMLElement | null = null;
+/** Whether the little one in the drawing can be seen, and whether a video plays somewhere else. */
 let inSight = false;
-let pointed = false;
 let busy = false;
 let park: HTMLElement | null = null;
 let whole: HTMLElement | null = null;
 let making = 0;
+/** Just made, it runs out of sight for a moment: it draws everything once, so the first way in doesn't stutter. */
+let warming = false;
+const WARM_MS = 2500;
 
 /** Moves the frame without loading it again. */
 function moveFrame(to: HTMLElement | null) {
@@ -188,7 +191,6 @@ function moveFrame(to: HTMLElement | null) {
   if (frame.isConnected && target.moveBefore) target.moveBefore(frame, null);
   else {
     page = null;
-    change({ ready: false });
     target.appendChild(frame);
   }
 }
@@ -204,21 +206,26 @@ function make() {
     looks = kept ?? {};
     frame.src = `/tv/${theme}.html#tv=${typeof looks.tv === "string" ? looks.tv : ""}`;
   });
-  (slot ?? park)?.appendChild(frame);
+  park?.appendChild(frame);
+}
+
+/** Its page is made ahead, out of sight, so it's there at once when it's asked for. */
+function makeSoon(ms: number) {
+  if (frame) return;
+  window.clearTimeout(making);
+  // (Once everything else has started.)
+  making = window.setTimeout(() => requestIdleCallback(make, { timeout: 4000 }), ms);
 }
 
 export function setTvTheme(id: string) {
   if (id === theme) return;
   theme = id;
-  if (!frame) return;
-  if (stage !== "home") quit();
-  frame.remove();
+  notNowTv();
+  frame?.remove();
   frame = null;
   page = null;
-  change({ ready: false });
   // (After the new theme is on screen.)
-  window.clearTimeout(making);
-  making = window.setTimeout(make, 1200);
+  makeSoon(1200);
 }
 
 /** The app's two places for it: out of sight, and over the whole window. */
@@ -229,30 +236,9 @@ export function setTvPlaces(out: HTMLElement, over: HTMLElement, does: App) {
   void begin();
 }
 
-/** Its place on Home. */
-export function placeTv(el: HTMLElement) {
-  slot = el;
-  if (stage !== "home") return;
-  if (frame) moveFrame(el);
-  else {
-    window.clearTimeout(making);
-    // (Once everything else has started.)
-    making = window.setTimeout(make, performance.now() < 6000 ? 2500 : 60);
-  }
-}
-export function unplaceTv(el: HTMLElement) {
-  if (slot !== el) return;
-  slot = null;
-  inSight = false;
-  if (stage === "home") moveFrame(park);
-}
-
 export function lookAtTv(seen: boolean) {
   inSight = seen;
   wakeUp();
-}
-export function pointAtTv(on: boolean) {
-  pointed = on;
 }
 /** A video plays properly: the TV keeps still. */
 export function tvBusy(on: boolean) {
@@ -261,26 +247,13 @@ export function tvBusy(on: boolean) {
 }
 
 function wakeUp() {
+  little();
   if (!page) return;
   // (Out of sight, its little animations stop, too: a frame of its own goes on moving otherwise, and costs smoothness.)
   frame?.contentDocument?.documentElement.classList.toggle("still", host.pace() === 0);
   if (host.pace() > 0) page.carryOn();
-  else if (stage === "home") pauseFeed(true);
 }
 document.addEventListener("visibilitychange", wakeUp);
-
-/** How often this screen draws, for the small one to draw half as often or less. */
-let hz = 60;
-{
-  const ticks: number[] = [];
-  const count = (t: number) => {
-    ticks.push(t);
-    if (ticks.length < 24) return void requestAnimationFrame(count);
-    const gaps = ticks.slice(1).map((v, i) => v - ticks[i]).sort((a, b) => a - b);
-    hz = Math.min(360, Math.max(30, 1000 / Math.max(1, gaps[gaps.length >> 1])));
-  };
-  window.setTimeout(() => requestAnimationFrame(count), 9000);
-}
 
 // ---------- The small moving picture ----------
 
@@ -388,6 +361,32 @@ function pauseFeed(on: boolean) {
     void feedApi.set("pause", false).then(() => runFeed(turn));
   }
 }
+
+/** What's on the little TV in the drawing (only while it's switched on and can be seen). */
+function little() {
+  if (stage !== "home") return;
+  const channels = showing(view.tv?.channels ?? []);
+  const channel = channels.find((c) => c.key === view.state.channel) ?? channels[0];
+  const now = Date.now() / 1000;
+  const on = channel && onNow(channel, now)?.on;
+  if (!on || !inSight || busy || document.hidden || !view.state.on) return pauseFeed(true);
+  playFeed({
+    tag: `${on.file}@${on.at}`,
+    file: on.file,
+    path: on.path,
+    title: on.title,
+    channel: channel.key,
+    at: on.from + Math.max(0, now - on.at),
+    start: on.at,
+    len: on.len,
+    songs: !!channel.songs,
+  });
+  pauseFeed(false);
+}
+window.setInterval(little, 1000);
+
+/** Its picture right now; null while it has none yet. */
+export const littlePicture = () => reels.find((r) => r.file === feed.file && r.has)?.canvas ?? null;
 
 function stopFeed() {
   if (!feed.open) return;
@@ -557,20 +556,39 @@ function log(end = false) {
 let from: DOMRect | null = null;
 let filled = false;
 
-/** From the small one on Home to the whole window. */
-export async function openTv() {
-  if (stage !== "home" || !page || !frame || !slot || !whole) return;
+/** Where it is small: what it grew out of, if that can still be seen. */
+function smallAt() {
+  const r = origin?.isConnected ? origin.getBoundingClientRect() : null;
+  if (r && r.width > 0 && r.bottom > 0 && r.top < window.innerHeight) {
+    // (A TV's shape: a tab may be a long bar, with its name at the start of it.)
+    const w = Math.min(r.width, r.height * 1.9);
+    return new DOMRect(r.left + (r.width > w * 2 ? 0 : (r.width - w) / 2), r.top, w, r.height);
+  }
+  return new DOMRect(window.innerWidth / 2 - 48, 16, 96, 54);
+}
+
+/** Out of `el` (its tab, or the little one in the drawing) to the whole window. It stays as it was: on, or off. */
+export async function openTv(el?: HTMLElement | null) {
+  if (stage !== "home" || !whole) return;
+  if (el) origin = el;
+  if (!page || !frame) {
+    change({ open: true });
+    window.clearTimeout(making);
+    return make();
+  }
   stage = "growing";
   await app?.clear();
+  // (Gone again meanwhile.)
+  if (stage !== "growing") return;
   listen();
   void getSetting<Partial<SubStyle>>("ui.subs").then((s) => {
     big.subs = { ...DEFAULT_SUB_STYLE, ...s };
     big.words = -1;
     void mpv.setProperty("sub-scale", big.subs.scale).catch(() => {});
   });
-  from = slot.getBoundingClientRect();
-  change({ big: true });
-  slot.classList.add("is-away");
+  from = smallAt();
+  change({ big: true, open: true });
+  window.clearTimeout(putAway);
   moveFrame(whole);
   wakeUp();
   page.fit();
@@ -578,17 +596,23 @@ export async function openTv() {
   requestAnimationFrame(() => requestAnimationFrame(() => stage === "growing" && page?.grow()));
 }
 
+/** Gone somewhere else, maybe before its page was there: it makes way, or doesn't come any more. */
+export function notNowTv() {
+  if (stage !== "home") quit();
+  else if (view.open) change({ open: false });
+}
+
 /** And back. */
 export function leaveTv() {
   if (stage !== "big" && stage !== "growing") return;
   stage = "shrinking";
   void mpv.setProperty("volume", 0).catch(() => {});
-  change({ covers: false });
+  change({ covers: false, open: false });
   if (filled) void fillScreen(false);
   // (Once the library is laid out again: it may have changed size meanwhile.)
   requestAnimationFrame(() =>
     requestAnimationFrame(() => {
-      from = slot?.getBoundingClientRect() ?? null;
+      from = smallAt();
       // (The hole is closed by now.)
       void handBack();
       page?.shrink();
@@ -596,19 +620,24 @@ export function leaveTv() {
   );
 }
 
+/** (It fades out where it is first, see tv.css.) */
+let putAway = 0;
 function small() {
   stage = "home";
-  from = null;
-  slot?.classList.remove("is-away");
-  moveFrame(slot ?? park);
-  page?.fit();
-  change({ big: false, covers: false });
+  change({ big: false, covers: false, open: false });
   wakeUp();
   window.focus();
+  window.clearTimeout(putAway);
+  putAway = window.setTimeout(() => {
+    if (stage !== "home") return;
+    from = null;
+    moveFrame(park);
+    page?.fit();
+  }, 260);
 }
 
-/** Away at once: the player takes over, or the theme changed. */
-function quit() {
+/** Away at once: the player takes over, the theme changed, or it's on to the next page. */
+export function quit() {
   if (stage === "home") return;
   void handBack();
   page?.drop();
@@ -628,31 +657,21 @@ export const tvPress = (button: string, again: boolean) => {
   if (stage === "big") page?.press(button, again);
   return true;
 };
-export const tvMode = () => (stage === "home" || !page ? null : page.awake() ? page.mode() : "asleep");
+export const tvMode = () => (stage === "home" || !page ? null : page.awake() || page.mode() === "off" ? page.mode() : "asleep");
 export const tvPad = (on: boolean) => page?.pad(on);
-
-export const tuneTv = (key: string) => page?.tune(key);
-export const switchTv = () => page?.power();
 
 let ghost: HTMLInputElement | null = null;
 
 // ---------- What the page asks for ----------
 
 let lastFit = 16 / 9;
-let corner = 0;
 let lastTick = 0;
 
 const host = {
   /** How many of the screen's frames to a frame of the page; 0: it's not to be seen. */
-  pace(): number {
-    if (stage !== "home") return 1;
-    if (!inSight || busy || document.hidden) return 0;
-    return pointed ? 1 : Math.max(1, Math.round(hz / 30));
-  },
-  box: () => (stage === "home" || !from ? null : from),
+  pace: () => (stage === "home" && !(warming && !busy && !document.hidden) ? 0 : 1),
+  box: () => from,
   home: () => stage === "home",
-  /** How round the corners of its place on Home are. */
-  round: () => (stage === "home" && slot ? (corner = parseFloat(getComputedStyle(slot).borderTopLeftRadius) || 0) : corner),
   fit: () => lastFit,
   data: () => ({ ...view.tv!, rules, diary }),
   image: (id: number) => img(pictures.get(id)),
@@ -715,17 +734,26 @@ const host = {
   ready(win: Window) {
     page = (win as unknown as { tvPage: Page }).tvPage;
     watchMouse(win);
-    change({ ready: true });
     page.pad(document.documentElement.classList.contains("is-pad"));
+    warming = true;
+    const made = page;
+    window.setTimeout(() => {
+      if (page !== made) return;
+      warming = false;
+      wakeUp();
+    }, WARM_MS);
+    wakeUp();
+    if (view.open && stage === "home") requestAnimationFrame(() => void openTv());
   },
   /** Every frame of the page. True: the video is there, let it through. */
   tick(t: Tick): boolean {
+    if (stage === "home") return false;
     if (stage === "growing" && t.big && t.ground) {
       stage = "big";
       change({ covers: true });
     } else if (stage === "shrinking" && !t.big && t.quiet) small();
     const inBig = stage === "growing" || stage === "big";
-    const wants = t.on && (inBig || t.home === "live") ? t.next : null;
+    const wants = t.on ? t.next : null;
     if (wants) {
       playFeed(wants);
       if (feed.pixels !== t.pixels) {
@@ -769,7 +797,6 @@ export type TvHost = typeof host;
 
 // Nobody has looked for a while: the file is let go (its drive can sleep, or be unplugged).
 window.setInterval(() => {
-  if (page && stage === "home" && host.pace() === 0) pauseFeed(true);
   if (feed.open && feed.paused && performance.now() - feed.since > LET_GO_MS) stopFeed();
 }, 5000);
 
@@ -777,4 +804,4 @@ window.setInterval(() => {
 window.addEventListener("beforeunload", () => void feedApi.stop());
 
 // For looking at it in the dev copy (SPEC §15.4).
-if (import.meta.env.DEV) (window as unknown as { __tvState: unknown }).__tvState = () => ({ stage, feed: { ...feed }, big: { ...big, on: big.on?.title }, reels: reels.map((r) => [r.file, r.has]), hz, inSight, busy });
+if (import.meta.env.DEV) (window as unknown as { __tvState: unknown }).__tvState = () => ({ stage, feed: { ...feed }, big: { ...big, on: big.on?.title }, reels: reels.map((r) => [r.file, r.has]), inSight, busy, open: view.open });

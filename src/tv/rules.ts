@@ -25,7 +25,8 @@ export function follow(behind: number): { speed: number } | "jump" {
  *  gets black bars. */
 export const fills = (screen: number, picture: number) => Math.abs(screen / picture - 1) < 0.12;
 
-/** What's kept from one start to the next, made whole. */
+/** What's kept from one start to the next, made whole. Switched on it stays only until the app closes: it starts off,
+ *  until somebody turns it on. */
 export interface TvState {
   channel: string | null;
   on: boolean;
@@ -36,7 +37,7 @@ export function wholeState(saved: Partial<TvState> | null | undefined): TvState 
   const v = saved?.volume;
   return {
     channel: typeof saved?.channel === "string" ? saved.channel : null,
-    on: saved?.on !== false,
+    on: false,
     volume: typeof v === "number" && v >= 0 && v <= 100 ? Math.round(v) : 70,
     muted: saved?.muted === true,
   };

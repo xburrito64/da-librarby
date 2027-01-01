@@ -7,11 +7,9 @@ import { playSound } from "../theme/sound";
 const TARGETS = [
   ".nav__tab",
   ".hero__actions .btn",
+  ".hero__tv",
   ".tonight-btn",
   ".ccard__main",
-  ".tv-row__go",
-  ".tv-row .btn",
-  ".tv-row__other",
   ".card",
   ".row__more",
   ".grid-page__head .btn",

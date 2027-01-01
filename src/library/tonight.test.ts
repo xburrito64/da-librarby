@@ -126,12 +126,13 @@ describe("filters", () => {
 
 describe("Home's rows", () => {
   it("are all there, whatever was saved", () => {
-    expect(wholeOrder([])).toEqual(["continue", "tv", "list", "favourites", "anime", "shows", "movies"]);
-    expect(wholeOrder(["movies", "gone", "continue", "movies"])).toEqual(["movies", "continue", "tv", "list", "favourites", "anime", "shows"]);
+    expect(wholeOrder([])).toEqual(["continue", "list", "favourites", "anime", "shows", "movies"]);
+    // ("tv" was a row once.)
+    expect(wholeOrder(["movies", "tv", "continue", "movies"])).toEqual(["movies", "continue", "list", "favourites", "anime", "shows"]);
   });
 
   it("move past the ones that aren't showing", () => {
-    const showing = (id: string) => id !== "list" && id !== "tv" && id !== "favourites";
+    const showing = (id: string) => id !== "list" && id !== "favourites";
     expect(moved(wholeOrder([]), "anime", -1, showing).slice(0, 2)).toEqual(["anime", "continue"]);
     expect(moved(wholeOrder([]), "continue", -1, showing)).toEqual(wholeOrder([]));
   });

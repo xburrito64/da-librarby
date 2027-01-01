@@ -13,7 +13,7 @@ const homeBox=()=>host.box()??{left:0,top:0,width:innerWidth,height:innerHeight,
 
 /* ---------- Shows and channels ---------- */
 let T0=0;const nowMin=()=>(Date.now()/1000-T0)/60;
-const SHOWS=[],byId={},opt={eps:"seen",first:"yes",sleep:"never",old:"bit",hello:"switch",own1:null,own2:null,home:"live"};
+const SHOWS=[],byId={},opt={eps:"seen",first:"yes",sleep:"never",old:"bit",hello:"switch",own1:null,own2:null};
 let channels=[],everyChannel=[],everyShow=[],plans={},pinned=null;
 /** The number a new channel gets: under 10 are the TV's own. */
 const nextN=()=>draft?.id?everyChannel.find(c=>c.own===draft.id)?.number:Math.max(9,...everyChannel.filter(c=>c.own).map(c=>c.number))+1;

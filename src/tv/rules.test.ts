@@ -35,6 +35,8 @@ describe("the small picture follows the big one", () => {
 });
 
 it("makes what was kept whole", () => {
-  expect(wholeState(null)).toEqual({ channel: null, on: true, volume: 70, muted: false });
-  expect(wholeState({ volume: 400, on: false })).toMatchObject({ volume: 70, on: false });
+  expect(wholeState(null)).toEqual({ channel: null, on: false, volume: 70, muted: false });
+  expect(wholeState({ volume: 400, channel: "own:2" })).toMatchObject({ volume: 70, channel: "own:2" });
+  // It stays off until somebody switches it on, however it was left.
+  expect(wholeState({ on: true }).on).toBe(false);
 });

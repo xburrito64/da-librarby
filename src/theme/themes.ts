@@ -33,6 +33,17 @@ export interface Theme {
   extras?: ThemeExtras;
 }
 
+export interface TvDrawingProps {
+  /** Switched on. */
+  on: boolean;
+  /** It can be seen: otherwise nothing has to move. */
+  seen: boolean;
+  /** Since when it's been off (as performance.now()). */
+  offSince: number;
+  /** What's on it right now, 640 by 360; null while there's no picture yet. */
+  picture: () => HTMLCanvasElement | null;
+}
+
 export interface ThemeExtras {
   /** Settings of its own, shown under the theme in Settings → Appearance. */
   options?: ThemeOption[];
@@ -61,6 +72,8 @@ export interface ThemeExtras {
    *  `onDone` when it's finished. `x`, `y`: where the click was; `sound` plays one of the
    *  theme's sounds. */
   PlayIntro?: ComponentType<{ x: number; y: number; sound: (name: SoundName) => void; onCovered: () => void; onDone: () => void }>;
+  /** A little TV in the drawing on Home (src/tv/LittleTv.tsx puts it there and takes the clicks). */
+  TvDrawing?: ComponentType<TvDrawingProps>;
   /** Drawn behind the library screens (e.g. falling snow); gets the theme's option values. */
   Decor?: ComponentType<{ active: boolean; options: Record<string, boolean | string | undefined> }>;
 }

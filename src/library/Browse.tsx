@@ -38,9 +38,7 @@ import { moved, ROWS, setHidden, setHome, useHidden, useHome, useShelf, type Row
 import { playedAs } from "./Face";
 import { PersonButton, roleText } from "./People";
 import Tonight from "./Tonight";
-import TvRow from "../tv/TvRow";
-import { showing } from "../tv/rules";
-import { useTv } from "../tv/useTv";
+import LittleTv from "../tv/LittleTv";
 import { useCopy } from "../theme/copy";
 import { playSound } from "../theme/sound";
 
@@ -186,10 +184,9 @@ export default function Browse({ tab, titles: everything, offline, query, contin
   const tonight = useCopy().tonight;
 
   // Home's rows, in the order picked for them (right-click a row's name, or Settings).
-  const rowTitles = (id: Exclude<RowId, "continue" | "tv">) => (id === "list" ? myList : id === "favourites" ? favourites : (byKind.get(id) ?? []));
+  const rowTitles = (id: Exclude<RowId, "continue">) => (id === "list" ? myList : id === "favourites" ? favourites : (byKind.get(id) ?? []));
   const rowOn = (id: RowId) => (id === "favourites" ? showFavourites : !off.includes(id));
-  const { tv } = useTv();
-  const rowShows = (id: RowId) => rowOn(id) && (id === "continue" ? continueList : id === "tv" ? showing(tv?.channels ?? []) : rowTitles(id)).length > 0;
+  const rowShows = (id: RowId) => rowOn(id) && (id === "continue" ? continueList : rowTitles(id)).length > 0;
   const rowEntries = (id: RowId, label: string): MenuEntry[] => {
     const shown = order.filter(rowShows);
     const move = (by: -1 | 1) => setHome({ order: moved(order, id, by, rowShows), off });
@@ -235,15 +232,6 @@ export default function Browse({ tab, titles: everything, offline, query, contin
                   <ContinueCard key={c.fileId} item={c} onPlay={onPlay} onOpen={onOpen} />
                 ))}
               </Row>
-            );
-          if (id === "tv")
-            return (
-              <section key={id} className="row">
-                <div className="row__head" onContextMenu={arrange}>
-                  <h2 className="row__title">{label}</h2>
-                </div>
-                <TvRow titles={titles} shown={homeShown && active && !asking} />
-              </section>
             );
           const list = rowTitles(id);
           return (
@@ -677,6 +665,7 @@ function Spotlight({ titles, onOpen, onPlay, shown }: { titles: TitleSummary[]; 
       <div className="hero__shade" />
       <span className="hero__decor hero__decor--top" aria-hidden="true" />
       <span className="hero__decor hero__decor--bottom" aria-hidden="true" />
+      <LittleTv shown={shown} />
       <div className="hero__content" key={current.id}>
         <div className="hero__eyebrow">{eyebrow}</div>
         <h1 className="hero__title">{current.name}</h1>

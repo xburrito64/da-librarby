@@ -43,7 +43,7 @@ body.warm :is(.info,.num,#btns,#keys,#back,#say){opacity:.03!important;visibilit
 <canvas id="light" class="sc"></canvas><canvas id="lines" class="sc"></canvas><canvas id="term" class="sc"></canvas><canvas id="art" class="sc"></canvas><div class="mini"><canvas width="320" height="180"></canvas><b></b></div><div class="mini"><canvas width="320" height="180"></canvas><b></b></div><canvas id="bot" width="240" height="154"></canvas>
 <div id="tv"><canvas id="pic" width="1280" height="720"></canvas><canvas id="fx" width="640" height="360"></canvas><div id="osd"><div class="num"></div><div class="info"><h2></h2><p></p><div class="bar"></div></div></div><div id="guide"></div></div><div id="btns"></div>
 <div id="home"><nav><b>Da Librarby</b><span>&gt; Home</span><span>Anime</span><span>Movies</span><span>Watch time</span></nav><div class="hero"><small>Carry on</small><h1>Ninefold Blade</h1><p>The brothers finally reach the mountain. Somebody is already there.</p><u>Carry on</u></div><div class="shelf"><h3>Continue watching</h3><div class="posters"></div></div><div id="cap"></div></div>
-<div id="say" role="status"></div><aside id="menu" aria-label="TV options"></aside><button id="back">&lt; Home</button><nav id="keys" aria-label="Remote"></nav>
+<div id="say" role="status"></div><aside id="menu" aria-label="TV options"></aside><button id="back">&lt; Back</button><nav id="keys" aria-label="Remote"></nav>
 <script>/*SHOWS*/</script><script>/*LIGHT*/</script><script>
 const AT=/*AT*/null,ART=/*ART*/null,THUMBS=/*THUMBS*/{};</script><script>
 const clamp=(v,a=0,b=1)=>v<a?a:v>b?b:v,mix=(a,b,u)=>a+(b-a)*u,wob=(n)=>{const x=Math.sin(n*127.1)*43758.5453;return x-Math.floor(x)},tv=$("#tv"),pc=$("#pic").getContext("2d"),fx=$("#fx").getContext("2d"),bot=$("#bot").getContext("2d"),TVS=[],minis=[...document.querySelectorAll(".mini")];pc.scale(2,2);
@@ -125,8 +125,10 @@ $("#menu").onclick=(e)=>{const b=e.target.closest("button");if(!b)return;const d
   else if(d.s){draft.name=$(".name").value;if(draft.shows[d.s])delete draft.shows[d.s];else draft.shows[d.s]="seen";drawMenu()}else if(d.q){draft.name=$(".name").value;draft.shows[d.q]=d.v;drawMenu()}else if(d.w){menu(false);proper()}else if(d.p==="close")menu(false);
   else if(d.p==="save"){const ids=Object.keys(draft.shows);channels.push({n:channels.at(-1).n+1,name:$(".name").value.trim()||$("#menu").auto,shows:ids,all:ids.filter(i=>draft.shows[i]==="all")});draft=null;menu(false);tune(channels.length-1)}else if(d.p){page=d.p;drawMenu();$(".in").scrollTop=0}};
 /* ---------- Hands on it ---------- */
-$("#keys").innerHTML=[["▲▼","Zap","up"],["G","Guide","g"],["O","Options","o"],["B","From the beginning","b"],["W","Watch it properly","w"],["F","Up close","f"],["P","Unplug","p"]].map(([a,l,d])=>`<button data-k="${d}"><kbd>${a}</kbd>${l}</button>`).join("");
-const press=(a)=>({up:()=>tune(cur+1),g:()=>guide(),o:()=>menu(),b:restart,w:proper,f:lean,p:power}[a]?.());
+$("#keys").innerHTML=[["▲▼","Zap","up"],["G","Guide","g"],["O","Options","o"],["T","Another TV","t"],["B","From the beginning","b"],["W","Watch it properly","w"],["F","Up close","f"],["P","Unplug","p"]].map(([a,l,d])=>`<button data-k="${d}"><kbd>${a}</kbd>${l}</button>`).join("");
+/** The next of this theme's TVs. */
+const another=()=>swap(TVS[(TVS.indexOf(L)+1)%TVS.length]);
+const press=(a)=>({up:()=>tune(cur+1),g:()=>guide(),o:()=>menu(),t:another,b:restart,w:proper,f:lean,p:power}[a]?.());
 $("#keys").onclick=(e)=>{const b=e.target.closest("button");if(b){press(b.dataset.k);b.blur()}};$("#btns").onclick=(e)=>{const b=e.target.closest("button");({zap:()=>tune(cur+1),guide:()=>guide(),menu:()=>menu(),power})[b?.dataset.act]?.();b?.blur()};$("#back").onclick=()=>home(true);
 tv.onclick=(e)=>{if(isHome())return home(false);const g=e.target.closest("[data-n]");if(g)return tune(+g.dataset.n);if(tv.classList.contains("is-guide"))return;if(!on){const n=performance.now();if(n-pokedAt<1700)return power();pokedAt=n;return say(L.poke)}lean()};
 let wheel=0;addEventListener("wheel",(e)=>{if(e.target.closest("#menu,#guide")||performance.now()-wheel<260||isHome())return;wheel=performance.now();tune(cur+(e.deltaY>0?1:-1))},{passive:true});

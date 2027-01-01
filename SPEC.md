@@ -234,7 +234,7 @@ src-tauri/
   src/perf.rs             stress-test plumbing, CPU/GPU/memory readings
 src/
   main.tsx, App.tsx, index.css   entry; App holds player/library/intro switching
-  tv/                     the TV in the app: engine.ts (one page in a frame, both players), TvRow (Home), TvScreen (the whole window), api, rules
+  tv/                     the TV in the app: engine.ts (one page in a frame, both players), LittleTv (the one in the drawing on Home), TvScreen (the whole window), api, rules
   library/                api.ts (all invoke wrappers + shared types/helpers), LibraryView.tsx (shell:
                           nav, search, settings, messages), Browse.tsx (home, grids, search, cards),
                           TitlePage.tsx (show/movie page), MovieParts.tsx, EpisodeInfo.tsx,
@@ -369,7 +369,7 @@ never read the TMDB key. Values written by the page are JSON.
 | `ui.veil`, `ui.veil.<titleId>` | veilRules.ts | What the spoiler veil covers (`pictures`, `names`, `texts`): everywhere, and a show's own choice |
 | `ui.veilAsked` | veilRules.ts | The one offer of the veil was answered |
 | `ui.lookedBack.<titleId>` | Story.tsx | The look back was offered and answered since the show was last watched |
-| `ui.home` | homeRules.ts | Home's rows: `order`, and which are `off` |
+| `ui.home` | homeRules.ts | Home's rows: `order`, and which are `off` (ids that are gone, like the old `tv`, are left out) |
 | `ui.hide.<titleId>` | homeRules.ts | Kept off the shelves (follows a moved show) |
 | `ui.theme` | theme.ts | Chosen theme id |
 | `ui.seasonal` / `ui.seasonalSkip` | theme.ts | October switch on/off; year a theme was picked by hand in October |
@@ -386,7 +386,7 @@ never read the TMDB key. Values written by the page are JSON.
 | `ui.cornerPlayer`, `ui.cornerWidth` | player/corner.ts | Corner player on/off, its width |
 | `ui.mini` | mini_player.rs | Mini player position and width |
 | `ui.pad` | controller/pad.ts | Controller: vibration (`off`/`soft`/`full`), how much bigger while it's used |
-| `ui.tvState` | tv/engine.ts | The TV: `channel`, `on`, `volume`, `muted` |
+| `ui.tvState` | tv/engine.ts | The TV: `channel`, `on` (only until the app closes: it always starts off), `volume`, `muted` |
 | `ui.tv.<theme>` | tv/engine.ts | That theme's TV: which of the four (`tv`), since when (`at`), its options (`opt`) |
 | `ui.tvRules` | tv.rs | What may be on: `eps`, `first`, and channels put away (`off`) |
 | `ui.tvShow.<titleId>` | tv.rs | A show on the TV: `all` (seen elsewhere), `seen`, `off` |
@@ -839,7 +839,7 @@ theme's** (§12).
 ### 10.1 Shell (`LibraryView.tsx`)
 
 - **Navigation:** app name (click → Home, or the theme's toy, `brandClick`), tabs Home / Anime /
-  Shows / Movies (only kinds that exist) / Watch time (`copy.statsTab`), search box (typing anywhere
+  Shows / Movies (only kinds that exist) / TV (§10.8; only when something can be on) / Watch time (`copy.statsTab`), search box (typing anywhere
   starts a search; Esc clears), status line (scanning / getting info), Look for new files, Settings.
 - **Message box** at the bottom (`say`): season-finished lines, theme lines (`da:say` event), typed out.
 - **Toast** for errors. **Update note** in a corner (§13). **"How was it?"** rating notes on Home.
@@ -970,7 +970,7 @@ back at a real click. Steam can turn a controller into a mouse and keyboard as w
 | D-pad, left stick | Moves; held on, faster and faster. A slider: less and more |
 | A / B | Opens or plays / one step back: menu, page, search, Home, top |
 | X / Y | The right-click menu / search, with the keyboard on the screen |
-| LB RB / LT RT | The page, season or part of Settings beside it (Settings come after Watch time, and LB leads back out) / a screenful |
+| LB RB / LT RT | The page, season or part of Settings beside it (the TV is one of the pages and is gone through the same way; Settings come after Watch time, and LB leads back out) / a screenful |
 | Right stick | Scrolls; pressed, fills the screen |
 | View / Menu | "What shall we watch?" / Settings, or back to what plays in the corner |
 | Left stick pressed | Peeks under the veil of what's chosen (`is-peek`), else the theme's toy (Snowdin's sign) |
@@ -1008,8 +1008,18 @@ of a row is a small bump. A PlayStation controller's light takes the theme's col
 
 ### 10.8 Da Librarby TV (`library/tv.rs`, `feed.rs`, `src/tv/`, `tv/`)
 
-The library as channels that are always on. A row "On TV" on Home shows the theme's own TV, small and silent, with what's on; a click (or
-A, Enter) makes it fill the window. 24 TVs, four a theme; which one, and everything else about the TV, is chosen **on the TV**, not in Settings.
+The library as channels that are always on. 24 TVs, four a theme; which one, and everything else about the TV, is chosen **on the TV**, not in Settings.
+
+- **Two ways in** (the owner, 2027-01-01; a row with a big TV on Home took too much room and is gone): the tab **TV** between Movies and Watch
+  time, in every theme; and a **little drawn TV** in the scene on Home, in the two themes that have one. It fills the window and covers the
+  page that was open; Back leads to that page again. It grows out of what was clicked and shrinks back into it (in Snowdin the heart flies
+  from there into the dark, and back).
+- **It stays off until somebody switches it on:** with every start of the app, and neither way in switches it on. A click on the dark screen
+  does (P, or A), and it says so. Left on, it goes on in the drawing, silent, while that can be seen.
+- **The little ones** (`LittleTv.tsx`: the button, what it says, when the picture runs; `extras.TvDrawing`: the looks). Snowdin: on a sled under
+  the street lamp, its cable through the snow to the library. On: its light on the snow, the snowman turned to it, eating popcorn. Off: snow
+  piles up on it over nine minutes, and slides off when it's switched on. Hollow's Eve: crooked among the pumpkins with a bent aerial and a
+  vine; on: its light on the patch, and the black cat looks over now and then; off: now and then a pair of eyes in the dark glass.
 
 - **What's on** (`tv.rs`, so another device can ask for the same one day): a TV day runs from 5:00 to 5:00 and is worked out once
   (`tv_plan`). Channels: Everything, Anime, Cartoons, Films, After dark, openings and endings, one show all day, and the owner's own (any
@@ -1019,13 +1029,15 @@ A, Enter) makes it fill the window. 24 TVs, four a theme; which one, and everyth
 - **It counts nowhere else.** Its diary (`tv_log`) is its own; coming back to a programme within half an hour is one line. "Watch it
   properly" opens the normal player at that spot, and that does count.
 - **Keys:** ↑↓ zap, ←→ volume, digits, G guide, O options, T another TV, B from the beginning, W properly, F up close, P on/off, M quiet,
-  F11 full screen, Backspace Home. A controller is the remote (`usePadTv.ts`). A sleep timer fades it out and switches it off.
+  F11 full screen, Backspace back. The same in every theme. A controller is the remote (`usePadTv.ts`); LB and RB go on to the next page. A sleep timer fades it out and switches it off.
 - **Subtitles** follow the show's own choice; with none, English instead of another language (`readable`). They go above the words about the programme.
 
 How it works:
 - Each theme's page is one self-contained file (`/tv/<theme>.html`, made by `tv/app/vite.mjs`), in one frame that is **moved** (`moveBefore`)
-  between Home, a parking place and the whole window, never loaded twice. `window.__tv` (engine) and `tvPage` (page) talk to each other.
-- Small, and for light, puddles and reflections: pictures from the hidden second player (`feed.rs`). Big: the real player under the
+  between a parking place (as big as the window, out of sight) and the whole window, never loaded twice. Made a few seconds after the start, it
+  runs there for 2.5 s and draws everything once (`warming`): without that the first way in stood still for up to half a second. `window.__tv` (engine) and `tvPage` (page) talk to each other.
+- For the little one, and for light, puddles and reflections: pictures from the hidden second player (`feed.rs`). The engine itself works out what
+  the little one shows (`little()`); the page sleeps then. Big: the real player under the
   page, seen through a hole cut in the page (`open1` in `after.js`), only once mpv has told its place three times since the file or the place changed.
 - What covers the screen between two channels waits for the new picture (up to 2.6 s).
 - Out of sight the page stands still: no frames, no CSS animations (`html.still`), and the file is let go after a while.
@@ -1075,7 +1087,7 @@ extras API). This section is the summary plus what's not written there.
 - **Extras** (`ThemeExtras` in `themes.ts`): `options` (own settings; ids `sounds`, `volume`,
   `typing`, `music`, `intro` are understood by the app), `apply`, `copy` (texts, see `copy.ts`),
   `typing`, `sounds` (synth tones or recordings), `icons` (pixel icons), `ownFiles` (owner's own
-  font/sounds/music folder), `brandClick`, `PlayIntro`, `Decor` (drawn behind the library).
+  font/sounds/music folder), `brandClick`, `PlayIntro`, `TvDrawing` (the little TV in the scene on Home), `Decor` (drawn behind the library).
 - **The veil in each theme:** a curtain that gathers as it parts (Velvet); a censor's bar pulled off, then the
   print's dots shrink around the picture in colour (Paper); a channel tuned in: static, a hot line, torn open, locked (Neon); a
   sleeping cloud that wakes and drifts off (Mochi); a heart frozen in ice that beats until it shatters, and that ploughs the snow
@@ -1101,7 +1113,7 @@ from code (1 art px = 3 screen px), **own-made only: nothing from Undertale in t
 any colour), colour only the pointer, music level, sound volume. Pieces: falling snow (`Decor`),
 town and forest scenes on canvases with live trees (`scenes.ts`, `woods.ts`: shake snow off,
 falling clumps, eyes), the swinging town sign with a sleeping dog (`sign.tsx`), eaves with a
-string of lights you can play (`lights.tsx`), snow piles on every cover (`covercaps.ts`,
+string of lights you can play (`lights.tsx`), a little TV in the town (`TvDrawing.tsx`, §10.8), snow piles on every cover (`covercaps.ts`,
 `snowcap.ts`), heart pointer, pixel icons, typed text with `*` marks, square-wave blips
 (`sounds.ts`), Check on movie pages, LV/HP stats on season cards, search secrets. Own-files folder:
 the owner can drop their own font/sounds/`music*.ogg` (they did add 4 Undertale tracks to their own
@@ -1117,7 +1129,7 @@ in code (`art.ts`; art variables are `--he-img-*` — a `--he-pumpkin` image onc
 spotlight, graveyard with tomb on show pages (`scene.ts`, `scenes.ts`, `house.ts`, `tomb.ts`,
 `tombstones.ts`, `trees.ts`, `grass.ts`, `pumpkins.ts`), the slice of earth under the patch with
 buried things (`under.ts`), top bar with Jack the lantern, branch, bats and spider (`logo.ts`,
-`branch.ts`, `topbar.ts`, `spider.ts`), black cat (`cat.ts`), falling leaves with rare moments
+`branch.ts`, `topbar.ts`, `spider.ts`), a little TV in the patch (`TvDrawing.tsx`, §10.8), black cat (`cat.ts`), falling leaves with rare moments
 (`leaves.ts`, `moments.ts`), embers, stone tablets for descriptions (`tablets.ts`), stone frames and
 little friends on covers (`frames.ts`, `friends.ts`), custom pointers that turn into what they point
 at (`pointer.ts`, `autoscroll.ts` for middle-click scrolling), candle play intro (`Candle.tsx`),
@@ -1401,6 +1413,9 @@ exports, clippy) was done on 2026-12-05.
 **Structure (bigger, only if worth it)**
 1. `PlayerView.tsx` still holds a lot of state (its timers moved into hooks on 2026-12-26); the corner box and the
    seek bar could follow.
+- At some window sizes a hair-thin vertical line shows beside the big pumpkin on Hollow's Eve's Home: the edge of its warm light (`warmR` in
+  `pumpkins.ts`, blended with `screen`, clipped). Neither crisp edges nor clipping a group round it helped.
+- The pages in `tv/` still have the mock-ups' way of waking a TV with two clicks (`L.poke`, `pokedAt`); in the app one click does it (`after.js`).
 - Snowdin's font (Pixelify Sans) draws 5 like S and 2 like Z, so times and counts are hard to read unless an own font is added. The TV
   mock-up's numbers font (`tv/snowdin/numbers.woff2`) could go in front of it in the app too.
 
@@ -1470,6 +1485,7 @@ From earlier sessions (owner's wishes or postponed):
 Newest first. One line per change (or batch), dated. Version releases are described in detail in
 `docs/release-notes/`.
 
+- **2027-01-01**: The TV has a tab of its own and, in Snowdin and Hollow's Eve, a little drawn TV in the scene on Home; the row on Home is gone. It starts off and stays off until it's switched on. "T, another TV" works in every theme (it was only in Hollow's Eve). Back leads to the page it was opened from; LB and RB go through it. The first way in no longer stutters. Tab names stay on one line in small windows.
 - **2026-12-31**: The TV's small things: the diary puts one programme on one line and adds up right, subtitles go above the words and are English when nobody chose, the controller and arrow keys find the TV on Home, Snowdin's shop and snowplough are whole on Home, no cost while it's out of sight (missed frames 3.6 % -> 0.35 %), no HDR "correction" (it made colours glaring). The players only take the app's own commands and settings (§9.1). New section §10.8.
 - **2026-12-31**: The TV in the app runs: a row "On TV" on Home with the theme's own little TV and real episodes, a click makes it fill the window with the real player behind its glass (`src/tv/`, `tv/app/`). All 24 TVs looked at with real episodes.
 - **2026-12-31**: The TV in the app, begun (branch `tv-in-the-app`, not finished, nothing to see yet): what's on, own channels and the TV's own diary (`library/tv.rs`, schema 21: `tv_channels`, `tv_channel_shows`, `tv_plan`, `tv_log`, `tv_songs`), a small picture feed (`feed.rs`). The mock-ups moved from `docs/tv` to `tv`. State and next steps: `docs/plans/tv-in-the-app.md`.

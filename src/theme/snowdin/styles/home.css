@@ -27,6 +27,28 @@
   pointer-events: none;
 }
 
+/* The little TV in the town (TvDrawing.tsx: 3 pixels here are one there). */
+:root[data-theme="snowdin"] .hero__tv {
+  right: calc((427 - 175 - 26) * 3px);
+  bottom: calc((94 - 65) * 3px);
+  width: calc(26 * 3px);
+  height: calc(29 * 3px);
+  outline: none;
+}
+
+:root[data-theme="snowdin"] .sd-tv {
+  position: absolute;
+  max-width: none;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+:root[data-theme="snowdin"] .hero__tv-says {
+  z-index: 1;
+  border: 3px solid var(--line);
+  background: rgba(6, 6, 12, 0.94);
+}
+
 :root[data-theme="snowdin"] .hero__content {
   bottom: calc(var(--sd-ground) + 60px);
   max-width: 620px;

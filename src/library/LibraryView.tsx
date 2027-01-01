@@ -35,6 +35,9 @@ import { useThemeOptions } from "../theme/options";
 import { useCopy } from "../theme/copy";
 import { playSound } from "../theme/sound";
 import { COVER, canTransition, ready, transition } from "../ui/transition";
+import { notNowTv, openTv } from "../tv/engine";
+import { showing } from "../tv/rules";
+import { useTv } from "../tv/useTv";
 import { arrowMove, choose, usingKeyboard } from "../ui/keyboardNav";
 
 export type Tab = "home" | LibraryKind | "stats";
@@ -173,6 +176,7 @@ export default function LibraryView({
 
   // A show page opens out of the cover that was clicked (if any), and goes back into it.
   const open = useCallback((id: number, from?: HTMLElement | null) => {
+    notNowTv();
     library
       .title(id)
       .catch(() => null)
@@ -292,6 +296,8 @@ export default function LibraryView({
     () => (titles ?? []).slice().sort((a, b) => sortName(a.name).localeCompare(sortName(b.name))),
     [titles],
   );
+  const { tv, open: atTv } = useTv();
+  const hasTv = showing(tv?.channels ?? []).length > 0;
   const kinds = KINDS.filter((k) => sorted.some((t) => tabOf(t) === k));
 
   const status =
@@ -302,13 +308,15 @@ export default function LibraryView({
         : null;
 
   // (The new page is made a bit at a time, between frames, rather than all at once on the click.)
-  const goTo = (next: Tab) =>
+  const goTo = (next: Tab) => {
+    notNowTv();
     startTransition(() => {
       setOpenTitle(null);
       setPeople([]);
       setQuery("");
       setTab(next);
     });
+  };
 
   return (
     <ContextMenuProvider>
@@ -337,13 +345,14 @@ export default function LibraryView({
           <span className="nav__decor" aria-hidden="true" />
         </button>
         <div className="nav__tabs">
-          {(["home", ...kinds, "stats"] as Tab[]).map((t) => (
+          {(["home", ...kinds, ...(hasTv ? ["tv"] : []), "stats"] as (Tab | "tv")[]).map((t) => (
             <button
               key={t}
-              className={`nav__tab ${tab === t && openTitle == null && !someone && !query.trim() ? "is-active" : ""}`}
-              onClick={() => goTo(t)}
+              className={`nav__tab ${(t === "tv" ? atTv : !atTv && tab === t && openTitle == null && !someone && !query.trim()) ? "is-active" : ""}`}
+              // (The TV goes over the page that's there, which is there again afterwards.)
+              onClick={(e) => (t === "tv" ? void openTv(e.currentTarget) : goTo(t))}
             >
-              {t === "home" ? "Home" : t === "stats" ? copy.statsTab : KIND_LABELS[t]}
+              {t === "home" ? "Home" : t === "tv" ? "TV" : t === "stats" ? copy.statsTab : KIND_LABELS[t]}
             </button>
           ))}
         </div>

@@ -1,4 +1,4 @@
-/* Da Librarby TV in the app: its place on Home, and over the whole window. What it looks like is its page's own (tv/). */
+/* Da Librarby TV in the app: the little one in a theme's drawing, and over the whole window. What it looks like is its page's own (tv/). */
 
 .tv-frame {
   position: absolute;
@@ -13,10 +13,11 @@
 
 .tv-out {
   position: fixed;
-  left: -4000px;
+  /* (As big as the window, as it will be: nothing in it has to be made again at another size.) */
+  left: -200vw;
   top: 0;
-  width: 640px;
-  height: 360px;
+  width: 100vw;
+  height: 100vh;
   visibility: hidden;
 }
 
@@ -26,10 +27,17 @@
   z-index: 60;
   pointer-events: none;
   visibility: hidden;
+  /* It comes out of its tab or the little one, and goes back into it. */
+  opacity: 0;
+  transition:
+    opacity 0.22s,
+    visibility 0s 0.22s;
 }
 .tv-over.is-big {
   pointer-events: auto;
   visibility: visible;
+  opacity: 1;
+  transition: opacity 0.16s;
 }
 
 .tv-ghost {
@@ -39,170 +47,48 @@
   opacity: 0;
 }
 
-/* ---------- On Home ---------- */
+/* ---------- The little one in the drawing (LittleTv.tsx; where it stands and what it looks like is the theme's) ---------- */
 
-.tv-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1.55fr) minmax(250px, 1fr);
-  gap: clamp(20px, 3vw, 48px);
-  align-items: center;
-  max-width: 1500px;
-  padding: 10px var(--gutter) 8px;
-}
-
-.tv-row__set {
-  position: relative;
-  aspect-ratio: 16 / 9;
-  /* All of it fits the window. */
-  max-height: 62vh;
-  justify-self: start;
-  width: min(100%, calc(62vh * 16 / 9));
-}
-
-.tv-row__slot,
-.tv-row__go,
-.tv-row__wait {
+.hero__tv {
   position: absolute;
-  inset: 0;
-}
-
-.tv-row__slot {
-  overflow: hidden;
-  border-radius: var(--tv-radius, var(--radius-panel));
-}
-.tv-row__slot .tv-frame {
-  opacity: 0;
-}
-.tv-row__set.is-ready .tv-frame {
-  opacity: 1;
-  transition: opacity 0.5s;
-}
-
-.tv-row__wait {
-  border-radius: var(--tv-radius, var(--radius-panel));
-  background: var(--surface) center / cover no-repeat;
-  opacity: 0.35;
-  transition: opacity 0.5s;
-}
-.tv-row__set.is-ready .tv-row__wait {
-  opacity: 0;
-}
-
-.tv-row__go {
-  width: 100%;
+  z-index: 1;
   padding: 0;
   border: 0;
   background: none;
-  border-radius: var(--tv-radius, var(--radius-panel));
   cursor: pointer;
 }
 
-.tv-row__side {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 22px;
-}
-
-.tv-row__now p,
-.tv-row__name {
-  margin: 0;
-}
-.tv-row__now {
-  animation: page-in 0.3s var(--ease) backwards;
-}
-.tv-row__channel {
-  font-family: var(--font-label);
-  color: var(--muted);
-  font-size: 14px;
-}
-.tv-row__channel b,
-.tv-row__other b {
-  color: var(--accent);
-  font-variant-numeric: tabular-nums;
-}
-.tv-row__channel b {
-  margin-right: 6px;
-}
-.tv-row__name {
-  margin: 6px 0 4px;
-  font-family: var(--font-display);
-  font-weight: var(--display-weight);
-  font-style: var(--display-style);
-  text-transform: var(--display-transform);
-  letter-spacing: var(--display-tracking);
-  font-size: clamp(22px, 2vw, 32px);
-  line-height: 1.12;
-  text-wrap: balance;
-}
-.tv-row__what,
-.tv-row__next {
-  color: var(--muted);
-  font-size: 14px;
-}
-.tv-row__bar {
-  height: 4px;
-  margin: 12px 0 10px;
-  background: var(--surface-hover);
+.hero__tv-says {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + var(--tv-says-gap, 10px));
+  translate: -50% 4px;
+  padding: 7px 12px;
+  background: var(--bg);
+  border: 1px solid var(--line);
   border-radius: var(--radius);
-  overflow: hidden;
-}
-.tv-row__bar i {
-  display: block;
-  height: 100%;
-  background: var(--accent);
-  transform-origin: 0 0;
-}
-
-.tv-row__others {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.tv-row__other {
-  display: grid;
-  grid-template-columns: 2.2em minmax(0, auto) minmax(0, 1fr);
-  gap: 8px;
-  align-items: baseline;
-  width: 100%;
-  padding: 7px 10px;
-  border: 0;
-  border-radius: var(--radius);
-  background: none;
   color: var(--text);
-  font: inherit;
   font-size: 14px;
-  text-align: left;
-  cursor: pointer;
-}
-.tv-row__other:hover {
-  background: var(--surface);
-}
-.tv-row__other span,
-.tv-row__other em {
-  overflow: hidden;
-  text-overflow: ellipsis;
+  line-height: 1.3;
   white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition:
+    opacity 0.15s,
+    translate 0.15s;
 }
-.tv-row__other em {
+.hero__tv-says small {
+  display: block;
   color: var(--muted);
-  font-style: normal;
-  text-align: right;
+  font-size: 12px;
 }
-
-@media (max-width: 900px) {
-  .tv-row {
-    grid-template-columns: 1fr;
-  }
+.hero__tv:is(:hover, :focus-visible) .hero__tv-says,
+.is-pad .hero__tv:focus .hero__tv-says {
+  opacity: 1;
+  translate: -50% 0;
 }
-
-/* Each theme's edge round it. (Hollow's Eve's is only the set itself, with nothing round it.) */
-[data-theme="hollow"] .tv-row {
-  padding-top: 34px;
-}
-[data-theme="hollow"] {
-  --tv-radius: 0;
-}
-[data-theme="hollow"] .tv-row__slot {
-  overflow: visible;
+/* (In a small window the spotlight's text comes close: what it says goes over that.) */
+.hero__tv:is(:hover, :focus-visible),
+.is-pad .hero__tv:focus {
+  z-index: 3;
 }

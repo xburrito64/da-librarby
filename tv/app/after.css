@@ -3,7 +3,12 @@ html,body{background:transparent!important}
 #home,#cap{display:none!important}
 #ground{position:fixed;inset:0;opacity:0;visibility:hidden;pointer-events:none}
 body.out-of-home #ground{opacity:1;visibility:visible}
-[data-theme=hollow] #ground{background:#07040a;transition:opacity .4s,visibility 0s .4s}[data-theme=hollow] body.out-of-home #ground{transition:opacity .28s}
+[data-theme=hollow] #ground{background:#07040a;transition:opacity .4s,visibility 0s .4s}[data-theme=hollow] body.out-of-home #ground{transition:opacity .3s .26s}
+/* (Out of the little one the TV comes first: its room only once it's nearly as big as the window.) */
+[data-theme=hollow] body:not(.home) :is(#rooms,#nears,#castroom,#air){transition:opacity .34s .28s}
+/* (Snowdin's goes through the dark, so there's nothing of it to see before.) */
+[data-theme=snowdin] body.home #stage{visibility:hidden}
+#fly{position:fixed;z-index:51;left:-26px;top:-22px;width:52px;height:44px;background:var(--heart) center/contain no-repeat;image-rendering:pixelated;pointer-events:none}
 [data-theme=snowdin] #ground,[data-theme=neon] #ground,[data-theme=velvet] #ground,[data-theme=paper] #ground,[data-theme=mochi] #ground{background:var(--bg)}
 /* The real video lies under the page: this lets it through. */
 body.live #pic{opacity:0;transition:opacity .2s}

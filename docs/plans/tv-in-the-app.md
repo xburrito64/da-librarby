@@ -38,5 +38,8 @@ How it works, found while trying it:
 - A reel used again starts empty, or the last picture of that programme flashes by.
 - Hollow's page must be done with its resize before it grows (`grow()` two frames later), or it jumps.
 
+2027-01-01, after he saw it: the row on Home is gone; a tab "TV" and a little drawn TV in Snowdin's and Hollow's Eve's scene instead, and it stays
+off until it's switched on (SPEC §10.8).
+
 Next:
-- He looks at it. Then the sounds (step 7).
+- He looks at that. Then the sounds (step 7).

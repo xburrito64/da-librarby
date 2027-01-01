@@ -732,3 +732,130 @@
     animation: none;
   }
 }
+
+/* ---------- The little TV among the pumpkins (TvDrawing.tsx) ---------- */
+
+:root[data-theme="hollow"] .hero__tv {
+  right: calc(1440px - 1137px);
+  bottom: 26px;
+  width: 62px;
+  height: 66px;
+  outline: none;
+  --tv-says-gap: 14px;
+}
+
+:root[data-theme="hollow"] .hero__tv-says {
+  background: #17101f;
+  border-color: rgba(255, 117, 24, 0.45);
+}
+
+.he-tv,
+.he-tv * {
+  pointer-events: none;
+}
+
+.he-tv {
+  position: absolute;
+  left: -39px;
+  bottom: -14px;
+  width: 140px;
+  height: 120px;
+}
+
+.he-tv__svg {
+  position: absolute;
+  inset: 0;
+  max-width: none;
+  overflow: visible;
+}
+
+.he-tv__screen {
+  position: absolute;
+  left: 43px;
+  top: 53px;
+  width: 42px;
+  height: 33px;
+  border-radius: 22% / 26%;
+  rotate: -5deg;
+  background: #0a0710;
+  opacity: 0;
+}
+.hero__tv.is-on .he-tv__screen {
+  opacity: 1;
+  animation: he-tv-on 0.35s ease-out;
+}
+@keyframes he-tv-on {
+  from {
+    scale: 1 0.04;
+    filter: brightness(3);
+  }
+}
+
+/* Its light, one pixel stretched wide: what's on colours the patch around it. */
+.he-tv__light {
+  position: absolute;
+  left: -95px;
+  top: -62px;
+  width: 320px;
+  height: 232px;
+  max-width: none;
+  opacity: 0;
+  mask-image: radial-gradient(closest-side, #000 12%, rgba(0, 0, 0, 0.42) 38%, rgba(0, 0, 0, 0.12) 70%, transparent);
+  transition: opacity 0.4s;
+}
+.hero__tv.is-on .he-tv__light {
+  opacity: 0.5;
+}
+.he-tv__light--ground {
+  left: -60px;
+  top: 97px;
+  width: 250px;
+  height: 30px;
+}
+.hero__tv.is-on .he-tv__light--ground {
+  opacity: 0.6;
+}
+
+/* Switched off, it isn't quite empty: now and then somebody looks out. */
+.he-tv__eyes {
+  opacity: 0;
+  animation: he-tv-eyes 23s linear infinite;
+}
+.hero__tv.is-on .he-tv__eyes,
+.is-covered .he-tv__eyes {
+  animation: none;
+}
+@keyframes he-tv-eyes {
+  0%,
+  70% {
+    opacity: 0;
+  }
+  72%,
+  76% {
+    opacity: 1;
+  }
+  76.3%,
+  76.7% {
+    opacity: 0;
+  }
+  77%,
+  82% {
+    opacity: 1;
+  }
+  84%,
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Pointed at while it's off, they're gone at once. */
+.hero__tv:hover .he-tv__eyes {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .he-tv__eyes,
+  .hero__tv.is-on .he-tv__screen {
+    animation: none;
+  }
+}

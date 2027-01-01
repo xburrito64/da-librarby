@@ -50,7 +50,7 @@ export function tvPage(theme) {
     if (!h.includes("window.HOMEBOX=")) put("const AT=", "window.HOMEBOX=1;const AT=");
     put("if(isHome()&&window.HOMEBOX){return HOMEBOX(w,h)}", "if(isHome()){const b=homeBox();return[b.left,b.top,b.width,b.height]}");
     put("b=HOMEBOX(w,h),k=homeK", "q=homeBox(),b=[q.left,q.top,q.width,q.height],k=homeK");
-    put("round ${(window.HOMEROUND??0)*k}px", "round ${host.round()*k}px");
+    put("round ${(window.HOMEROUND??0)*k}px", "round 6px");
     if (!h.includes('id="plate"')) put('<div id="say"', '<div id="plate"></div><div id="say"');
     // Only the one that's out is made ready beforehand; the others when they're picked.
     put("for(const l of TVS){dress(l);", "for(const l of[L]){");

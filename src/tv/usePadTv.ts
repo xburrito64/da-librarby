@@ -1,14 +1,25 @@
-// The controller with Da Librarby TV over the whole window: it's the remote. (Small, on Home, it's one more thing
-// to go to.)
+// The controller with Da Librarby TV over the whole window: it's the remote. (The little one
+// in a theme's drawing is one more thing to go to.)
 import { useEffect } from "react";
 import { onPad, onPadPress } from "../controller/pad";
 import type { PadButton } from "../controller/rules";
-import { tvMode, tvPad, tvPress } from "./engine";
+import { tab } from "../controller/moving";
+import { quit, tvMode, tvPad, tvPress } from "./engine";
 
 export function usePadTv() {
   useEffect(() => {
     const stops = [
-      onPadPress(({ button, repeat }) => tvPress(button, repeat)),
+      onPadPress(({ button, repeat }) => {
+        const mode = tvMode();
+        if ((button === "lb" || button === "rb") && mode && mode !== "options" && mode !== "guide") {
+          // The TV is one of the pages: on to the one beside it. (It's marked as the open one until the next drawing.)
+          if (repeat) return true;
+          const by = button === "rb" ? 1 : -1;
+          quit();
+          return tab(by);
+        }
+        return tvPress(button, repeat);
+      }),
       onPad((event) => {
         if (event === "up") tvPad(true);
         else if (event === "down") tvPad(false);
@@ -32,7 +43,8 @@ const HINTS: Record<string, [PadButton, string][]> = {
   off: [
     ["ok", "Switch it on"],
     ["menu", "Options"],
-    ["back", "Home"],
+    ["rb", "Next page"],
+    ["back", "Back"],
   ],
 };
 const WATCHING: [PadButton, string][] = [
@@ -47,5 +59,5 @@ const WATCHING: [PadButton, string][] = [
 export function tvHints(): [PadButton, string][] | null {
   const mode = tvMode();
   if (!mode) return null;
-  return HINTS[mode] ?? [["ok", mode === "close" ? "Lean back" : "Up close"], ...WATCHING, ["back", mode === "close" ? "Lean back" : "Home"]];
+  return HINTS[mode] ?? [["ok", mode === "close" ? "Lean back" : "Up close"], ...WATCHING, ["back", mode === "close" ? "Lean back" : "Back"]];
 }

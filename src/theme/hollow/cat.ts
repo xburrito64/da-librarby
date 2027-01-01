@@ -1,6 +1,6 @@
 // The black cat on the cemetery gate (drawn in scene.ts), alive: it breathes and flicks the tip of
 // its tail (hollow.css), and now and then flicks an ear, blinks slowly, yawns, licks a paw or
-// looks up at the bats or the spider. Its eyes follow the pointer when it comes close, and a leaf
+// looks up at the bats, the spider or over at the TV. Its eyes follow the pointer when it comes close, and a leaf
 // falling past (moments.ts). Clicked, it trills and does something (squints happily at you,
 // stretches up tall, or flicks its ear and tail), never the same twice running; once in a while it
 // hops down instead, strolls along the fence and back, and hops up again.
@@ -122,11 +122,12 @@ export function startCat({ surprises }: { surprises: boolean }) {
     else if (name === "yawn") act(el, "is-yawning", 2600);
     else if (name === "lick") act(el, "is-licking", 3200);
     else {
-      // It looks up at the bats by the moon, or the spider on its thread.
+      // It looks over at the TV in the patch while that's on, up at the bats by the moon, or at the spider on its thread.
+      const tv = document.querySelector(".hero__tv.is-on")?.getBoundingClientRect();
       const bat = document.querySelector(".he-mb--near");
       const r = bat?.getBoundingClientRect();
       const spider: [number, number] | null = spiderNow.ready ? [spiderNow.x + Math.sin(spiderNow.angle) * spiderNow.len, spiderNow.y + Math.cos(spiderNow.angle) * spiderNow.len] : null;
-      lookingAt = spider && (Math.random() < 0.5 || !r) ? spider : r ? [r.left + r.width / 2, r.top + r.height / 2] : null;
+      lookingAt = tv && Math.random() < 0.6 ? [tv.left + tv.width / 2, tv.top + tv.height / 2] : spider && (Math.random() < 0.5 || !r) ? spider : r ? [r.left + r.width / 2, r.top + r.height / 2] : null;
       if (!lookingAt) return;
       busy = true;
       gaze();

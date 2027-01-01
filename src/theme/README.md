@@ -70,6 +70,8 @@ Themes that leave it out look and behave exactly as before.
   and wakes the dog sleeping on it.
 - A theme's own pieces can say something in the library's message box with
   `window.dispatchEvent(new CustomEvent("da:say", { detail: "* Hello." }))` (Snowdin's string of lights does).
+- `TvDrawing`: a little TV standing in the scene on Home (Snowdin, Hollow's Eve). `src/tv/LittleTv.tsx` makes the button and the clicks; the theme
+  places `.hero__tv` and draws it, given whether it's on, whether it can be seen, and its picture.
 - `Decor`: a component drawn behind the library screens (Snowdin's falling snow), given the theme's option
   values.
 
